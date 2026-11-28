@@ -12,3 +12,6 @@ coverage/
 .env.*
 node_modules/
 *.yml
+
+# Maven build output
+target/
