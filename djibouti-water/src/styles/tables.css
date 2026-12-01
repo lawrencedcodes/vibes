@@ -1,0 +1,185 @@
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.table-wrapper:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.dossier-table,
+.table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.dossier-table caption,
+.table-wrapper table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0.85rem 1rem 0.65rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dossier-table thead th,
+.table-wrapper table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--navy);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.72rem 0.9rem;
+  border-bottom: 2px solid var(--teal);
+  white-space: nowrap;
+}
+
+.dossier-table tbody th,
+.table-wrapper table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--bg-surface);
+  color: var(--navy);
+  font-weight: 600;
+  padding: 0.72rem 0.9rem;
+  border-bottom: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.dossier-table tbody td,
+.table-wrapper table tbody td {
+  padding: 0.72rem 0.9rem;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.dossier-table tbody tr:nth-child(even) th,
+.dossier-table tbody tr:nth-child(even) td,
+.table-wrapper table tbody tr:nth-child(even) th,
+.table-wrapper table tbody tr:nth-child(even) td {
+  background: var(--bg-surface-warm);
+}
+
+.dossier-table tbody tr:hover th,
+.dossier-table tbody tr:hover td,
+.table-wrapper table tbody tr:hover th,
+.table-wrapper table tbody tr:hover td {
+  background: #f0f9ff;
+}
+
+.dossier-table tfoot th,
+.table-wrapper table tfoot th {
+  text-align: left;
+  border-top: 2px solid var(--navy);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.dossier-table tfoot td,
+.table-wrapper table tfoot td {
+  border-top: 2px solid var(--navy);
+}
+
+@container (width < 600px) {
+  .dossier-table thead,
+  .table-wrapper table thead {
+    display: none;
+  }
+
+  .dossier-table tbody,
+  .dossier-table tfoot,
+  .table-wrapper table tbody,
+  .table-wrapper table tfoot {
+    display: block;
+  }
+
+  .dossier-table tbody tr,
+  .dossier-table tfoot tr,
+  .table-wrapper table tbody tr,
+  .table-wrapper table tfoot tr {
+    display: block;
+    border-bottom: 2px solid var(--border);
+    padding: 0.75rem;
+    background: var(--bg-surface);
+  }
+
+  .dossier-table tfoot tr,
+  .table-wrapper table tfoot tr {
+    border-top: 2px solid var(--navy);
+    border-bottom: none;
+    background: var(--bg-surface-alt);
+  }
+
+  .dossier-table tbody tr:last-child,
+  .table-wrapper table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .dossier-table tbody th,
+  .dossier-table tfoot th,
+  .table-wrapper table tbody th,
+  .table-wrapper table tfoot th {
+    display: block;
+    position: static;
+    background: var(--bg-surface-alt) !important;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.7rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .dossier-table tbody td,
+  .dossier-table tfoot td,
+  .table-wrapper table tbody td,
+  .table-wrapper table tfoot td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.9rem;
+    padding: 0.42rem 0.35rem;
+    border-top: none;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: right;
+    background: transparent !important;
+  }
+
+  .dossier-table tbody td:last-child,
+  .dossier-table tfoot td:last-child,
+  .table-wrapper table tbody td:last-child,
+  .table-wrapper table tfoot td:last-child {
+    border-bottom: none;
+  }
+
+  .dossier-table tbody td::before,
+  .dossier-table tfoot td::before,
+  .table-wrapper table tbody td::before,
+  .table-wrapper table tfoot td::before {
+    content: attr(data-label) ': ';
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    text-align: left;
+    flex-shrink: 0;
+  }
+}

@@ -1,0 +1,112 @@
+.blueprint-stage {
+  background-color: var(--blueprint-bg);
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+  color: #f8fafc;
+  border: 1px solid var(--blueprint-line);
+  border-radius: var(--radius-lg);
+  padding: clamp(1rem, 2.2vw, 1.5rem);
+  box-shadow: var(--shadow-lg);
+}
+
+.blueprint-stage h3,
+.blueprint-stage h4 {
+  color: #f8fafc;
+}
+
+.blueprint-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.blueprint-tab {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.52rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid #294c7a;
+  background: rgba(17, 36, 62, 0.85);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.blueprint-tab:hover {
+  border-color: var(--blueprint-cyan);
+  color: #ffffff;
+}
+
+.blueprint-tab--active,
+.blueprint-tab[aria-selected='true'] {
+  background: var(--teal);
+  border-color: var(--blueprint-cyan);
+  color: #ffffff;
+}
+
+.blueprint-frame {
+  background: rgba(7, 19, 36, 0.72);
+  border: 1px solid #23436e;
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+.blueprint-spec-card {
+  background: rgba(17, 36, 62, 0.9);
+  border: 1px solid #2b4f81;
+  border-radius: var(--radius-md);
+  padding: 1rem 1.15rem;
+  color: #e2e8f0;
+}
+
+.cad-pin {
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+.cad-pin:hover {
+  transform: scale(1.08);
+}
+
+@keyframes pulse-surge {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(1.35);
+  }
+}
+
+.node-surge-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse-surge 1.8s ease-in-out infinite;
+}
+
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animated-flow-line {
+  stroke-dasharray: 6 6;
+  animation: flow-dash 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-surge-ring,
+  .animated-flow-line {
+    animation: none !important;
+  }
+}
