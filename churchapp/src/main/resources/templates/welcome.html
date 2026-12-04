@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome Home - FaithTech Church</title>
+    <title th:text="${tenant != null ? 'Welcome Home - ' + tenant.name : 'Welcome Home - FaithTech Church'}">Welcome Home - FaithTech Church</title>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,7 +89,7 @@
             </div>
 
             <p class="welcome-content text-center">
-                Thank you for connecting with <strong>FaithTech Church</strong>. We believe that every visitor is a
+                Thank you for connecting with <strong th:text="${tenant != null ? tenant.name : 'FaithTech Church'}">FaithTech Church</strong>. We believe that every visitor is a
                 godsend,
                 and we are honored that you have chosen to fellowship with us. You are not just a guest; you are family.
             </p>
@@ -127,7 +127,7 @@
     </main>
 
     <footer class="text-center mt-2" style="padding-bottom: 2rem;">
-        <p class="text-muted">FaithTech Church &bull; 123 Gospel Way &bull; (555) 123-4567</p>
+        <p class="text-muted"><span th:text="${tenant != null ? tenant.name : 'FaithTech Church'}">FaithTech Church</span> &bull; 123 Gospel Way &bull; <span th:text="${tenant != null && tenant.twilioPhoneNumber != null ? tenant.twilioPhoneNumber : '(555) 123-4567'}">(555) 123-4567</span></p>
     </footer>
 
 </body>

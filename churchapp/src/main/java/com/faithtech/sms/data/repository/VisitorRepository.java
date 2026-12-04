@@ -12,6 +12,8 @@ public interface VisitorRepository extends JpaRepository<Visitor, Long> {
     List<Visitor> findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
             String firstName, String lastName);
 
+    List<Visitor> findByPhoneNumber(String phoneNumber);
+
     default List<Visitor> search(String searchTerm) {
         if (searchTerm == null || searchTerm.isBlank()) {
             return findAll();

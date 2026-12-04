@@ -29,6 +29,7 @@ public class SecurityConfig {
                                 "/",
                                 "/login",
                                 "/connect/**",
+                                "/webhooks/**",
                                 "/css/**",
                                 "/js/**",
                                 "/images/**",

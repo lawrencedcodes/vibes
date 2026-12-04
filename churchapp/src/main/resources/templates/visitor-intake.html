@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connect with Us - FaithTech</title>
+    <title th:text="${tenant != null ? 'Connect with ' + tenant.name : 'Connect with Us - FaithTech'}">Connect with Us - FaithTech</title>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -43,7 +43,7 @@
 <body>
 
     <header class="public-header">
-        <h1>FaithTech Church</h1>
+        <h1 th:text="${tenant != null ? tenant.name : 'FaithTech Church'}">FaithTech Church</h1>
         <div
             style="font-size: 0.9rem; opacity: 0.9; margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">
             Welcome Home</div>
@@ -55,7 +55,7 @@
             <p class="text-center text-muted" style="margin-bottom: 2rem;">Please fill out the form below so we can keep
                 in touch.</p>
 
-            <form action="/connect/submit" method="post" id="intakeForm">
+            <form th:action="${tenant != null ? '/connect/' + tenant.slug + '/submit' : '/connect/submit'}" method="post" id="intakeForm">
 
                 <!-- First Name -->
                 <div class="form-group">
@@ -92,7 +92,7 @@
     </main>
 
     <footer class="text-center mt-2" style="padding: 2rem; color: #666; font-size: 0.9rem;">
-        &copy; 2026 FaithTech Church. All rights reserved.
+        &copy; 2026 <span th:text="${tenant != null ? tenant.name : 'FaithTech Church'}">FaithTech Church</span>. All rights reserved.
     </footer>
 
     <script>

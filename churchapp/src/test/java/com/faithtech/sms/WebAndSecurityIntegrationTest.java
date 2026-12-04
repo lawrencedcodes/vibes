@@ -47,7 +47,12 @@ class WebAndSecurityIntegrationTest {
     void publicRoutesAreAccessibleWithoutAuthentication() throws Exception {
         mockMvc.perform(get("/")).andExpect(status().isOk());
         mockMvc.perform(get("/login")).andExpect(status().isOk());
-        mockMvc.perform(get("/connect/ebenezer")).andExpect(status().isOk());
+        mockMvc.perform(get("/connect/ebenezer"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("Ebenezer Baptist")));
+        mockMvc.perform(get("/connect/unknown-church"))
+                .andExpect(status().isNotFound());
         mockMvc.perform(get("/connect/welcome")).andExpect(status().isOk());
         mockMvc.perform(get("/connect/success"))
                 .andExpect(status().is3xxRedirection())
@@ -70,7 +75,7 @@ class WebAndSecurityIntegrationTest {
                 .singleElement()
                 .satisfies(v -> {
                     assertThat(v.getFirstName()).isEqualTo("Ada");
-                    assertThat(v.getPhoneNumber()).isEqualTo("555-222-3333");
+                    assertThat(v.getPhoneNumber()).isEqualTo("+15552223333");
                     assertThat(v.getStatus()).isEqualTo("ACTIVE");
                 });
     }
