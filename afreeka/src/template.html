@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ASTRAL MORTAR: Solar Hearth · Sovereign Edition</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<div id="stage-wrap">
+  <canvas id="game-canvas" width="1280" height="720"></canvas>
+  <div id="ui-frame">
+
+    <!-- TITLE SCREEN (Asymmetric Left 35% Basalt & Gold Blades) -->
+    <section id="screen-title" class="ui-screen active">
+      <div class="title-left">
+        <div class="brand-eyebrow">Pan-African Culinary Guild</div>
+        <h1 class="brand-title">ASTRAL<br>MORTAR</h1>
+        <div class="brand-sub">Solar Hearth · Sovereign Edition</div>
+        <div class="kente-bar"></div>
+        <div id="title-wallet" class="gold-wallet">✦ 180 Gold Cowries</div>
+        <div class="menu-blades">
+          <button id="btn-play-ch1" class="blade-btn primary">
+            <div>Begin Chapter 1<small>120 BPM Rhythm-Physics · Dawn Over the Iroko Hearth</small></div>
+            <span class="arrow">▶</span>
+          </button>
+          <button id="btn-tour" class="blade-btn">
+            <div>Continental Tour<small>15 Handcrafted Chapters · 5 High Council Bosses · Pact Masks</small></div>
+            <span class="arrow">◈</span>
+          </button>
+          <button id="btn-workshop" class="blade-btn">
+            <div>Kibo's Workshop<small>Sovereign Tools · Pavilion Decor · Familiars & 12-Recipe Codex</small></div>
+            <span class="arrow">✦</span>
+          </button>
+        </div>
+      </div>
+      <div class="title-pills">
+        <button id="btn-diff" class="pill-btn">Difficulty: Sovereign</button>
+        <button id="btn-zen" class="pill-btn">Zen: OFF</button>
+        <button id="btn-sound" class="pill-btn on">Enable Sound</button>
+        <button id="btn-hof" class="pill-btn">Hall of Fame</button>
+      </div>
+    </section>
+
+    <!-- PRE-STAGE SALON DIALOGUE (Eye-to-Eye Staging) -->
+    <section id="screen-dialogue" class="ui-screen">
+      <div class="salon-stage">
+        <img id="dlg-left-img" class="salon-portrait" alt="Chef Amara">
+        <img id="dlg-right-img" class="salon-portrait" alt="Patron">
+        <div class="salon-horizon"></div>
+      </div>
+      <div class="dialogue-box">
+        <div class="dialogue-head">
+          <div id="dlg-speaker" class="dialogue-speaker">Chef Amara</div>
+          <div id="dlg-chapter" class="dialogue-chapter">Chapter 1</div>
+        </div>
+        <div id="dlg-text" class="dialogue-text"></div>
+        <div class="dialogue-actions">
+          <button id="btn-dlg-skip" class="pill-btn">Skip Intro</button>
+          <button id="btn-dlg-next" class="pill-btn on">Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-GAME HUD & MOBILE TOUCH BAR -->
+    <section id="screen-hud" class="ui-screen">
+      <div class="hud-top">
+        <div class="hud-cluster">
+          <div class="hud-stat"><label id="hud-ch">CH 1</label><span id="hud-hearts" style="color:#ff4d7d">♥♥♥♥</span></div>
+          <div class="hud-stat"><label>Served</label><span id="hud-served">0/6</span></div>
+          <div class="hud-stat"><label>Time</label><span id="hud-time">75s</span></div>
+          <div class="hud-stat"><label>IGT</label><span id="hud-igt" style="font-size:14px;color:#cbbba4">0.0s</span></div>
+        </div>
+
+        <div id="hud-boss-wrap" class="boss-bar-wrap">
+          <div id="hud-boss-name" style="font-size:12px;font-weight:900;color:#ffe399;letter-spacing:0.08em">⚔ BOSS</div>
+          <div class="boss-bar-bg"><div id="hud-boss-fill" class="boss-bar-fill" style="width:100%"></div></div>
+        </div>
+
+        <div class="hud-cluster">
+          <div class="hud-stat"><label>Score</label><span id="hud-score">0</span></div>
+          <div class="style-badge">
+            <div id="hud-style-rank" class="style-rank">D</div>
+            <div id="hud-style-mult" class="style-mult">1.00x</div>
+          </div>
+          <div class="solaris-wrap">
+            <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:#ffe399">
+              <span>SOLARIS</span><span id="hud-solaris-pct">0%</span>
+            </div>
+            <div class="solaris-bar-bg"><div id="hud-solaris-fill" class="solaris-bar-fill"></div></div>
+          </div>
+          <button id="btn-hud-encore" class="touch-btn">ENCORE [F]</button>
+          <button id="btn-hud-sound" class="pill-btn">🔊</button>
+          <button id="btn-hud-exit" class="pill-btn">Menu</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="touch-bar hud-interactive">
+          <button id="t-pound" class="touch-btn">POUND [J]</button>
+          <button id="t-serve" class="touch-btn">SERVE [K]</button>
+          <button id="t-jump" class="touch-btn">JUMP [W]</button>
+          <button id="t-dash" class="touch-btn">DASH [S]</button>
+          <button id="t-encore" class="touch-btn">ENCORE [F]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTINENTAL TOUR (15 Chapters + 4 Pact Masks + Seed) -->
+    <section id="screen-tour" class="ui-screen modal-screen">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Continental Tour · 15 Chapters & Pact Masks</h2>
+          <div style="display:flex;gap:10px;align-items:center">
+            <span id="tour-pact-mult" style="font-size:13px;font-weight:800;color:#ffe399">Pact Heat: 1.00x</span>
+            <input id="tour-seed-input" type="text" placeholder="Seed (optional)" style="width:128px;padding:6px 10px;border-radius:8px;border:1px solid #f4c455;background:#120b1a;color:#fff;font-size:12px">
+            <button data-close-modal class="pill-btn">← Back</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div id="tour-pacts" class="pact-row"></div>
+          <div id="tour-chapters" class="chapter-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KIBO'S WORKSHOP & 12-RECIPE CODEX -->
+    <section id="screen-workshop" class="ui-screen modal-screen">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Kibo's Workshop & Royal Codex</h2>
+          <div style="display:flex;gap:10px;align-items:center">
+            <span id="workshop-gold" class="gold-wallet">✦ 0 Gold</span>
+            <button data-close-modal class="pill-btn">← Back</button>
+          </div>
+        </div>
+        <div class="tabs-row">
+          <button id="tab-tools" class="pill-btn on">4 Sovereign Tools</button>
+          <button id="tab-decor" class="pill-btn">4 Pavilion Decor</button>
+          <button id="tab-regalia" class="pill-btn">4 Regalia & Familiars</button>
+          <button id="tab-codex" class="pill-btn">12-Recipe Codex</button>
+        </div>
+        <div class="modal-body">
+          <div id="workshop-grid" class="shop-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HALL OF FAME -->
+    <section id="screen-hof" class="ui-screen modal-screen">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Royal Hall of Fame · Sovereign Run Cards</h2>
+          <button data-close-modal class="pill-btn">← Back</button>
+        </div>
+        <div id="hof-list" class="modal-body"></div>
+      </div>
+    </section>
+
+    <!-- CHAPTER RESULTS -->
+    <section id="screen-results" class="ui-screen modal-screen">
+      <div class="modal-card" style="max-width:760px">
+        <div class="modal-header">
+          <h2 id="res-title">CHAPTER MASTERED!</h2>
+          <button data-close-modal class="pill-btn">Title</button>
+        </div>
+        <div class="results-grid">
+          <div class="res-box"><label>RANK</label><strong id="res-grade">S+</strong></div>
+          <div class="res-box"><label>SCORE</label><strong id="res-score">0</strong></div>
+          <div class="res-box"><label>COWRIES</label><strong id="res-gold">+0 G</strong></div>
+          <div class="res-box"><label>IGT</label><strong id="res-igt">0.0s</strong></div>
+        </div>
+        <div id="res-meta" style="text-align:center;font-size:13px;color:#cbbba4"></div>
+        <div style="display:flex;justify-content:center;gap:12px;margin-top:10px">
+          <button id="btn-res-next" class="pill-btn on">Next Chapter ▶</button>
+          <button id="btn-res-replay" class="pill-btn">Replay</button>
+          <button id="btn-res-workshop" class="pill-btn">Kibo's Workshop</button>
+          <button id="btn-res-card" class="pill-btn">Export Run Card PNG</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+<script>
+/*__ASSETS__*/
+/*__DATA__*/
+/*__AUDIO__*/
+/*__ENGINE__*/
+/*__UI__*/
+</script>
+</body>
+</html>
