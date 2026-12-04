@@ -1,0 +1,3934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SANKOFA'S EDGE: Sovereign of the Solar Canopy</title>
+<style>
+  :root {
+    --obsidian: #07060b;
+    --basalt: #12101c;
+    --panel: rgba(13, 11, 21, 0.92);
+    --gold: #ffb830;
+    --gold-bright: #ffe18c;
+    --crimson: #c91f37;
+    --violet: #a855f7;
+    --cyan: #2fd6c6;
+    --text: #f7efe2;
+    --muted: #b5a8c4;
+    --target-size: 24px;
+  }
+  @media (pointer: coarse) {
+    :root { --target-size: 44px; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #050408;
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+    overflow-wrap: break-word;
+  }
+  #viewport {
+    position: fixed;
+    inset: 0;
+    width: 100dvw;
+    height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #161028 0%, #050408 75%);
+  }
+  #stage-wrap {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    background: var(--obsidian);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), 0 0 2px rgba(255, 184, 48, 0.45);
+    overflow: hidden;
+  }
+  #game-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #ui-frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1280px;
+    height: 720px;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .ui-screen {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+  }
+  .ui-screen.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  #hud-screen.active {
+    pointer-events: none;
+  }
+  .hud-interactive {
+    pointer-events: auto;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+
+  /* ---------------- TITLE SCREEN ---------------- */
+  #title-screen {
+    display: flex;
+    background: #07050c;
+    z-index: 1;
+  }
+  .title-left {
+    position: relative;
+    width: 448px; /* 35% of 1280 */
+    height: 100%;
+    background: linear-gradient(165deg, #110d1c 0%, #09070f 65%, #160a14 100%);
+    border-right: 2px solid rgba(255, 184, 48, 0.35);
+    padding: 36px 32px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 2;
+  }
+  .title-left::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 8px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 18px, var(--crimson) 18px 36px, #191326 36px 46px, var(--violet) 46px 56px);
+  }
+  .title-kicker {
+    font-size: 12px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .title-main {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 42px;
+    line-height: 1.02;
+    letter-spacing: 0.04em;
+    background: linear-gradient(180deg, #fff5cc 0%, #ffb830 58%, #d96b1e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 4px 20px rgba(255, 184, 48, 0.2);
+  }
+  .title-sub {
+    margin-top: 8px;
+    font-size: 14px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #d7c7e8;
+    font-weight: 600;
+  }
+  .title-divider {
+    margin-top: 16px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), rgba(168, 85, 247, 0.5), transparent);
+  }
+  .title-tagline {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .menu-blades {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .blade-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 22px;
+    background: linear-gradient(105deg, #1b172a 0%, #110e1b 75%, rgba(201, 31, 55, 0.24) 100%);
+    border: 1px solid rgba(255, 184, 48, 0.36);
+    border-left: 5px solid var(--gold);
+    clip-path: polygon(0 0, 96% 0, 100% 34%, 97% 100%, 0 100%);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff6e2;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+  .blade-btn:hover:not(:disabled) {
+    transform: translateX(6px);
+    border-color: var(--gold-bright);
+    background: linear-gradient(105deg, #29203f 0%, #181329 70%, rgba(255, 184, 48, 0.25) 100%);
+    box-shadow: 0 0 20px rgba(255, 184, 48, 0.28);
+  }
+  .blade-btn.primary {
+    border-left-color: var(--crimson);
+    background: linear-gradient(105deg, #321223 0%, #191124 72%, rgba(255, 184, 48, 0.22) 100%);
+  }
+  .blade-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .blade-meta {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .title-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 184, 48, 0.2);
+  }
+  .pill-btn {
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(25, 21, 38, 0.9);
+    border: 1px solid rgba(255, 184, 48, 0.35);
+    font-size: 12px;
+    font-weight: 600;
+    color: #f4e8ce;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .pill-btn:hover {
+    background: rgba(255, 184, 48, 0.16);
+    border-color: var(--gold-bright);
+  }
+  .pill-btn.active-sound {
+    border-color: var(--cyan);
+    color: #b7fff6;
+    background: rgba(47, 214, 198, 0.14);
+  }
+  .title-right {
+    position: relative;
+    width: 832px; /* 65% of 1280 */
+    height: 100%;
+    overflow: hidden;
+  }
+  #title-keyart-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .title-right-vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #09070f 0%, rgba(9, 7, 15, 0.22) 16%, transparent 40%);
+    pointer-events: none;
+  }
+
+  /* ---------------- HUD SCREEN ---------------- */
+  #hud-screen {
+    z-index: 5;
+  }
+  .hud-top-left {
+    position: absolute;
+    top: 16px; left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 390px;
+  }
+  .hud-card {
+    background: rgba(10, 8, 17, 0.84);
+    border: 1px solid rgba(255, 184, 48, 0.34);
+    border-radius: 8px;
+    padding: 10px 14px;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  }
+  .hearts-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .solar-heart {
+    width: 22px;
+    height: 20px;
+    display: inline-block;
+  }
+  .stamina-wrap {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #d9cdf0;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .stamina-track {
+    flex: 1;
+    height: 8px;
+    background: #1a1528;
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .stamina-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #8b5cf6, #2fd6c6, #ffb830);
+    transition: width 0.06s linear;
+  }
+  .hud-stats-row {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .shard-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
+  .seals-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .seal-gem {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    transform: rotate(45deg);
+    border: 1.5px solid rgba(255, 184, 48, 0.5);
+    background: #171324;
+  }
+  .seal-gem.restored {
+    background: radial-gradient(circle, #fff3b0, #ffb830 70%, #c91f37);
+    border-color: #fff4bd;
+    box-shadow: 0 0 8px rgba(255, 184, 48, 0.8);
+  }
+  .zone-banner {
+    padding: 7px 12px;
+    background: rgba(10, 8, 17, 0.82);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 6px 6px 0;
+  }
+  .zone-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+  }
+  .objective-line {
+    font-size: 12px;
+    color: #e4dbf0;
+    margin-top: 2px;
+  }
+
+  .hud-top-right {
+    position: absolute;
+    top: 16px; right: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .hud-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hud-icon-btn {
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(13, 11, 21, 0.88);
+    border: 1px solid rgba(255, 184, 48, 0.36);
+    font-size: 12px;
+    font-weight: 700;
+    color: #f8eed9;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .hud-icon-btn:hover {
+    background: rgba(255, 184, 48, 0.18);
+    border-color: var(--gold-bright);
+  }
+  .minimap-box {
+    background: rgba(9, 7, 15, 0.86);
+    border: 1px solid rgba(255, 184, 48, 0.42);
+    border-radius: 8px;
+    padding: 5px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  }
+  #minimap-canvas {
+    display: block;
+    width: 170px;
+    height: 112px;
+    border-radius: 4px;
+  }
+
+  .hud-bottom-center {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .boss-bar-wrap {
+    width: 560px;
+    background: rgba(12, 8, 18, 0.9);
+    border: 1.5px solid rgba(201, 31, 55, 0.65);
+    border-radius: 8px;
+    padding: 8px 14px;
+    display: none;
+  }
+  .boss-bar-wrap.visible { display: block; }
+  .boss-bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffd599;
+    margin-bottom: 5px;
+  }
+  .boss-hp-track {
+    height: 11px;
+    background: #1b0f1b;
+    border: 1px solid rgba(255, 184, 48, 0.4);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .boss-hp-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #c91f37, #ff6a2b, #ffb830);
+    transition: width 0.08s linear;
+  }
+  .interact-prompt {
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(15, 11, 26, 0.92);
+    border: 1.5px solid var(--gold);
+    color: var(--gold-bright);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    box-shadow: 0 0 18px rgba(255, 184, 48, 0.35);
+    display: none;
+  }
+  .interact-prompt.visible { display: block; }
+  .action-bar {
+    display: flex;
+    gap: 8px;
+    background: rgba(10, 8, 17, 0.86);
+    border: 1px solid rgba(255, 184, 48, 0.36);
+    border-radius: 10px;
+    padding: 6px 10px;
+  }
+  .slot-btn {
+    padding: 6px 11px;
+    border-radius: 7px;
+    background: #161324;
+    border: 1px solid rgba(255, 184, 48, 0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 84px;
+    font-size: 11px;
+  }
+  .slot-btn.active-gadget {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(47, 214, 198, 0.32);
+  }
+  .slot-btn.locked { opacity: 0.45; }
+  .slot-key {
+    font-size: 10px;
+    color: var(--gold);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .slot-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #f6eedc;
+    margin-top: 2px;
+  }
+
+  /* ---------------- TOUCH CONTROLS ---------------- */
+  #touch-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+  #touch-controls.enabled { display: block; }
+  .touch-stick-zone {
+    position: absolute;
+    left: 26px;
+    bottom: 24px;
+    width: 146px;
+    height: 146px;
+    border-radius: 50%;
+    background: rgba(15, 12, 24, 0.42);
+    border: 2px solid rgba(255, 184, 48, 0.4);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .touch-stick-knob {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 56px; height: 56px;
+    margin: -28px 0 0 -28px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffe084, #c97f15);
+    border: 2px solid #fff3cc;
+    opacity: 0.85;
+  }
+  .touch-pad-cluster {
+    position: absolute;
+    right: 22px;
+    bottom: 22px;
+    width: 240px;
+    height: 170px;
+    pointer-events: none;
+  }
+  .touch-action-btn {
+    position: absolute;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(18, 14, 30, 0.78);
+    border: 2px solid rgba(255, 184, 48, 0.65);
+    color: #fff6dc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    pointer-events: auto;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  }
+  .touch-action-btn:active {
+    transform: scale(0.93);
+    background: rgba(255, 184, 48, 0.35);
+  }
+
+  /* ---------------- DIALOGUE SALON ---------------- */
+  #dialogue-screen {
+    z-index: 20;
+    background: rgba(5, 4, 10, 0.72);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 54px 28px;
+  }
+  .salon-stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .salon-ribbon {
+    position: absolute;
+    left: -54px; right: -54px;
+    bottom: 0;
+    height: 110px;
+    background: linear-gradient(180deg, transparent, rgba(255, 184, 48, 0.14) 40%, rgba(168, 85, 247, 0.22) 100%);
+    border-top: 2px solid rgba(255, 184, 48, 0.55);
+  }
+  .salon-ribbon::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 4px; height: 6px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 22px, var(--crimson) 22px 44px, var(--violet) 44px 58px, #120e1d 58px 72px);
+    opacity: 0.72;
+  }
+  .salon-portrait-card {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    border-radius: 12px 12px 0 0;
+    border: 2px solid rgba(255, 184, 48, 0.55);
+    border-bottom: none;
+    background: #0c0916;
+    overflow: hidden;
+    box-shadow: 0 0 32px rgba(0, 0, 0, 0.8);
+    transition: filter 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+  }
+  .salon-portrait-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .salon-portrait-card.dim {
+    filter: brightness(0.55) saturate(0.75);
+    transform: translateY(10px) scale(0.96);
+  }
+  .salon-portrait-card.speaking {
+    filter: brightness(1.06);
+    transform: translateY(-4px) scale(1.02);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 30px rgba(255, 184, 48, 0.35);
+  }
+  .dialogue-box {
+    position: relative;
+    background: linear-gradient(180deg, #141022 0%, #0b0914 100%);
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    padding: 20px 26px 18px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(255, 184, 48, 0.08);
+  }
+  .dialogue-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 184, 48, 0.26);
+    padding-bottom: 8px;
+  }
+  .dialogue-speaker {
+    font-family: Georgia, serif;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--gold-bright);
+  }
+  .dialogue-role {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-left: 12px;
+  }
+  .dialogue-text {
+    font-size: 17px;
+    line-height: 1.5;
+    color: #f7efe2;
+    min-height: 60px;
+  }
+  .dialogue-actions {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* ---------------- MODALS (FORGE, CODEX, MAP, CONTROLS, GAMEOVER, VICTORY) ---------------- */
+  .modal-backdrop {
+    z-index: 30;
+    background: rgba(6, 5, 12, 0.84);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+  }
+  .modal-panel {
+    width: 940px;
+    max-width: 100%;
+    max-height: 640px;
+    background: linear-gradient(165deg, #151123 0%, #0b0913 100%);
+    border: 2px solid rgba(255, 184, 48, 0.65);
+    border-radius: 12px;
+    padding: 22px 26px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 184, 48, 0.3);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .modal-title {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    color: var(--gold-bright);
+    letter-spacing: 0.04em;
+  }
+  .modal-body {
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 6px;
+  }
+  .btn-gold {
+    padding: 9px 18px;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #ffb830, #c97714);
+    color: #140b04;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .btn-gold:hover:not(:disabled) { filter: brightness(1.1); }
+  .btn-gold:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost {
+    padding: 8px 14px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 184, 48, 0.38);
+    font-size: 13px;
+    font-weight: 700;
+    color: #f6ecd9;
+  }
+  .btn-ghost:hover { background: rgba(255, 184, 48, 0.16); }
+
+  .forge-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .forge-card {
+    background: #100d1c;
+    border: 1px solid rgba(255, 184, 48, 0.36);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .forge-card h3 { color: var(--gold-bright); font-size: 17px; }
+  .forge-card p { color: #d5cae6; font-size: 13px; line-height: 1.45; }
+
+  .codex-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .codex-tab.active {
+    background: rgba(255, 184, 48, 0.22);
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+  }
+  .codex-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .codex-entry {
+    background: #100d1b;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    border-radius: 8px;
+    padding: 13px 15px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .codex-entry img {
+    width: 68px;
+    height: 68px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 184, 48, 0.45);
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .codex-entry h4 { color: var(--gold-bright); font-size: 15px; margin-bottom: 4px; }
+  .codex-entry p { color: #d4c8e2; font-size: 13px; line-height: 1.42; }
+
+  #worldmap-canvas {
+    width: 100%;
+    height: 410px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 184, 48, 0.35);
+    background: #090710;
+    display: block;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .control-row {
+    background: #100d1b;
+    border: 1px solid rgba(255, 184, 48, 0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .kbd {
+    padding: 4px 9px;
+    border-radius: 5px;
+    background: #1d1830;
+    border: 1px solid rgba(255, 184, 48, 0.5);
+    color: var(--gold-bright);
+    font-weight: 700;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .center-card {
+    width: 560px;
+    text-align: center;
+    background: linear-gradient(165deg, #181126 0%, #0b0812 100%);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 30px 32px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+  }
+  .center-card h2 {
+    font-family: Georgia, serif;
+    font-size: 32px;
+    color: var(--gold-bright);
+    margin-bottom: 10px;
+  }
+  .center-card p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: #e4daef;
+    margin-bottom: 20px;
+  }
+  .toast-banner {
+    position: absolute;
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(14, 10, 24, 0.92);
+    border: 1.5px solid var(--gold);
+    border-radius: 999px;
+    padding: 8px 22px;
+    color: var(--gold-bright);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+    box-shadow: 0 0 24px rgba(255, 184, 48, 0.35);
+  }
+  .toast-banner.visible { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="ui-frame">
+
+      <!-- TITLE SCREEN -->
+      <section id="title-screen" class="ui-screen active" aria-label="Title Screen">
+        <div class="title-left">
+          <div>
+            <div class="title-kicker">Afrofuturist Action-RPG</div>
+            <h1 class="title-main">SANKOFA'S EDGE</h1>
+            <div class="title-sub">Sovereign of the Solar Canopy</div>
+            <div class="title-divider"></div>
+            <p class="title-tagline">
+              The Baobab Reactor of Neo-Meroe flickers beneath an encroaching eclipse. Wield solar spear, crescent shotel, and cybernetic serval sight to restore the three Harmonic Seals.
+            </p>
+          </div>
+
+          <div class="menu-blades">
+            <button id="btn-begin" class="blade-btn primary">
+              <span>Begin Quest</span>
+              <span class="blade-meta">NEW VANGUARD</span>
+            </button>
+            <button id="btn-continue" class="blade-btn" disabled>
+              <span>Continue Save</span>
+              <span id="save-meta" class="blade-meta">NO SAVE</span>
+            </button>
+            <button id="btn-title-codex" class="blade-btn">
+              <span>Adinkra Codex</span>
+              <span class="blade-meta">LORE &amp; BESTIARY</span>
+            </button>
+          </div>
+
+          <div class="title-pills">
+            <button id="btn-difficulty" class="pill-btn" type="button">Difficulty: Vanguard</button>
+            <button id="btn-title-audio" class="pill-btn" type="button">Audio: Enable Sound</button>
+            <button id="btn-title-controls" class="pill-btn" type="button">Controls Guide</button>
+          </div>
+        </div>
+
+        <div class="title-right">
+          <canvas id="title-keyart-canvas"></canvas>
+          <div class="title-right-vignette"></div>
+        </div>
+      </section>
+
+      <!-- GAMEPLAY HUD -->
+      <section id="hud-screen" class="ui-screen" aria-label="Gameplay HUD">
+        <div class="hud-top-left">
+          <div class="hud-card">
+            <div id="hud-hearts" class="hearts-row" aria-label="Solar Hearts"></div>
+            <div class="stamina-wrap">
+              <span>Kinetic</span>
+              <div class="stamina-track"><div id="hud-stamina" class="stamina-fill"></div></div>
+            </div>
+            <div class="hud-stats-row">
+              <div class="shard-pill"><span aria-hidden="true">&#9670;</span> <span id="hud-shards">0</span> Solar-Ore</div>
+              <div class="seals-row" title="Harmonic Seals Restored">
+                <span style="font-size:11px;color:#cbbde2;">Seals</span>
+                <span id="seal-gem-0" class="seal-gem"></span>
+                <span id="seal-gem-1" class="seal-gem"></span>
+                <span id="seal-gem-2" class="seal-gem"></span>
+              </div>
+            </div>
+          </div>
+          <div class="zone-banner">
+            <div id="hud-zone-name" class="zone-title">Neo-Meroe Citadel</div>
+            <div id="hud-objective" class="objective-line">Speak with Elder Griot Zuri</div>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="hud-toolbar hud-interactive">
+            <button id="btn-hud-map" class="hud-icon-btn" type="button" aria-label="Open World Map">Map [M]</button>
+            <button id="btn-hud-codex" class="hud-icon-btn" type="button" aria-label="Open Adinkra Codex">Codex [C]</button>
+            <button id="btn-hud-minimap" class="hud-icon-btn" type="button" aria-label="Toggle Mini-Map">Radar</button>
+            <button id="btn-hud-controls" class="hud-icon-btn" type="button" aria-label="Controls Guide">?</button>
+            <button id="btn-hud-audio" class="hud-icon-btn" type="button" aria-label="Toggle Audio">Sound</button>
+            <button id="btn-hud-title" class="hud-icon-btn" type="button" aria-label="Return to Title">Title</button>
+          </div>
+          <div id="minimap-box" class="minimap-box hud-interactive">
+            <canvas id="minimap-canvas" width="170" height="112"></canvas>
+          </div>
+        </div>
+
+        <div id="hud-toast" class="toast-banner"></div>
+
+        <div class="hud-bottom-center">
+          <div id="boss-bar" class="boss-bar-wrap">
+            <div class="boss-bar-head">
+              <span id="boss-name">OSHUN-9</span>
+              <span id="boss-status">SHIELDED</span>
+            </div>
+            <div class="boss-hp-track"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
+          </div>
+          <div id="interact-prompt" class="interact-prompt">[F] Interact</div>
+          <div class="action-bar hud-interactive">
+            <button id="slot-spear" class="slot-btn" type="button">
+              <span class="slot-key">[J / LMB]</span>
+              <span class="slot-name">Solar Spear</span>
+            </button>
+            <button id="slot-shotel" class="slot-btn" type="button">
+              <span class="slot-key">[K / RMB]</span>
+              <span class="slot-name">Shotel Arc</span>
+            </button>
+            <button id="slot-dash" class="slot-btn" type="button">
+              <span class="slot-key">[SPACE]</span>
+              <span class="slot-name">Dodge Dash</span>
+            </button>
+            <button id="slot-gadget" class="slot-btn locked" type="button">
+              <span class="slot-key">[L / Q / TAB]</span>
+              <span id="slot-gadget-name" class="slot-name">No Gadget</span>
+            </button>
+            <button id="slot-scan" class="slot-btn" type="button">
+              <span class="slot-key">[E]</span>
+              <span class="slot-name">Sankofa Scan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- VIRTUAL MOBILE TOUCH CONTROLS -->
+        <div id="touch-controls">
+          <div id="touch-stick" class="touch-stick-zone">
+            <div id="touch-knob" class="touch-stick-knob"></div>
+          </div>
+          <div class="touch-pad-cluster">
+            <button class="touch-action-btn" data-act="spear" style="right:76px;bottom:56px;border-color:#ffb830;" type="button">SPEAR</button>
+            <button class="touch-action-btn" data-act="shotel" style="right:10px;bottom:84px;border-color:#c91f37;" type="button">SHOTEL</button>
+            <button class="touch-action-btn" data-act="dash" style="right:142px;bottom:14px;border-color:#a855f7;" type="button">DASH</button>
+            <button class="touch-action-btn" data-act="gadget" style="right:74px;bottom:118px;border-color:#2fd6c6;" type="button">GADGET</button>
+            <button class="touch-action-btn" data-act="scan" style="right:8px;bottom:18px;border-color:#d8b4fe;" type="button">SCAN</button>
+            <button class="touch-action-btn" data-act="interact" style="right:142px;bottom:84px;width:48px;height:48px;" type="button">USE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- EYE-TO-EYE SALON DIALOGUE -->
+      <section id="dialogue-screen" class="ui-screen" aria-label="Salon Dialogue">
+        <div class="salon-stage">
+          <div class="salon-ribbon"></div>
+          <div id="salon-left" class="salon-portrait-card speaking">
+            <img id="salon-left-img" alt="Vanguard Kaelo">
+          </div>
+          <div id="salon-right" class="salon-portrait-card dim">
+            <img id="salon-right-img" alt="Speaker Portrait">
+          </div>
+        </div>
+        <div class="dialogue-box">
+          <div class="dialogue-header">
+            <div>
+              <span id="dlg-speaker" class="dialogue-speaker">Elder Griot Zuri</span>
+              <span id="dlg-role" class="dialogue-role">Keeper of the Baobab Reactor</span>
+            </div>
+            <span id="dlg-progress" style="font-size:12px;color:#b5a8c4;">1 / 3</span>
+          </div>
+          <p id="dlg-text" class="dialogue-text"></p>
+          <div class="dialogue-actions">
+            <button id="dlg-skip" class="btn-ghost" type="button">Skip [Esc]</button>
+            <button id="dlg-next" class="btn-gold" type="button">Continue [Space]</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROYAL ARMORY FORGE -->
+      <section id="forge-screen" class="ui-screen modal-backdrop" aria-label="Royal Armory Forge">
+        <div class="modal-panel">
+          <div class="modal-head">
+            <div>
+              <h2 class="modal-title">Royal Armory Forge — Neo-Meroe</h2>
+              <div style="font-size:13px;color:#cbbde2;">Available Solar-Ore Shards: <strong id="forge-shards" style="color:#ffe18c;">0</strong></div>
+            </div>
+            <button id="forge-close" class="btn-ghost" type="button">Close [Esc]</button>
+          </div>
+          <div class="modal-body">
+            <div id="forge-grid" class="forge-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADINKRA CODEX -->
+      <section id="codex-screen" class="ui-screen modal-backdrop" aria-label="Adinkra Codex">
+        <div class="modal-panel">
+          <div class="modal-head">
+            <h2 class="modal-title">Adinkra Codex &amp; Tactical Archive</h2>
+            <button id="codex-close" class="btn-ghost" type="button">Close [Esc]</button>
+          </div>
+          <div class="codex-tabs">
+            <button class="btn-ghost codex-tab active" data-tab="lore" type="button">Adinkra Lore</button>
+            <button class="btn-ghost codex-tab" data-tab="arsenal" type="button">Arsenal &amp; Gadgets</button>
+            <button class="btn-ghost codex-tab" data-tab="bestiary" type="button">Bestiary &amp; Bosses</button>
+          </div>
+          <div class="modal-body">
+            <div id="codex-grid" class="codex-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORLD MAP -->
+      <section id="map-screen" class="ui-screen modal-backdrop" aria-label="World Map">
+        <div class="modal-panel">
+          <div class="modal-head">
+            <h2 class="modal-title">Solar Canopy Atlas</h2>
+            <div style="display:flex;gap:8px;">
+              <button id="map-fast-travel" class="btn-gold" type="button">Return to Neo-Meroe</button>
+              <button id="map-close" class="btn-ghost" type="button">Close [Esc]</button>
+            </div>
+          </div>
+          <div class="modal-body">
+            <canvas id="worldmap-canvas" width="880" height="410"></canvas>
+            <p id="map-legend" style="margin-top:10px;font-size:13px;color:#d6c9e8;">
+              Gold diamond = Current Position. Restore all three Adinkra Harmonic Seals across the Sunken Wind-Vault, Observatory of the Sky-Griot, and Core of the Eclipse.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTROLS GUIDE -->
+      <section id="controls-screen" class="ui-screen modal-backdrop" aria-label="Controls Guide">
+        <div class="modal-panel" style="width:780px;">
+          <div class="modal-head">
+            <h2 class="modal-title">Vanguard Combat &amp; Controls Guide</h2>
+            <button id="controls-close" class="btn-ghost" type="button">Close [Esc]</button>
+          </div>
+          <div class="modal-body">
+            <div class="controls-grid">
+              <div class="control-row"><span>Move (8-Directional)</span><span class="kbd">WASD / Arrows</span></div>
+              <div class="control-row"><span>Solar-Ore Kinetic Spear</span><span class="kbd">J / Left-Click</span></div>
+              <div class="control-row"><span>Crescent Shotel (Deflect Bolts)</span><span class="kbd">K / Right-Click</span></div>
+              <div class="control-row"><span>Kinetic Dodge Dash (i-frames)</span><span class="kbd">Space / Shift</span></div>
+              <div class="control-row"><span>Sankofa Holographic Scan</span><span class="kbd">E / Click Ruin</span></div>
+              <div class="control-row"><span>Use Equipped Gadget</span><span class="kbd">L / Q</span></div>
+              <div class="control-row"><span>Cycle Unlocked Gadgets</span><span class="kbd">Tab</span></div>
+              <div class="control-row"><span>Talk / Forge / Shrine / Portal</span><span class="kbd">F (or Walk Into)</span></div>
+              <div class="control-row"><span>World Map / Adinkra Codex</span><span class="kbd">M / C</span></div>
+              <div class="control-row"><span>Mobile Controls</span><span class="kbd">Auto Touch Pad</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER -->
+      <section id="gameover-screen" class="ui-screen modal-backdrop" aria-label="Game Over">
+        <div class="center-card">
+          <h2 style="color:#ff6b7d;">Solar Canopy Dimmed</h2>
+          <p>Vanguard Kaelo fell in battle, yet Sankofa recalls your kinetic imprint back to the nearest Hibiscus-Tea Shrine with all shards, gadgets, and forged upgrades intact.</p>
+          <div style="display:flex;gap:12px;justify-content:center;">
+            <button id="btn-respawn" class="btn-gold" type="button">Revive at Shrine</button>
+            <button id="btn-go-title" class="btn-ghost" type="button">Return to Title</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICTORY -->
+      <section id="victory-screen" class="ui-screen modal-backdrop" aria-label="Victory">
+        <div class="center-card" style="width:620px;">
+          <h2>Sovereign of the Solar Canopy!</h2>
+          <p id="victory-stats">All three Adinkra Harmonic Seals burn bright above Neo-Meroe. The Baobab Reactor's sky-shield shines unbroken across the kingdom.</p>
+          <div style="display:flex;gap:12px;justify-content:center;">
+            <button id="btn-vic-explore" class="btn-gold" type="button">Explore Restored Citadel</button>
+            <button id="btn-vic-title" class="btn-ghost" type="button">Return to Title</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /*__BAKED_ASSETS__*/
+
+  const SAVE_KEY = 'sankofas_edge_save_v1';
+  const DIFFS = {
+    Explorer: { dmgTaken: 0.65, dmgDealt: 1.30, projSpeed: 0.85, label: 'Explorer' },
+    Vanguard: { dmgTaken: 1.00, dmgDealt: 1.00, projSpeed: 1.00, label: 'Vanguard' },
+    Eclipse:  { dmgTaken: 1.45, dmgDealt: 0.90, projSpeed: 1.22, label: 'Eclipse' },
+  };
+  const DIFF_ORDER = ['Explorer', 'Vanguard', 'Eclipse'];
+
+  // -------------------------------------------------------------------------
+  // Asset Loader (Images & Pre-rendered Tile Patterns)
+  // -------------------------------------------------------------------------
+  const loadedImages = {};
+  const tilePatterns = {};
+  function initImages() {
+    for (const [k, uri] of Object.entries(BAKED_IMAGES)) {
+      const img = new Image();
+      img.src = uri;
+      loadedImages[k] = img;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Triple-Redundant Universal Audio Engine (480ms Mute Guard + 0ms PCM)
+  // -------------------------------------------------------------------------
+  class AudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.masterGain = null;
+      this.musicGain = null;
+      this.sfxGain = null;
+      this.unlocked = false;
+      this.muted = false;
+      this.userExplicitlyEnabledOnce = false;
+      this.lastUnlockTs = 0;
+      this.buffers = {};
+      this.pcmFallback = {};
+      this.activeMusicId = null;
+      this.activeMusicSource = null;
+      this.activeMusicChGain = null;
+      this.decodeStarted = false;
+      this.htmlAudioFallback = {};
+    }
+
+    ensureContext() {
+      if (this.ctx) return this.ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 0.85;
+      // Direct routing to ctx.destination (zero master BiquadFilterNode)
+      this.masterGain.connect(this.ctx.destination);
+
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = 0.56;
+      this.musicGain.connect(this.masterGain);
+
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.gain.value = 0.92;
+      this.sfxGain.connect(this.masterGain);
+
+      this.buildPcmFallbackBank();
+      return this.ctx;
+    }
+
+    buildPcmFallbackBank() {
+      if (!this.ctx) return;
+      const sr = this.ctx.sampleRate || 44100;
+      const mk = (dur, fn) => {
+        const len = Math.max(1, Math.floor(sr * dur));
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = fn(i / sr, dur);
+        return buf;
+      };
+      this.pcmFallback.kora = mk(0.45, (t) => Math.sin(2 * Math.PI * 392 * t) * Math.exp(-t * 7) * 0.45 + Math.sin(2 * Math.PI * 587 * t) * Math.exp(-t * 9) * 0.25);
+      this.pcmFallback.spear = mk(0.18, (t, d) => ((Math.random() * 2 - 1) * 0.3 + Math.sin(2 * Math.PI * (680 - 420 * t / d) * t) * 0.45) * Math.exp(-t * 14));
+      this.pcmFallback.shotel = mk(0.24, (t, d) => Math.sin(2 * Math.PI * (420 + 380 * Math.sin(Math.PI * t / d)) * t) * Math.sin(Math.PI * t / d) * 0.45);
+      this.pcmFallback.deflect = mk(0.32, (t) => (Math.sin(2 * Math.PI * 1180 * t) + 0.6 * Math.sin(2 * Math.PI * 1760 * t)) * Math.exp(-t * 11) * 0.35);
+      this.pcmFallback.djembe = mk(0.42, (t) => Math.sin(2 * Math.PI * (120 * Math.exp(-t * 16) + 55) * t) * Math.exp(-t * 8) * 0.65);
+      this.pcmFallback.scan = mk(0.38, (t) => Math.sin(2 * Math.PI * (520 + 420 * t) * t) * Math.exp(-t * 6) * 0.35);
+      this.pcmFallback.click = mk(0.08, (t) => Math.sin(2 * Math.PI * 820 * t) * Math.exp(-t * 36) * 0.32);
+      this.pcmFallback.hurt = mk(0.22, (t) => (Math.sin(2 * Math.PI * (180 - 90 * t) * t) + (Math.random() * 2 - 1) * 0.2) * Math.exp(-t * 11) * 0.45);
+    }
+
+    unlock() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (_) {}
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      if (!this.unlocked) {
+        this.unlocked = true;
+        this.lastUnlockTs = performance.now();
+        // Play silent 1-sample buffer to prime hardware output
+        try {
+          const b = ctx.createBuffer(1, 1, ctx.sampleRate);
+          const s = ctx.createBufferSource();
+          s.buffer = b;
+          s.connect(this.masterGain);
+          s.start(0);
+        } catch (_) {}
+      }
+      if (!this.decodeStarted) {
+        this.decodeStarted = true;
+        this.decodeAllBaked();
+      }
+      if (!this.muted && this.activeMusicId && !this.activeMusicSource && this.buffers[this.activeMusicId]) {
+        this.playMusic(this.activeMusicId, true);
+      }
+      if (typeof syncAudioButtons === 'function') syncAudioButtons();
+    }
+
+    async decodeAllBaked() {
+      if (!this.ctx) return;
+      const entries = Object.entries(BAKED_AUDIO || {});
+      for (const [id, uri] of entries) {
+        try {
+          const b64 = uri.split(',')[1];
+          const bin = atob(b64);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          const decoded = await this.ctx.decodeAudioData(arr.buffer.slice(0));
+          this.buffers[id] = decoded;
+          if (id === this.activeMusicId && !this.activeMusicSource && !this.muted) {
+            this.playMusic(id, true);
+          }
+        } catch (_) {
+          // Prepare HTML5 <audio> fallback if decodeAudioData fails
+          try {
+            const el = new Audio(uri);
+            el.preload = 'auto';
+            this.htmlAudioFallback[id] = el;
+          } catch (__) {}
+        }
+      }
+    }
+
+    toggleMute() {
+      const now = performance.now();
+      const wasUnlocked = this.unlocked;
+      this.unlock();
+      // 480ms unlock-timestamp guard: first click on Enable Sound never double-toggles into Mute
+      if (!wasUnlocked || (now - this.lastUnlockTs < 480)) {
+        this.muted = false;
+        this.userExplicitlyEnabledOnce = true;
+      } else {
+        this.muted = !this.muted;
+        this.userExplicitlyEnabledOnce = true;
+      }
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.03);
+      }
+      if (!this.muted && this.activeMusicId && !this.activeMusicSource) {
+        this.playMusic(this.activeMusicId, true);
+      }
+      this.playSfx('sfx_ui_click');
+      return !this.muted;
+    }
+
+    pickFallback(id) {
+      if (id.includes('spear')) return this.pcmFallback.spear;
+      if (id.includes('deflect')) return this.pcmFallback.deflect;
+      if (id.includes('shotel')) return this.pcmFallback.shotel;
+      if (id.includes('djembe') || id.includes('wall') || id.includes('boss')) return this.pcmFallback.djembe;
+      if (id.includes('scan') || id.includes('grapple')) return this.pcmFallback.scan;
+      if (id.includes('hurt') || id.includes('gameover')) return this.pcmFallback.hurt;
+      if (id.includes('click')) return this.pcmFallback.click;
+      return this.pcmFallback.kora;
+    }
+
+    playSfx(id, gainVal = 0.85, rateJitter = 0) {
+      if (this.muted) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const buf = this.buffers[id] || this.pickFallback(id);
+      if (buf) {
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          if (rateJitter > 0) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * rateJitter;
+          const g = ctx.createGain();
+          g.gain.value = gainVal;
+          src.connect(g);
+          g.connect(this.sfxGain);
+          src.start(0);
+          return;
+        } catch (_) {}
+      }
+      const el = this.htmlAudioFallback[id];
+      if (el) {
+        try {
+          const c = el.cloneNode();
+          c.volume = Math.min(1, gainVal * 0.7);
+          c.play().catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    playMusic(id, force = false) {
+      if (!force && this.activeMusicId === id && this.activeMusicSource) return;
+      this.activeMusicId = id;
+      if (this.muted || !this.ctx || !this.unlocked) return;
+      const buf = this.buffers[id];
+      if (!buf) return;
+
+      const now = this.ctx.currentTime;
+      const fadeTime = 1.1;
+      if (this.activeMusicSource && this.activeMusicChGain) {
+        const oldSrc = this.activeMusicSource;
+        const oldGain = this.activeMusicChGain;
+        oldGain.gain.cancelScheduledValues(now);
+        oldGain.gain.setValueAtTime(oldGain.gain.value, now);
+        oldGain.gain.linearRampToValueAtTime(0.0001, now + fadeTime);
+        setTimeout(() => { try { oldSrc.stop(); } catch (_) {} }, (fadeTime + 0.1) * 1000);
+      }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(1.0, now + fadeTime);
+      src.connect(g);
+      g.connect(this.musicGain);
+      src.start(0);
+      this.activeMusicSource = src;
+      this.activeMusicChGain = g;
+    }
+  }
+  const audio = new AudioEngine();
+
+  // Global gesture unlock listeners
+  for (const evt of ['pointerdown', 'click', 'touchend', 'keydown']) {
+    window.addEventListener(evt, () => audio.unlock(), { capture: true, passive: true });
+  }
+
+  // -------------------------------------------------------------------------
+  // Codex & Story Content
+  // -------------------------------------------------------------------------
+  const CODEX_LORE = [
+    { id: 'lore_baobab', title: 'Gye Nyame — The Baobab Reactor', img: 'portrait_griot', body: 'At the heart of Neo-Meroe stands the Solar Baobab: a living bio-cybernetic tree whose golden canopy weaves atmospheric plasma into the citadel sky-shield.' },
+    { id: 'lore_sankofa', title: 'Sankofa — Return & Retrieve', img: 'portrait_sankofa', body: 'Forged from obsidian alloy and sunbird telemetry, Sankofa translates ancient Adinkra star-steles and exposes cloaked frequency anomalies.' },
+    { id: 'lore_plains', title: 'Akoma — Wind-Vault Megaliths', img: 'portrait_oshun9', body: 'Nomadic sky-skiffs once anchored to the magnetic megaliths of the Sunlit Acacia Plains before Oshun-9 over-spun the Sunken Wind-Vault.' },
+    { id: 'lore_jungle', title: 'Nsoromma — Rift-Jungle Star-Charts', img: 'portrait_anansi', body: 'Children of the Sky-Griot etched star-maps in bioluminescent moss beneath the Rift-Jungle, guarding the Observatory against Anansi-Prime.' },
+    { id: 'lore_caldera', title: 'Epa — Obsidian Caldera Forge', img: 'portrait_malakor', body: 'Rivers of molten solar-ore feed Neo-Meroe from the Caldera. Malakor, once First Vanguard, now seals the Core behind eclipsed glass.' },
+  ];
+
+  const CODEX_ARSENAL = [
+    { id: 'ars_spear', title: 'Solar-Ore Kinetic Spear [J / LMB]', img: 'portrait_kaelo', body: 'Long-reach forward thrust that pierces armored targets and activates distant crystal switches across chasms.' },
+    { id: 'ars_shotel', title: 'Crescent Energy Shotel [K / RMB]', img: 'portrait_kaelo', body: 'Wide 270-degree plasma sweep that clears Scrap-Hyena packs and reflects incoming energy bolts straight back at attackers.' },
+    { id: 'ars_grapple', title: 'Kinetic Grapple-Tether [L / Q]', img: 'portrait_oshun9', body: 'Unlocked in the Sunken Wind-Vault. Latches onto totem pylons to cross broken bridges and rips hard-light shields off Sentinels and bosses.' },
+    { id: 'ars_djembe', title: 'Resonant Djembe Gauntlet [L / Q]', img: 'portrait_anansi', body: 'Unlocked in the Sky-Griot Observatory. Unleashes a bass shockwave that shatters cracked obsidian walls, shifts magnetic monoliths, and stuns foes.' },
+  ];
+
+  const CODEX_BESTIARY = [
+    { id: 'bst_hyena', title: 'Scrap-Hyena Pack', img: 'portrait_griot', body: 'Mechanical scavengers that circle and pounce in groups. Sweep them cleanly with the Crescent Shotel arc.' },
+    { id: 'bst_sentinel', title: 'Shielded Sentinel Automata', img: 'portrait_oshun9', body: 'Carries an impenetrable frontal hard-light tower shield. Strip the shield with the Kinetic Grapple-Tether or Dodge Dash behind them.' },
+    { id: 'bst_wisp', title: 'Prism-Wisp Turret', img: 'portrait_anansi', body: 'Hovers and fires telegraphed energy bolts. Deflect a bolt back with your Shotel for heavy counter damage and stagger.' },
+    { id: 'bst_oshun', title: 'Oshun-9, The Turbine Colossal', img: 'portrait_oshun9', body: 'Boss of the Sunken Wind-Vault. Grapple onto storm pylons or wait for its turbine shield aperture to align, then pierce its solar core.' },
+    { id: 'bst_anansi', title: 'Anansi-Prime, The Weaver Drone', img: 'portrait_anansi', body: 'Boss of the Sky-Griot Observatory. Reveal its cloaked silhouette with Sankofa Scan [E] and shatter its 4 web anchors with the Djembe Gauntlet.' },
+    { id: 'bst_malakor', title: 'Malakor, The Eclipsed Sovereign', img: 'portrait_malakor', body: 'Final Boss in the Core of the Eclipse. Deflect his energy waves, rip his Phase-2 Aegis with Grapple-Tether, and reveal+stun his Phase-3 eclipse blinks.' },
+  ];
+
+  // -------------------------------------------------------------------------
+  // Persistent State & Save/Load
+  // -------------------------------------------------------------------------
+  const createDefaultState = () => ({
+    difficulty: 'Vanguard',
+    zoneId: 'neo_meroe',
+    px: 900, py: 780,
+    shrineZone: 'neo_meroe', shrineX: 900, shrineY: 780,
+    hp: 10, maxHp: 10,
+    stamina: 100, maxStamina: 100,
+    shards: 25,
+    spearLv: 1, shotelLv: 1, armorLv: 1,
+    gadgets: { grapple: false, djembe: false },
+    activeGadget: null, // 'grapple' | 'djembe'
+    seals: [false, false, false], // 0: Wind-Vault, 1: Observatory, 2: Eclipse Core
+    bossDefeated: { oshun9: false, anansi: false, malakor: false },
+    scannedIds: ['lore_baobab', 'lore_sankofa'],
+    shatteredWalls: {},
+    activatedSwitches: {},
+    openedCaches: {},
+    solvedPlates: {},
+    rungChimes: {},
+    visitedZones: { neo_meroe: true },
+    introSeen: false,
+    elapsedSec: 0,
+  });
+
+  let state = createDefaultState();
+
+  function saveGame(silent = false) {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      refreshTitleSaveButton();
+      if (!silent) showToast('Progress saved to Solar Chronicle');
+    } catch (_) {}
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      const base = createDefaultState();
+      state = { ...base, ...parsed,
+        gadgets: { ...base.gadgets, ...(parsed.gadgets || {}) },
+        bossDefeated: { ...base.bossDefeated, ...(parsed.bossDefeated || {}) },
+        shatteredWalls: parsed.shatteredWalls || {},
+        activatedSwitches: parsed.activatedSwitches || {},
+        openedCaches: parsed.openedCaches || {},
+        solvedPlates: parsed.solvedPlates || {},
+        rungChimes: parsed.rungChimes || {},
+        visitedZones: { neo_meroe: true, ...(parsed.visitedZones || {}) },
+        scannedIds: Array.isArray(parsed.scannedIds) ? parsed.scannedIds : base.scannedIds,
+        seals: Array.isArray(parsed.seals) ? parsed.seals : base.seals,
+      };
+      return true;
+    } catch (_) { return false; }
+  }
+
+  // -------------------------------------------------------------------------
+  // World & 7-Zone Map Definitions
+  // -------------------------------------------------------------------------
+  function buildZones() {
+    const Z = {};
+
+    // 1. HUB: NEO-MEROE
+    Z.neo_meroe = {
+      id: 'neo_meroe', name: 'Neo-Meroe — Solar Canopy Citadel', music: 'mus_hub', tile: 'tile_citadel',
+      w: 1800, h: 1320, tint: 'rgba(18, 12, 34, 0.22)',
+      walls: [
+        { x: 0, y: 0, w: 1800, h: 52 }, { x: 0, y: 1268, w: 1800, h: 52 },
+        { x: 0, y: 0, w: 52, h: 1320 }, { x: 1748, y: 0, w: 52, h: 1320 },
+        { x: 240, y: 200, w: 180, h: 72 }, { x: 1380, y: 200, w: 180, h: 72 },
+        { x: 240, y: 980, w: 180, h: 72 }, { x: 1380, y: 980, w: 180, h: 72 },
+      ],
+      trees: [
+        { x: 900, y: 510, r: 95, kind: 'baobab' },
+        { x: 350, y: 420, r: 44, kind: 'acacia' }, { x: 1450, y: 420, r: 44, kind: 'acacia' },
+        { x: 360, y: 860, r: 44, kind: 'acacia' }, { x: 1440, y: 860, r: 44, kind: 'acacia' },
+      ],
+      shrines: [{ id: 'shrine_hub', x: 900, y: 860, label: 'Hibiscus-Tea Shrine' }],
+      npcs: [
+        { id: 'zuri', x: 740, y: 690, name: 'Elder Griot Zuri', portrait: 'portrait_griot', kind: 'griot' },
+        { id: 'amara', x: 1120, y: 690, name: 'Forge-Master Amara', portrait: 'portrait_griot', kind: 'forge' },
+      ],
+      scans: [
+        { id: 'lore_baobab', x: 900, y: 650, title: 'Baobab Reactor Stele', text: 'The Solar Baobab channels atmospheric energy into Neo-Meroe\'s sky-shield. Restore all 3 Harmonic Seals to stabilize it.' },
+      ],
+      portals: [
+        { x: 1695, y: 660, r: 46, target: 'acacia_plains', tx: 140, ty: 600, label: 'East: Sunlit Acacia Plains' },
+        { x: 105, y: 660, r: 46, target: 'rift_jungle', tx: 1650, ty: 620, label: 'West: Bioluminescent Rift-Jungle' },
+        { x: 900, y: 110, r: 48, target: 'obsidian_caldera', tx: 900, ty: 1150, label: 'North: Obsidian Caldera', reqSeals: 2 },
+      ],
+      enemies: [], caches: [], pylons: [], switches: [], crackedWalls: [], chasms: [], monoliths: [], plates: [],
+    };
+
+    // 2. REGION 1: SUNLIT ACACIA PLAINS
+    Z.acacia_plains = {
+      id: 'acacia_plains', name: 'The Sunlit Acacia Plains', music: 'mus_overworld', tile: 'tile_plains',
+      w: 1900, h: 1260, tint: 'rgba(255, 192, 68, 0.08)',
+      walls: [
+        { x: 0, y: 0, w: 1900, h: 52 }, { x: 0, y: 1208, w: 1900, h: 52 },
+        { x: 0, y: 0, w: 52, h: 1260 }, { x: 1848, y: 0, w: 52, h: 1260 },
+        { x: 560, y: 240, w: 90, h: 90 }, { x: 1160, y: 780, w: 90, h: 90 },
+      ],
+      chasms: [{ x: 1320, y: 80, w: 110, h: 360 }],
+      pylons: [{ x: 1255, y: 240 }, { x: 1500, y: 240 }],
+      trees: [
+        { x: 420, y: 390, r: 48, kind: 'acacia' }, { x: 780, y: 820, r: 52, kind: 'acacia' },
+        { x: 1100, y: 310, r: 48, kind: 'acacia' }, { x: 1480, y: 950, r: 50, kind: 'acacia' },
+      ],
+      shrines: [{ id: 'shrine_plains', x: 320, y: 600, label: 'Savannah Hibiscus Shrine' }],
+      npcs: [],
+      scans: [
+        { id: 'lore_plains', x: 640, y: 520, title: 'Megalith Beacon', text: 'Nomadic sky-skiffs once moored to these magnetic megaliths. East lies the Sunken Wind-Vault.' },
+      ],
+      caches: [{ id: 'cache_plains_island', x: 1620, y: 235, shards: 35 }],
+      portals: [
+        { x: 90, y: 600, r: 46, target: 'neo_meroe', tx: 1580, ty: 660, label: 'West: Neo-Meroe Citadel' },
+        { x: 1800, y: 640, r: 48, target: 'wind_vault', tx: 140, ty: 600, label: 'Vault: Sunken Wind-Vault' },
+      ],
+      enemies: [
+        { type: 'hyena', x: 680, y: 460 }, { type: 'hyena', x: 730, y: 540 }, { type: 'hyena', x: 820, y: 490 },
+        { type: 'wisp', x: 1080, y: 620 }, { type: 'hyena', x: 1320, y: 760 }, { type: 'hyena', x: 1400, y: 830 },
+        { type: 'wisp', x: 1560, y: 560 },
+      ],
+      switches: [], crackedWalls: [], monoliths: [], plates: [],
+    };
+
+    // 3. DUNGEON 1: THE SUNKEN WIND-VAULT
+    Z.wind_vault = {
+      id: 'wind_vault', name: 'Dungeon I — The Sunken Wind-Vault', music: 'mus_dungeon', tile: 'tile_citadel',
+      w: 2100, h: 1240, tint: 'rgba(180, 140, 60, 0.14)',
+      walls: [
+        { x: 0, y: 0, w: 2100, h: 52 }, { x: 0, y: 1188, w: 2100, h: 52 },
+        { x: 0, y: 0, w: 52, h: 1240 }, { x: 2048, y: 0, w: 52, h: 1240 },
+        { x: 620, y: 52, w: 56, h: 430 }, { x: 620, y: 740, w: 56, h: 448 },
+        { x: 1280, y: 52, w: 56, h: 420 }, { x: 1280, y: 750, w: 56, h: 438 },
+      ],
+      chasms: [
+        { x: 870, y: 52, w: 160, h: 1136, bridgeSwitch: 'sw_wind_1' },
+      ],
+      pylons: [
+        { x: 800, y: 600 }, { x: 1100, y: 600 },
+        { x: 1470, y: 360 }, { x: 1890, y: 360 }, { x: 1470, y: 860 }, { x: 1890, y: 860 },
+      ],
+      switches: [
+        { id: 'sw_wind_1', x: 820, y: 300, label: 'Wind Bridge Crystal' },
+      ],
+      gadgetPedestal: { id: 'grapple', x: 755, y: 600, name: 'Kinetic Grapple-Tether' },
+      trees: [], shrines: [{ id: 'shrine_wind', x: 190, y: 420, label: 'Vault Respite Shrine' }],
+      npcs: [], caches: [{ id: 'cache_wind', x: 1180, y: 220, shards: 30 }],
+      scans: [
+        { id: 'lore_wind_hint', x: 520, y: 510, title: 'Vault Engineering Glyph', text: 'Thrust your Solar Spear into crystal switches or claim the Kinetic Grapple-Tether to latch across wind-chasms and strip Sentinel shields.' },
+      ],
+      portals: [
+        { x: 96, y: 600, r: 44, target: 'acacia_plains', tx: 1680, ty: 640, label: 'Exit: Acacia Plains' },
+      ],
+      enemies: [
+        { type: 'sentinel', x: 450, y: 600 }, { type: 'wisp', x: 480, y: 420 },
+        { type: 'sentinel', x: 1150, y: 620 }, { type: 'wisp', x: 1190, y: 800 },
+      ],
+      boss: { id: 'oshun9', name: 'Oshun-9, The Turbine Colossal', x: 1680, y: 610, sealIndex: 0, portrait: 'portrait_oshun9' },
+      crackedWalls: [], monoliths: [], plates: [],
+    };
+
+    // 4. REGION 2: THE BIOLUMINESCENT RIFT-JUNGLE
+    Z.rift_jungle = {
+      id: 'rift_jungle', name: 'The Bioluminescent Rift-Jungle', music: 'mus_overworld', tile: 'tile_jungle',
+      w: 1900, h: 1260, tint: 'rgba(26, 22, 64, 0.25)',
+      walls: [
+        { x: 0, y: 0, w: 1900, h: 52 }, { x: 0, y: 1208, w: 1900, h: 52 },
+        { x: 0, y: 0, w: 52, h: 1260 }, { x: 1848, y: 0, w: 52, h: 1260 },
+        { x: 960, y: 52, w: 60, h: 370 }, { x: 960, y: 820, w: 60, h: 388 },
+      ],
+      chasms: [{ x: 950, y: 422, w: 140, h: 398 }],
+      pylons: [{ x: 1150, y: 620 }, { x: 880, y: 620 }],
+      trees: [
+        { x: 1460, y: 380, r: 52, kind: 'glow' }, { x: 1420, y: 880, r: 52, kind: 'glow' },
+        { x: 580, y: 340, r: 52, kind: 'glow' }, { x: 540, y: 890, r: 52, kind: 'glow' },
+      ],
+      shrines: [{ id: 'shrine_jungle', x: 1580, y: 420, label: 'Bioluminescent Shrine' }],
+      npcs: [],
+      scans: [
+        { id: 'lore_jungle', x: 1280, y: 500, title: 'Nsoromma Star-Chart', text: 'Use the Kinetic Grapple-Tether across the canyon chasm to reach the Observatory of the Sky-Griot.' },
+      ],
+      caches: [{ id: 'cache_jungle', x: 350, y: 210, shards: 35 }],
+      portals: [
+        { x: 1790, y: 620, r: 46, target: 'neo_meroe', tx: 210, ty: 660, label: 'East: Neo-Meroe Citadel' },
+        { x: 110, y: 620, r: 48, target: 'sky_observatory', tx: 1880, ty: 620, label: 'Vault: Observatory of the Sky-Griot' },
+      ],
+      enemies: [
+        { type: 'hyena', x: 1320, y: 620 }, { type: 'hyena', x: 1260, y: 720 },
+        { type: 'sentinel', x: 640, y: 620 }, { type: 'wisp', x: 460, y: 500 }, { type: 'wisp', x: 480, y: 760 },
+      ],
+      switches: [], crackedWalls: [], monoliths: [], plates: [],
+    };
+
+    // 5. DUNGEON 2: OBSERVATORY OF THE SKY-GRIOT
+    Z.sky_observatory = {
+      id: 'sky_observatory', name: 'Dungeon II — Observatory of the Sky-Griot', music: 'mus_dungeon', tile: 'tile_citadel',
+      w: 2100, h: 1240, tint: 'rgba(84, 34, 148, 0.24)',
+      walls: [
+        { x: 0, y: 0, w: 2100, h: 52 }, { x: 0, y: 1188, w: 2100, h: 52 },
+        { x: 0, y: 0, w: 52, h: 1240 }, { x: 2048, y: 0, w: 52, h: 1240 },
+        { x: 1380, y: 52, w: 56, h: 420 }, { x: 1380, y: 760, w: 56, h: 428 },
+        { x: 820, y: 52, w: 56, h: 440 }, { x: 820, y: 740, w: 56, h: 448 },
+      ],
+      crackedWalls: [
+        { id: 'cw_obs_1', x: 1380, y: 472, w: 56, h: 288 },
+      ],
+      monoliths: [{ id: 'mono_obs_1', x: 1140, y: 460, r: 34 }],
+      plates: [{ id: 'plate_obs_1', x: 1030, y: 620, r: 36, opensGate: 'gate_obs_boss' }],
+      chimes: [{ id: 'chime_obs_1', x: 1240, y: 340 }, { id: 'chime_obs_2', x: 1240, y: 900 }],
+      chasms: [{ x: 820, y: 492, w: 56, h: 248, gatePlate: 'plate_obs_1' }],
+      pylons: [{ x: 1580, y: 360 }, { x: 1580, y: 860 }],
+      gadgetPedestal: { id: 'djembe', x: 1540, y: 620, name: 'Resonant Djembe Gauntlet' },
+      trees: [], shrines: [{ id: 'shrine_obs', x: 1830, y: 420, label: 'Starlight Shrine' }],
+      npcs: [], caches: [{ id: 'cache_obs', x: 1050, y: 220, shards: 40 }],
+      scans: [
+        { id: 'lore_obs_hint', x: 1660, y: 520, title: 'Harmonic Chime Tablet', text: 'Slam the Resonant Djembe Gauntlet [L/Q] to shatter cracked obsidian walls, shift magnetic monoliths onto plates, and break Anansi-Prime\'s anchors.' },
+      ],
+      portals: [
+        { x: 1995, y: 620, r: 44, target: 'rift_jungle', tx: 220, ty: 620, label: 'Exit: Bioluminescent Rift-Jungle' },
+      ],
+      enemies: [
+        { type: 'wisp', x: 1620, y: 480 }, { type: 'sentinel', x: 1540, y: 760 },
+        { type: 'hyena', x: 1120, y: 760 }, { type: 'wisp', x: 1020, y: 420 },
+      ],
+      boss: { id: 'anansi', name: 'Anansi-Prime, The Weaver Drone', x: 420, y: 620, sealIndex: 1, portrait: 'portrait_anansi' },
+      switches: [],
+    };
+
+    // 6. REGION 3: THE OBSIDIAN CALDERA
+    Z.obsidian_caldera = {
+      id: 'obsidian_caldera', name: 'The Obsidian Caldera', music: 'mus_overworld', tile: 'tile_caldera',
+      w: 1840, h: 1300, tint: 'rgba(180, 42, 18, 0.14)',
+      walls: [
+        { x: 0, y: 0, w: 1840, h: 52 }, { x: 0, y: 1248, w: 1840, h: 52 },
+        { x: 0, y: 0, w: 52, h: 1300 }, { x: 1788, y: 0, w: 52, h: 1300 },
+        { x: 52, y: 520, w: 690, h: 56 }, { x: 1080, y: 520, w: 708, h: 56 },
+      ],
+      chasms: [{ x: 52, y: 740, w: 1736, h: 120 }],
+      pylons: [{ x: 920, y: 920 }, { x: 920, y: 680 }],
+      crackedWalls: [{ id: 'cw_cal_1', x: 742, y: 520, w: 338, h: 56 }],
+      trees: [],
+      shrines: [{ id: 'shrine_cal', x: 640, y: 1080, label: 'Caldera Ember Shrine' }],
+      npcs: [],
+      scans: [
+        { id: 'lore_caldera', x: 1140, y: 960, title: 'Epa Forge Seal', text: 'Cross the molten river with the Kinetic Grapple-Tether, then shatter the obsidian guardian gate with the Resonant Djembe Gauntlet.' },
+      ],
+      caches: [{ id: 'cache_caldera', x: 260, y: 320, shards: 50 }],
+      portals: [
+        { x: 920, y: 1200, r: 46, target: 'neo_meroe', tx: 900, ty: 220, label: 'South: Neo-Meroe Citadel' },
+        { x: 920, y: 115, r: 48, target: 'eclipse_core', tx: 900, ty: 1140, label: 'Core of the Eclipse' },
+      ],
+      enemies: [
+        { type: 'sentinel', x: 580, y: 960 }, { type: 'wisp', x: 1260, y: 960 },
+        { type: 'hyena', x: 620, y: 360 }, { type: 'hyena', x: 1220, y: 360 }, { type: 'sentinel', x: 920, y: 310 },
+      ],
+      switches: [], monoliths: [], plates: [],
+    };
+
+    // 7. FINAL DUNGEON: CORE OF THE ECLIPSE
+    Z.eclipse_core = {
+      id: 'eclipse_core', name: 'Final Vault — Core of the Eclipse', music: 'mus_dungeon', tile: 'tile_caldera',
+      w: 1800, h: 1280, tint: 'rgba(130, 18, 48, 0.20)',
+      walls: [
+        { x: 0, y: 0, w: 1800, h: 52 }, { x: 0, y: 1228, w: 1800, h: 52 },
+        { x: 0, y: 0, w: 52, h: 1280 }, { x: 1748, y: 0, w: 52, h: 1280 },
+        { x: 52, y: 780, w: 720, h: 54 }, { x: 1028, y: 780, w: 720, h: 54 },
+      ],
+      chasms: [{ x: 52, y: 910, w: 1696, h: 110 }],
+      pylons: [{ x: 900, y: 1060 }, { x: 900, y: 860 }],
+      crackedWalls: [{ id: 'cw_ec_1', x: 772, y: 780, w: 256, h: 54 }],
+      chimes: [{ id: 'chime_ec_1', x: 740, y: 860 }, { id: 'chime_ec_2', x: 1060, y: 860 }],
+      trees: [],
+      shrines: [{ id: 'shrine_ec', x: 660, y: 1120, label: 'Eclipse Threshold Shrine' }],
+      npcs: [], caches: [],
+      scans: [
+        { id: 'lore_ec', x: 1120, y: 1120, title: 'Sovereign Challenge', text: 'Malakor commands every art of the Vanguard. Deflect his waves, strip his Aegis with Grapple-Tether, and reveal his eclipse cloaking with Sankofa.' },
+      ],
+      portals: [
+        { x: 900, y: 1190, r: 44, target: 'obsidian_caldera', tx: 920, ty: 220, label: 'Exit: Obsidian Caldera' },
+      ],
+      enemies: [],
+      boss: { id: 'malakor', name: 'Malakor, The Eclipsed Sovereign', x: 900, y: 360, sealIndex: 2, portrait: 'portrait_malakor' },
+      switches: [], monoliths: [], plates: [],
+    };
+
+    return Z;
+  }
+  const ZONES = buildZones();
+
+  // -------------------------------------------------------------------------
+  // Runtime Scene Entities & Combat State
+  // -------------------------------------------------------------------------
+  const player = {
+    x: 900, y: 780, vx: 0, vy: 0, dir: 0, // radians
+    walkPhase: 0,
+    attackTimer: 0, attackType: null, attackAngle: 0, attackHitSet: new Set(),
+    dashTimer: 0, dashCd: 0, dashDx: 1, dashDy: 0,
+    invulnTimer: 0,
+    grappleTimer: 0, grappleTx: 0, grappleTy: 0, grappleMode: null,
+    djembeTimer: 0,
+    afterimages: [],
+    cape: [{ x: 900, y: 780 }, { x: 900, y: 790 }, { x: 900, y: 800 }, { x: 900, y: 810 }],
+  };
+
+  const sankofa = {
+    x: 940, y: 750, vx: 0, vy: 0,
+    wingPhase: 0,
+    scanTimer: 0, scanTx: 0, scanTy: 0, scanTargetObj: null,
+  };
+
+  let curZone = ZONES.neo_meroe;
+  let enemies = [];
+  let projectiles = [];
+  let particles = [];
+  let floaters = [];
+  let shardsDrops = [];
+  let activeBoss = null;
+  let cam = { x: 0, y: 0, trauma: 0 };
+  let hitstopTimer = 0;
+  let worldTime = 0;
+  let showMinimap = true;
+  let mode = 'title'; // 'title' | 'play' | 'dialogue' | 'modal' | 'gameover' | 'victory'
+  let activeModal = null;
+  let nearbyInteract = null;
+  let toastTimer = 0;
+
+  // Input State
+  const keys = {};
+  const touchStick = { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 };
+  let pointerAimAngle = 0;
+
+  // -------------------------------------------------------------------------
+  // DOM References & Responsive 16:9 GPU Scaling
+  // -------------------------------------------------------------------------
+  const stageWrap = document.getElementById('stage-wrap');
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const uiFrame = document.getElementById('ui-frame');
+  const titleCanvas = document.getElementById('title-keyart-canvas');
+  const titleCtx = titleCanvas.getContext('2d');
+  const mmCanvas = document.getElementById('minimap-canvas');
+  const mmCtx = mmCanvas.getContext('2d');
+
+  function resizeStage() {
+    const padX = 0, padY = 0;
+    const vw = window.innerWidth - padX;
+    const vh = window.innerHeight - padY;
+    const scale = Math.min(vw / 1280, vh / 720);
+    const w = Math.floor(1280 * scale);
+    const h = Math.floor(720 * scale);
+    stageWrap.style.width = w + 'px';
+    stageWrap.style.height = h + 'px';
+    uiFrame.style.transform = `scale(${scale})`;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(canvas.width / 1280, 0, 0, canvas.height / 720, 0, 0);
+
+    titleCanvas.width = Math.round(832 * dpr);
+    titleCanvas.height = Math.round(720 * dpr);
+    titleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeStage);
+
+  function showToast(msg) {
+    const el = document.getElementById('hud-toast');
+    el.textContent = msg;
+    el.classList.add('visible');
+    toastTimer = 2.6;
+  }
+
+  function setActiveScreens(screenIds) {
+    for (const el of document.querySelectorAll('.ui-screen')) {
+      el.classList.toggle('active', screenIds.includes(el.id));
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Dialogue System (Eye-to-Eye Salon)
+  // -------------------------------------------------------------------------
+  let dlgQueue = [];
+  let dlgIndex = 0;
+  let dlgChars = 0;
+  let dlgOnComplete = null;
+  let dlgReturnMode = 'play';
+
+  function startDialogue(lines, onComplete = null, returnMode = 'play') {
+    dlgQueue = lines;
+    dlgIndex = 0;
+    dlgChars = 0;
+    dlgOnComplete = onComplete;
+    dlgReturnMode = returnMode;
+    mode = 'dialogue';
+    setActiveScreens(['hud-screen', 'dialogue-screen']);
+    renderDialogueLine();
+  }
+
+  function renderDialogueLine() {
+    const line = dlgQueue[dlgIndex];
+    if (!line) {
+      finishDialogue();
+      return;
+    }
+    const leftImg = document.getElementById('salon-left-img');
+    const rightImg = document.getElementById('salon-right-img');
+    leftImg.src = BAKED_IMAGES.portrait_kaelo || '';
+    rightImg.src = BAKED_IMAGES[line.rightPortrait || 'portrait_griot'] || '';
+
+    const leftCard = document.getElementById('salon-left');
+    const rightCard = document.getElementById('salon-right');
+    const isKaelo = line.side === 'left';
+    leftCard.classList.toggle('speaking', isKaelo);
+    leftCard.classList.toggle('dim', !isKaelo);
+    rightCard.classList.toggle('speaking', !isKaelo);
+    rightCard.classList.toggle('dim', isKaelo);
+
+    document.getElementById('dlg-speaker').textContent = line.speaker;
+    document.getElementById('dlg-role').textContent = line.role || '';
+    document.getElementById('dlg-progress').textContent = `${dlgIndex + 1} / ${dlgQueue.length}`;
+    dlgChars = 0;
+  }
+
+  function advanceDialogue() {
+    const line = dlgQueue[dlgIndex];
+    if (!line) return finishDialogue();
+    if (dlgChars < line.text.length) {
+      dlgChars = line.text.length;
+      document.getElementById('dlg-text').textContent = line.text;
+      return;
+    }
+    audio.playSfx('sfx_ui_click', 0.7);
+    dlgIndex++;
+    if (dlgIndex >= dlgQueue.length) finishDialogue();
+    else renderDialogueLine();
+  }
+
+  function finishDialogue() {
+    mode = dlgReturnMode;
+    setActiveScreens(mode === 'play' ? ['hud-screen'] : [mode + '-screen']);
+    const cb = dlgOnComplete;
+    dlgOnComplete = null;
+    if (cb) cb();
+  }
+
+  // -------------------------------------------------------------------------
+  // Zone Loading & Spawning
+  // -------------------------------------------------------------------------
+  function enterZone(zoneId, spawnX, spawnY) {
+    const z = ZONES[zoneId];
+    if (!z) return;
+    curZone = z;
+    state.zoneId = zoneId;
+    state.visitedZones[zoneId] = true;
+    player.x = spawnX;
+    player.y = spawnY;
+    player.vx = 0; player.vy = 0;
+    for (const c of player.cape) { c.x = player.x; c.y = player.y; }
+    sankofa.x = player.x + 42;
+    sankofa.y = player.y - 26;
+    projectiles = [];
+    particles = [];
+    shardsDrops = [];
+    floaters = [];
+
+    // Spawn enemies
+    enemies = (z.enemies || []).map((e, idx) => createEnemy(e.type, e.x, e.y, idx));
+
+    // Spawn boss if not yet defeated (engages when player approaches within 460px)
+    activeBoss = null;
+    if (z.boss && !state.bossDefeated[z.boss.id]) {
+      activeBoss = createBoss(z.boss);
+    }
+    audio.playMusic(z.music);
+
+    cam.x = clamp(player.x - 640, 0, Math.max(0, curZone.w - 1280));
+    cam.y = clamp(player.y - 360, 0, Math.max(0, curZone.h - 720));
+    updateHud();
+    saveGame(true);
+  }
+
+  function createEnemy(type, x, y, idx) {
+    if (type === 'hyena') {
+      return { id: idx, type, x, y, vx: 0, vy: 0, r: 20, hp: 38, maxHp: 38, timer: Math.random() * 1.5, facing: 0, stun: 0, hitFlash: 0, shielded: false };
+    }
+    if (type === 'sentinel') {
+      return { id: idx, type, x, y, vx: 0, vy: 0, r: 26, hp: 72, maxHp: 72, timer: 0.8, facing: Math.PI, stun: 0, hitFlash: 0, shielded: true };
+    }
+    return { id: idx, type: 'wisp', x, y, vx: 0, vy: 0, r: 20, hp: 46, maxHp: 46, timer: 1.0 + Math.random(), facing: 0, stun: 0, hitFlash: 0, shielded: false };
+  }
+
+  function createBoss(bSpec) {
+    const base = {
+      id: bSpec.id, name: bSpec.name, x: bSpec.x, y: bSpec.y,
+      sealIndex: bSpec.sealIndex, portrait: bSpec.portrait,
+      r: 46, phase: 1, timer: 1.4, hitFlash: 0, stun: 0,
+      engaged: false,
+      facing: Math.PI, ringAngle: 0, cloaked: false, revealedTimer: 0,
+      shielded: bSpec.id === 'oshun9',
+      aegis: false,
+      anchors: [],
+    };
+    if (bSpec.id === 'oshun9') {
+      base.hp = 360; base.maxHp = 360;
+    } else if (bSpec.id === 'anansi') {
+      base.hp = 420; base.maxHp = 420;
+      base.anchors = [
+        { x: 240, y: 360, hp: 2, alive: true },
+        { x: 600, y: 360, hp: 2, alive: true },
+        { x: 240, y: 880, hp: 2, alive: true },
+        { x: 600, y: 880, hp: 2, alive: true },
+      ];
+    } else {
+      base.hp = 540; base.maxHp = 540;
+    }
+    return base;
+  }
+
+  function getBossIntroDialogue(bossId) {
+    if (bossId === 'oshun9') {
+      return [
+        { side: 'right', speaker: 'Oshun-9', role: 'Turbine Colossal', rightPortrait: 'portrait_oshun9', text: 'UNAUTHORIZED VANGUARD DETECTED. WIND-VAULT TURBINES AT OVERDRIVE. YOUR SPEAR CANNOT PIERCE MY OUTER RING.' },
+        { side: 'left', speaker: 'Vanguard Kaelo', role: 'Solar Shield-Bearer', rightPortrait: 'portrait_oshun9', text: 'With the Kinetic Grapple-Tether, no chasm or spinning ring will bar Neo-Meroe\'s first Harmonic Seal!' },
+      ];
+    }
+    if (bossId === 'anansi') {
+      return [
+        { side: 'right', speaker: 'Anansi-Prime', role: 'Weaver of Hard-Light', rightPortrait: 'portrait_anansi', text: 'Tread softly in my starlight web, little warrior. When I slip into phase-cloak, not even your eyes will find me.' },
+        { side: 'left', speaker: 'Vanguard Kaelo', role: 'Solar Shield-Bearer', rightPortrait: 'portrait_anansi', text: 'Sankofa\'s scanner [E] sees past your veil, and the Resonant Djembe [L/Q] will shatter your web anchors!' },
+      ];
+    }
+    if (bossId === 'malakor') {
+      return [
+        { side: 'right', speaker: 'Malakor', role: 'The Eclipsed Sovereign', rightPortrait: 'portrait_malakor', text: 'You cling to a dying Baobab, Kaelo! Let the eclipse claim Neo-Meroe and reforge the crown in volcanic glass.' },
+        { side: 'left', speaker: 'Vanguard Kaelo', role: 'Solar Shield-Bearer', rightPortrait: 'portrait_malakor', text: 'We remember what came before, Malakor — and we carry the sun forward. Raise your blades!' },
+      ];
+    }
+    return null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Helpers & Math
+  // -------------------------------------------------------------------------
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+  const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  function addTrauma(amount) { cam.trauma = Math.min(1, cam.trauma + amount); }
+  function addFloater(x, y, text, color = '#ffe18c') {
+    floaters.push({ x, y, text, color, life: 0.95, vy: -34 });
+  }
+  function spawnParticles(x, y, color, count = 10, speed = 150, size = 4) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.3 + Math.random() * 0.85) * speed;
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, color, life: 0.35 + Math.random() * 0.35, maxLife: 0.7, size: size * (0.6 + Math.random() * 0.6) });
+    }
+  }
+
+  function isWallBlocking(x, y, r) {
+    for (const w of curZone.walls) {
+      const nx = clamp(x, w.x, w.x + w.w);
+      const ny = clamp(y, w.y, w.y + w.h);
+      if (Math.hypot(x - nx, y - ny) < r) return true;
+    }
+    for (const cw of curZone.crackedWalls || []) {
+      if (state.shatteredWalls[cw.id]) continue;
+      const nx = clamp(x, cw.x, cw.x + cw.w);
+      const ny = clamp(y, cw.y, cw.y + cw.h);
+      if (Math.hypot(x - nx, y - ny) < r) return true;
+    }
+    for (const m of curZone.monoliths || []) {
+      if (dist(x, y, m.x, m.y) < r + m.r) return true;
+    }
+    for (const t of curZone.trees || []) {
+      if (dist(x, y, t.x, t.y) < r + (t.kind === 'baobab' ? 54 : 18)) return true;
+    }
+    if (player.grappleTimer <= 0) {
+      for (const ch of curZone.chasms || []) {
+        if (ch.bridgeSwitch && state.activatedSwitches[ch.bridgeSwitch]) continue;
+        if (ch.gatePlate && state.solvedPlates[ch.gatePlate]) continue;
+        const nx = clamp(x, ch.x, ch.x + ch.w);
+        const ny = clamp(y, ch.y, ch.y + ch.h);
+        if (Math.hypot(x - nx, y - ny) < r - 4) return true;
+      }
+    }
+    return false;
+  }
+
+  function moveWithCollision(ent, dx, dy) {
+    const r = ent.r || 16;
+    if (!isWallBlocking(ent.x + dx, ent.y, r)) ent.x += dx;
+    if (!isWallBlocking(ent.x, ent.y + dy, r)) ent.y += dy;
+    ent.x = clamp(ent.x, 58, curZone.w - 58);
+    ent.y = clamp(ent.y, 58, curZone.h - 58);
+  }
+
+  // -------------------------------------------------------------------------
+  // Combat Actions, Gadgets & Sankofa Scan
+  // -------------------------------------------------------------------------
+  function triggerSpear() {
+    if (mode !== 'play' || player.attackTimer > 0 || player.grappleTimer > 0) return;
+    player.attackType = 'spear';
+    player.attackTimer = 0.24;
+    player.attackAngle = player.dir;
+    player.attackHitSet.clear();
+    audio.playSfx('sfx_spear_thrust', 0.85, 0.06);
+    // Slight forward lunge
+    moveWithCollision(player, Math.cos(player.dir) * 14, Math.sin(player.dir) * 14);
+  }
+
+  function triggerShotel() {
+    if (mode !== 'play' || player.attackTimer > 0 || player.grappleTimer > 0) return;
+    player.attackType = 'shotel';
+    player.attackTimer = 0.30;
+    player.attackAngle = player.dir;
+    player.attackHitSet.clear();
+    audio.playSfx('sfx_shotel_arc', 0.85, 0.05);
+  }
+
+  function triggerDash() {
+    if (mode !== 'play' || player.dashTimer > 0 || player.dashCd > 0 || state.stamina < 24) return;
+    state.stamina -= 24;
+    player.dashTimer = 0.19;
+    player.dashCd = 0.36;
+    player.invulnTimer = Math.max(player.invulnTimer, 0.25);
+    const { mx, my } = getMoveVector();
+    if (mx !== 0 || my !== 0) {
+      player.dashDx = mx; player.dashDy = my;
+      player.dir = Math.atan2(my, mx);
+    } else {
+      player.dashDx = Math.cos(player.dir); player.dashDy = Math.sin(player.dir);
+    }
+    audio.playSfx('sfx_dash', 0.85, 0.05);
+    spawnParticles(player.x, player.y, '#a855f7', 10, 140, 4);
+  }
+
+  function triggerSankofaScan(targetPt = null) {
+    if (mode !== 'play' || sankofa.scanTimer > 0) return;
+    sankofa.scanTimer = 0.95;
+    audio.playSfx('sfx_sankofa_scan', 0.9);
+    let best = null;
+    let bestD = 340;
+    for (const sc of curZone.scans || []) {
+      const d = targetPt ? dist(targetPt.x, targetPt.y, sc.x, sc.y) : dist(player.x, player.y, sc.x, sc.y);
+      if (d < bestD) { bestD = d; best = { kind: 'lore', obj: sc }; }
+    }
+    if (activeBoss && (activeBoss.cloaked || (targetPt && dist(targetPt.x, targetPt.y, activeBoss.x, activeBoss.y) < 160))) {
+      best = { kind: 'boss', obj: activeBoss };
+    }
+    if (best) {
+      sankofa.scanTx = best.obj.x;
+      sankofa.scanTy = best.obj.y;
+      sankofa.scanTargetObj = best;
+      if (best.kind === 'lore') {
+        if (!state.scannedIds.includes(best.obj.id)) state.scannedIds.push(best.obj.id);
+        showToast(`Scan Complete: ${best.obj.title}`);
+        audio.playSfx('vox_scan_complete', 0.95);
+        addFloater(best.obj.x, best.obj.y - 36, best.obj.text.slice(0, 54) + '...', '#d8b4fe');
+        saveGame(true);
+      } else if (best.kind === 'boss') {
+        activeBoss.cloaked = false;
+        activeBoss.revealedTimer = 6.0;
+        addFloater(activeBoss.x, activeBoss.y - 54, 'CLOAK EXPOSED!', '#2fd6c6');
+        audio.playSfx('vox_scan_complete', 0.95);
+      }
+    } else {
+      sankofa.scanTx = player.x + Math.cos(player.dir) * 170;
+      sankofa.scanTy = player.y + Math.sin(player.dir) * 170;
+      sankofa.scanTargetObj = null;
+      addFloater(sankofa.scanTx, sankofa.scanTy - 20, 'Scanning...', '#a855f7');
+    }
+    spawnParticles(sankofa.scanTx, sankofa.scanTy, '#d8b4fe', 14, 130, 3);
+  }
+
+  function cycleGadget() {
+    const unlocked = [];
+    if (state.gadgets.grapple) unlocked.push('grapple');
+    if (state.gadgets.djembe) unlocked.push('djembe');
+    if (!unlocked.length) return;
+    const idx = unlocked.indexOf(state.activeGadget);
+    state.activeGadget = unlocked[(idx + 1) % unlocked.length];
+    audio.playSfx('sfx_ui_click', 0.8);
+    updateHud();
+  }
+
+  function triggerGadget() {
+    if (mode !== 'play' || !state.activeGadget || player.grappleTimer > 0) return;
+    if (state.activeGadget === 'grapple' && state.gadgets.grapple) {
+      audio.playSfx('sfx_grapple_fire', 0.9);
+      // Priority: pylon in front/nearest -> shielded enemy -> boss -> short tether
+      let bestPylon = null, bestScore = 440;
+      for (const py of curZone.pylons || []) {
+        const d = dist(player.x, player.y, py.x, py.y);
+        if (d > 48 && d < 420) {
+          const ang = Math.atan2(py.y - player.y, py.x - player.x);
+          const diff = Math.abs(angleDiff(ang, player.dir));
+          const score = d + diff * 120;
+          if (diff < 1.35 && score < bestScore) { bestScore = score; bestPylon = py; }
+        }
+      }
+      if (bestPylon) {
+        player.grappleMode = 'pylon';
+        player.grappleTx = bestPylon.x;
+        player.grappleTy = bestPylon.y;
+        player.grappleTimer = 0.28;
+        player.invulnTimer = Math.max(player.invulnTimer, 0.34);
+        audio.playSfx('sfx_grapple_latch', 0.9);
+        return;
+      }
+      // Rip hard-light shields off Sentinels or Malakor Phase 2
+      for (const e of enemies) {
+        if (e.shielded && dist(player.x, player.y, e.x, e.y) < 320) {
+          e.shielded = false;
+          e.stun = 1.6;
+          addFloater(e.x, e.y - 32, 'SHIELD STRIPPED!', '#2fd6c6');
+          audio.playSfx('sfx_grapple_latch', 0.95);
+          spawnParticles(e.x, e.y, '#2fd6c6', 18, 180, 4);
+          player.grappleMode = 'rip';
+          player.grappleTx = e.x; player.grappleTy = e.y; player.grappleTimer = 0.16;
+          return;
+        }
+      }
+      if (activeBoss && (activeBoss.aegis || activeBoss.shielded) && dist(player.x, player.y, activeBoss.x, activeBoss.y) < 380) {
+        if (activeBoss.aegis) {
+          activeBoss.aegis = false;
+          activeBoss.stun = 2.5;
+          addFloater(activeBoss.x, activeBoss.y - 54, 'AEGIS RIPPED!', '#2fd6c6');
+          audio.playSfx('sfx_grapple_latch', 1.0);
+          hitstopTimer = 0.045;
+          addTrauma(0.45);
+        }
+        player.grappleMode = 'rip';
+        player.grappleTx = activeBoss.x; player.grappleTy = activeBoss.y; player.grappleTimer = 0.16;
+        return;
+      }
+      player.grappleMode = 'miss';
+      player.grappleTx = player.x + Math.cos(player.dir) * 200;
+      player.grappleTy = player.y + Math.sin(player.dir) * 200;
+      player.grappleTimer = 0.14;
+    } else if (state.activeGadget === 'djembe' && state.gadgets.djembe) {
+      if (state.stamina < 30) { showToast('Insufficient Kinetic Energy'); return; }
+      state.stamina -= 30;
+      player.djembeTimer = 0.42;
+      audio.playSfx('sfx_djembe_slam', 0.95);
+      addTrauma(0.55);
+      spawnParticles(player.x, player.y, '#ffb830', 24, 240, 5);
+      const radius = 195;
+
+      // Shatter cracked obsidian walls
+      for (const cw of curZone.crackedWalls || []) {
+        if (!state.shatteredWalls[cw.id]) {
+          const cx = cw.x + cw.w * 0.5, cy = cw.y + cw.h * 0.5;
+          if (dist(player.x, player.y, cx, cy) < radius + Math.max(cw.w, cw.h) * 0.5) {
+            state.shatteredWalls[cw.id] = true;
+            audio.playSfx('sfx_wall_shatter', 0.95);
+            spawnParticles(cx, cy, '#ff8830', 26, 220, 6);
+            addFloater(cx, cy, 'OBSIDIAN SHATTERED!', '#ffb830');
+            saveGame(true);
+          }
+        }
+      }
+      // Shift magnetic monoliths onto pressure plates (clamped safely inside puzzle chamber)
+      for (const m of curZone.monoliths || []) {
+        const d = dist(player.x, player.y, m.x, m.y);
+        if (d < radius + 35) {
+          const ang = Math.atan2(m.y - player.y, m.x - player.x);
+          m.x = clamp(m.x + Math.cos(ang) * 72, 930, 1300);
+          m.y = clamp(m.y + Math.sin(ang) * 72, 220, 1020);
+          audio.playSfx('sfx_monolith_shift', 0.9);
+          for (const pl of curZone.plates || []) {
+            if (!state.solvedPlates[pl.id] && dist(m.x, m.y, pl.x, pl.y) < 62) {
+              m.x = pl.x; m.y = pl.y;
+              state.solvedPlates[pl.id] = true;
+              audio.playSfx('sfx_switch_chime', 0.95);
+              showToast('Harmonic Plate Activated — Bridge Unsealed!');
+              saveGame(true);
+            }
+          }
+        }
+      }
+      // Ring harmonic bronze chimes
+      for (const ch of curZone.chimes || []) {
+        if (dist(player.x, player.y, ch.x, ch.y) < radius + 24) {
+          ch.ringTimer = 1.0;
+          audio.playSfx('sfx_switch_chime', 0.95);
+          spawnParticles(ch.x, ch.y, '#ffe18c', 18, 160, 4);
+          if (!state.rungChimes[ch.id]) {
+            state.rungChimes[ch.id] = true;
+            state.shards += 15;
+            addFloater(ch.x, ch.y - 30, 'HARMONIC CHIME! +15 Shards', '#ffe18c');
+            showToast('Harmonic Bronze Chime Resounded! +15 Solar-Ore');
+            saveGame(true);
+            updateHud();
+          } else {
+            addFloater(ch.x, ch.y - 28, 'RESONANCE!', '#ffb830');
+          }
+        }
+      }
+      // Stun & damage nearby enemies
+      for (const e of enemies) {
+        if (dist(player.x, player.y, e.x, e.y) < radius) {
+          e.stun = 2.0;
+          damageEnemy(e, 26, Math.atan2(e.y - player.y, e.x - player.x), 220);
+        }
+      }
+      // Break Anansi-Prime web anchors & stagger bosses
+      if (activeBoss) {
+        if (activeBoss.id === 'anansi') {
+          for (const a of activeBoss.anchors) {
+            if (a.alive && dist(player.x, player.y, a.x, a.y) < radius + 24) {
+              a.alive = false;
+              audio.playSfx('sfx_wall_shatter', 0.9);
+              addFloater(a.x, a.y - 24, 'ANCHOR SHATTERED!', '#d8b4fe');
+              spawnParticles(a.x, a.y, '#a855f7', 22, 220, 5);
+              if (activeBoss.anchors.every(x => !x.alive)) {
+                activeBoss.stun = 4.2;
+                activeBoss.cloaked = false;
+                addFloater(activeBoss.x, activeBoss.y - 52, 'WEB COLLAPSED!', '#ffb830');
+              }
+            }
+          }
+        }
+        if (dist(player.x, player.y, activeBoss.x, activeBoss.y) < radius + activeBoss.r) {
+          if (activeBoss.id === 'malakor' && activeBoss.phase === 3 && !activeBoss.cloaked) {
+            activeBoss.stun = 2.2;
+          }
+          damageBoss(24);
+        }
+      }
+    }
+  }
+
+  function triggerInteract() {
+    if (mode !== 'play' || !nearbyInteract) return;
+    const item = nearbyInteract;
+    if (item.kind === 'shrine') {
+      state.hp = state.maxHp;
+      state.shrineZone = curZone.id;
+      state.shrineX = item.obj.x;
+      state.shrineY = item.obj.y + 42;
+      audio.playSfx('sfx_heart_heal', 0.95);
+      spawnParticles(player.x, player.y, '#ff5f87', 20, 140, 4);
+      saveGame();
+      updateHud();
+    } else if (item.kind === 'npc') {
+      if (item.obj.kind === 'forge') {
+        openForge();
+      } else {
+        const sealsDone = state.seals.filter(Boolean).length;
+        startDialogue([
+          { side: 'right', speaker: 'Elder Griot Zuri', role: 'Keeper of the Baobab', rightPortrait: 'portrait_griot', text: sealsDone === 0 ? 'Vanguard Kaelo! Three Harmonic Seals have faltered. Venture East to the Acacia Plains for the Kinetic Grapple-Tether, and West to the Rift-Jungle.' : `You have restored ${sealsDone} of 3 Harmonic Seals. The Baobab Reactor already sings stronger!` },
+          { side: 'left', speaker: 'Vanguard Kaelo', role: 'Solar Shield-Bearer', rightPortrait: 'portrait_griot', text: 'Sankofa and I will return every seal to Neo-Meroe, Elder. No eclipse will extinguish our hearth.' },
+        ]);
+      }
+    } else if (item.kind === 'portal') {
+      const p = item.obj;
+      if (p.reqSeals && state.seals.filter(Boolean).length < p.reqSeals && !(state.gadgets.grapple && state.gadgets.djembe)) {
+        showToast(`Requires ${p.reqSeals} Harmonic Seals (or both Gadgets)`);
+        audio.playSfx('sfx_ui_click', 0.7);
+        return;
+      }
+      audio.playSfx('sfx_portal_warp', 0.85);
+      enterZone(p.target, p.tx, p.ty);
+    } else if (item.kind === 'pedestal') {
+      const g = item.obj;
+      state.gadgets[g.id] = true;
+      state.activeGadget = g.id;
+      audio.playSfx('sfx_seal_restored', 0.9);
+      showToast(`Gadget Unlocked: ${g.name}! Press [L] or [Q]`);
+      saveGame(true);
+      updateHud();
+    } else if (item.kind === 'cache') {
+      state.openedCaches[item.obj.id] = true;
+      state.shards += item.obj.shards;
+      audio.playSfx('sfx_shard_pickup', 0.9);
+      addFloater(item.obj.x, item.obj.y - 24, `+${item.obj.shards} Solar-Ore`, '#ffe18c');
+      saveGame(true);
+      updateHud();
+    }
+  }
+
+  function damageEnemy(e, rawDmg, knockAng, knockForce = 180) {
+    const diff = DIFFS[state.difficulty];
+    const dmg = Math.round(rawDmg * diff.dmgDealt);
+    e.hp -= dmg;
+    e.hitFlash = 0.14;
+    e.vx += Math.cos(knockAng) * knockForce;
+    e.vy += Math.sin(knockAng) * knockForce;
+    hitstopTimer = 0.045; // 45ms hitstop
+    addTrauma(0.22);
+    audio.playSfx('sfx_spear_hit', 0.85, 0.08);
+    addFloater(e.x, e.y - 24, `-${dmg}`, '#ffe18c');
+    spawnParticles(e.x, e.y, '#ffb830', 8, 140, 3.5);
+    if (e.hp <= 0) {
+      audio.playSfx('sfx_enemy_defeat', 0.85);
+      spawnParticles(e.x, e.y, '#a855f7', 16, 180, 4.5);
+      const count = e.type === 'sentinel' ? 12 : 7;
+      for (let i = 0; i < count; i++) {
+        shardsDrops.push({ x: e.x + (Math.random() - 0.5) * 26, y: e.y + (Math.random() - 0.5) * 26, val: 2, life: 18 });
+      }
+    }
+  }
+
+  function damageBoss(rawDmg) {
+    if (!activeBoss) return;
+    if (activeBoss.cloaked) {
+      addFloater(activeBoss.x, activeBoss.y - 44, 'CLOAKED! USE [E] SCAN', '#d8b4fe');
+      return;
+    }
+    if (activeBoss.aegis) {
+      addFloater(activeBoss.x, activeBoss.y - 44, 'AEGIS! USE GRAPPLE [L/Q]', '#2fd6c6');
+      audio.playSfx('sfx_ui_click', 0.7);
+      return;
+    }
+    if (activeBoss.id === 'oshun9' && activeBoss.shielded && activeBoss.stun <= 0) {
+      // Check if player hit from open aperture angle
+      const hitFrom = Math.atan2(player.y - activeBoss.y, player.x - activeBoss.x);
+      const openDiff = Math.abs(angleDiff(hitFrom, activeBoss.ringAngle));
+      if (openDiff > 0.72) {
+        addFloater(activeBoss.x, activeBoss.y - 46, 'RING BLOCKED! WAIT FOR GAP', '#ffb830');
+        audio.playSfx('sfx_ui_click', 0.7);
+        return;
+      }
+    }
+    if (activeBoss.id === 'anansi' && activeBoss.anchors.some(a => a.alive) && activeBoss.stun <= 0) {
+      rawDmg = Math.round(rawDmg * 0.45);
+    }
+
+    const dmg = Math.round(rawDmg * DIFFS[state.difficulty].dmgDealt);
+    activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
+    activeBoss.hitFlash = 0.14;
+    hitstopTimer = 0.045;
+    addTrauma(0.28);
+    audio.playSfx('sfx_spear_hit', 0.9, 0.05);
+    addFloater(activeBoss.x, activeBoss.y - 48, `-${dmg}`, '#ffcf6b');
+    spawnParticles(activeBoss.x, activeBoss.y, '#ffb830', 10, 170, 4);
+
+    // Phase transitions
+    const hpRatio = activeBoss.hp / activeBoss.maxHp;
+    if (activeBoss.phase === 1 && hpRatio <= 0.58) {
+      activeBoss.phase = 2;
+      audio.playSfx('sfx_boss_phase', 0.95);
+      addTrauma(0.45);
+      if (activeBoss.id === 'anansi') {
+        activeBoss.cloaked = true;
+        addFloater(activeBoss.x, activeBoss.y - 60, 'PHASE CLOAK ENGAGED!', '#d8b4fe');
+      } else if (activeBoss.id === 'malakor') {
+        activeBoss.aegis = true;
+        addFloater(activeBoss.x, activeBoss.y - 60, 'HARD-LIGHT AEGIS!', '#2fd6c6');
+      } else {
+        addFloater(activeBoss.x, activeBoss.y - 60, 'TURBINE OVERDRIVE!', '#ffb830');
+      }
+    } else if (activeBoss.id === 'malakor' && activeBoss.phase === 2 && hpRatio <= 0.28) {
+      activeBoss.phase = 3;
+      activeBoss.cloaked = true;
+      audio.playSfx('sfx_boss_phase', 0.95);
+      addFloater(activeBoss.x, activeBoss.y - 60, 'ECLIPSE VEIL!', '#ff6b7d');
+    }
+
+    if (activeBoss.hp <= 0) {
+      const defeated = activeBoss;
+      state.bossDefeated[defeated.id] = true;
+      state.seals[defeated.sealIndex] = true;
+      state.shards += 45;
+      activeBoss = null;
+      audio.playSfx('sfx_seal_restored', 0.95);
+      audio.playSfx('vox_seal_restored', 0.95);
+      audio.playMusic(curZone.music);
+      spawnParticles(defeated.x, defeated.y, '#ffb830', 40, 260, 6);
+      addTrauma(0.7);
+      showToast('Harmonic Seal Restored! +45 Solar-Ore');
+      saveGame(true);
+      updateHud();
+
+      if (defeated.id === 'malakor') {
+        setTimeout(() => {
+          audio.playSfx('vox_vanguard_triumph', 1.0);
+          mode = 'victory';
+          document.getElementById('victory-stats').textContent =
+            `Difficulty: ${state.difficulty} | Solar-Ore Shards: ${state.shards} | Time: ${Math.floor(state.elapsedSec)}s. All three Adinkra Harmonic Seals shine unbroken above Neo-Meroe!`;
+          setActiveScreens(['victory-screen']);
+        }, 1200);
+      }
+    }
+    updateHud();
+  }
+
+  function hurtPlayer(amount, fromX, fromY) {
+    if (player.invulnTimer > 0 || mode !== 'play') return;
+    const dmg = Math.max(1, Math.round(amount * DIFFS[state.difficulty].dmgTaken));
+    state.hp = Math.max(0, state.hp - dmg);
+    player.invulnTimer = 0.85;
+    const ang = Math.atan2(player.y - fromY, player.x - fromX);
+    moveWithCollision(player, Math.cos(ang) * 26, Math.sin(ang) * 26);
+    hitstopTimer = 0.045;
+    addTrauma(0.5);
+    audio.playSfx('sfx_player_hurt', 0.9);
+    addFloater(player.x, player.y - 30, `-${dmg}`, '#ff4d6d');
+    updateHud();
+    if (state.hp <= 0) {
+      audio.playSfx('sfx_gameover', 0.95);
+      mode = 'gameover';
+      setActiveScreens(['gameover-screen']);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Main Update Loop (60 FPS)
+  // -------------------------------------------------------------------------
+  function getMoveVector() {
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (touchStick.active) {
+      mx += touchStick.dx;
+      my += touchStick.dy;
+    }
+    const mag = Math.hypot(mx, my);
+    if (mag > 1e-4) {
+      const n = Math.min(1, mag);
+      return { mx: (mx / mag) * n, my: (my / mag) * n };
+    }
+    return { mx: 0, my: 0 };
+  }
+
+  function update(dt) {
+    worldTime += dt;
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) document.getElementById('hud-toast').classList.remove('visible');
+    }
+
+    if (mode === 'dialogue') {
+      const line = dlgQueue[dlgIndex];
+      if (line && dlgChars < line.text.length) {
+        dlgChars = Math.min(line.text.length, dlgChars + dt * 54);
+        document.getElementById('dlg-text').textContent = line.text.slice(0, Math.floor(dlgChars));
+      }
+      return;
+    }
+
+    if (mode !== 'play') return;
+    state.elapsedSec += dt;
+
+    if (hitstopTimer > 0) {
+      hitstopTimer -= dt;
+      cam.trauma = Math.max(0, cam.trauma - dt * 1.4);
+      return;
+    }
+
+    // Stamina regen & timers
+    state.stamina = Math.min(state.maxStamina, state.stamina + 26 * dt);
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (player.dashCd > 0) player.dashCd -= dt;
+    if (player.djembeTimer > 0) player.djembeTimer -= dt;
+    if (sankofa.scanTimer > 0) sankofa.scanTimer -= dt;
+
+    // Grapple flight
+    if (player.grappleTimer > 0) {
+      player.grappleTimer -= dt;
+      if (player.grappleMode === 'pylon') {
+        const dx = player.grappleTx - player.x;
+        const dy = player.grappleTy - player.y;
+        player.x += dx * Math.min(1, dt * 13);
+        player.y += dy * Math.min(1, dt * 13);
+      }
+    } else if (player.dashTimer > 0) {
+      player.dashTimer -= dt;
+      moveWithCollision(player, player.dashDx * 560 * dt, player.dashDy * 560 * dt);
+      player.afterimages.push({ x: player.x, y: player.y, dir: player.dir, life: 0.24 });
+    } else {
+      const { mx, my } = getMoveVector();
+      const speed = 258;
+      if (mx !== 0 || my !== 0) {
+        moveWithCollision(player, mx * speed * dt, my * speed * dt);
+        player.dir = Math.atan2(my, mx);
+        player.walkPhase += dt * 12;
+      } else {
+        player.walkPhase *= 0.85;
+      }
+    }
+
+    // Spring-chain crimson shuka cape physics
+    let anchorX = player.x - Math.cos(player.dir) * 8;
+    let anchorY = player.y - Math.sin(player.dir) * 6;
+    for (let i = 0; i < player.cape.length; i++) {
+      const node = player.cape[i];
+      const dx = node.x - anchorX;
+      const dy = node.y - anchorY;
+      const d = Math.hypot(dx, dy) || 1;
+      const maxLen = 7.5;
+      if (d > maxLen) {
+        node.x = anchorX + (dx / d) * maxLen;
+        node.y = anchorY + (dy / d) * maxLen;
+      }
+      node.y += 14 * dt; // subtle gravity/wind drape
+      anchorX = node.x;
+      anchorY = node.y;
+    }
+
+    // Active melee attacks & deflects
+    if (player.attackTimer > 0) {
+      player.attackTimer -= dt;
+      const isSpear = player.attackType === 'spear';
+      const reach = isSpear ? (86 + (state.spearLv - 1) * 14) : (78 + (state.shotelLv - 1) * 8);
+      const spearDmg = 18 + (state.spearLv - 1) * 7;
+      const shotelDmg = 14 + (state.shotelLv - 1) * 6;
+
+      // Spear switches
+      if (isSpear) {
+        for (const sw of curZone.switches || []) {
+          if (!state.activatedSwitches[sw.id] && dist(player.x, player.y, sw.x, sw.y) < reach + 24) {
+            state.activatedSwitches[sw.id] = true;
+            audio.playSfx('sfx_switch_chime', 0.95);
+            showToast(`${sw.label} Activated!`);
+            saveGame(true);
+          }
+        }
+      }
+
+      // Shotel projectile deflection
+      if (!isSpear) {
+        for (const p of projectiles) {
+          if (p.fromEnemy && !p.reflected && dist(player.x, player.y, p.x, p.y) < reach + 18) {
+            const angToP = Math.atan2(p.y - player.y, p.x - player.x);
+            if (Math.abs(angleDiff(angToP, player.attackAngle)) < 2.45) {
+              p.reflected = true;
+              p.fromEnemy = false;
+              p.vx = -p.vx * 1.45;
+              p.vy = -p.vy * 1.45;
+              p.dmg = 36 + (state.shotelLv - 1) * 8;
+              p.color = '#ffe18c';
+              hitstopTimer = 0.045;
+              addTrauma(0.3);
+              audio.playSfx('sfx_shotel_deflect', 0.95);
+              audio.playSfx('vox_deflected', 0.9);
+              addFloater(p.x, p.y - 20, 'DEFLECTED!', '#ffe18c');
+              spawnParticles(p.x, p.y, '#ffe18c', 12, 180, 4);
+            }
+          }
+        }
+      }
+
+      // Hit enemies
+      for (const e of enemies) {
+        if (player.attackHitSet.has(e)) continue;
+        const d = dist(player.x, player.y, e.x, e.y);
+        if (d < reach + e.r) {
+          const ang = Math.atan2(e.y - player.y, e.x - player.x);
+          const cone = isSpear ? 0.62 : 2.38; // 270 deg arc for Shotel
+          if (Math.abs(angleDiff(ang, player.attackAngle)) < cone) {
+            player.attackHitSet.add(e);
+            if (e.shielded && Math.abs(angleDiff(ang + Math.PI, e.facing)) < 1.15) {
+              audio.playSfx('sfx_ui_click', 0.8);
+              addFloater(e.x, e.y - 28, 'BLOCKED! FLANK OR GRAPPLE', '#2fd6c6');
+              spawnParticles(e.x, e.y, '#2fd6c6', 6, 110, 3);
+            } else {
+              damageEnemy(e, isSpear ? spearDmg : shotelDmg, ang, isSpear ? 200 : 170);
+            }
+          }
+        }
+      }
+
+      // Hit Boss
+      if (activeBoss && !player.attackHitSet.has(activeBoss)) {
+        const d = dist(player.x, player.y, activeBoss.x, activeBoss.y);
+        if (d < reach + activeBoss.r) {
+          const ang = Math.atan2(activeBoss.y - player.y, activeBoss.x - player.x);
+          const cone = isSpear ? 0.68 : 2.38;
+          if (Math.abs(angleDiff(ang, player.attackAngle)) < cone) {
+            player.attackHitSet.add(activeBoss);
+            damageBoss(isSpear ? spearDmg : shotelDmg);
+          }
+        }
+      }
+    }
+
+    // Companion Sankofa spring-damper physics
+    sankofa.wingPhase += dt * 7;
+    let targetSx = player.x + Math.cos(player.dir - 2.2) * 44;
+    let targetSy = player.y + Math.sin(player.dir - 2.2) * 44 - 16 + Math.sin(worldTime * 3.1) * 5;
+    if (sankofa.scanTimer > 0.35) {
+      targetSx = sankofa.scanTx - 28;
+      targetSy = sankofa.scanTy - 32;
+    }
+    const stiffness = 62, damping = 11;
+    sankofa.vx += ((targetSx - sankofa.x) * stiffness - sankofa.vx * damping) * dt;
+    sankofa.vy += ((targetSy - sankofa.y) * stiffness - sankofa.vy * damping) * dt;
+    sankofa.x += sankofa.vx * dt;
+    sankofa.y += sankofa.vy * dt;
+
+    // Update Enemies
+    const pMult = DIFFS[state.difficulty].projSpeed;
+    for (const e of enemies) {
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.stun > 0) { e.stun -= dt; e.vx *= 0.88; e.vy *= 0.88; moveWithCollision(e, e.vx * dt, e.vy * dt); continue; }
+      const d = dist(e.x, e.y, player.x, player.y);
+      const ang = Math.atan2(player.y - e.y, player.x - e.x);
+      if (d < 560) e.facing = ang;
+
+      if (e.type === 'hyena' && d < 520) {
+        e.timer -= dt;
+        const orb = ang + (e.id % 2 === 0 ? 0.65 : -0.65);
+        if (e.timer <= 0 && d < 220) {
+          e.vx = Math.cos(ang) * 380;
+          e.vy = Math.sin(ang) * 380;
+          e.timer = 1.6 + Math.random() * 0.6;
+        } else {
+          const sp = 148;
+          e.vx += (Math.cos(d > 140 ? ang : orb) * sp - e.vx) * Math.min(1, dt * 6);
+          e.vy += (Math.sin(d > 140 ? ang : orb) * sp - e.vy) * Math.min(1, dt * 6);
+        }
+        if (d < e.r + 16) hurtPlayer(1, e.x, e.y);
+      } else if (e.type === 'sentinel' && d < 500) {
+        const sp = 92;
+        e.vx += (Math.cos(ang) * sp - e.vx) * Math.min(1, dt * 4);
+        e.vy += (Math.sin(ang) * sp - e.vy) * Math.min(1, dt * 4);
+        if (d < e.r + 18) hurtPlayer(2, e.x, e.y);
+      } else if (e.type === 'wisp' && d < 560) {
+        e.timer -= dt;
+        if (e.timer <= 0) {
+          e.timer = 2.1 / pMult;
+          projectiles.push({
+            x: e.x, y: e.y, vx: Math.cos(ang) * 265 * pMult, vy: Math.sin(ang) * 265 * pMult,
+            r: 8, dmg: 1, fromEnemy: true, reflected: false, life: 2.6, color: '#c084fc',
+          });
+        }
+      }
+      moveWithCollision(e, e.vx * dt, e.vy * dt);
+      e.vx *= 0.92; e.vy *= 0.92;
+    }
+    enemies = enemies.filter(e => e.hp > 0);
+
+    // Update Active Boss
+    for (const ch of curZone.chimes || []) {
+      if (ch.ringTimer > 0) ch.ringTimer -= dt;
+    }
+    if (activeBoss) {
+      const b = activeBoss;
+      if (!b.engaged) {
+        if (dist(player.x, player.y, b.x, b.y) < 460) {
+          b.engaged = true;
+          audio.playMusic('mus_boss');
+          updateHudBars();
+          const introLines = getBossIntroDialogue(b.id);
+          if (introLines) {
+            startDialogue(introLines, () => {
+              audio.playSfx('sfx_boss_roar', 0.9);
+              addTrauma(0.5);
+            });
+          } else {
+            audio.playSfx('sfx_boss_roar', 0.9);
+            addTrauma(0.5);
+          }
+        }
+      } else {
+      if (b.hitFlash > 0) b.hitFlash -= dt;
+      if (b.revealedTimer > 0) b.revealedTimer -= dt;
+      b.ringAngle += dt * (b.phase === 2 ? 2.4 : 1.45);
+      if (b.stun > 0) {
+        b.stun -= dt;
+      } else {
+        b.timer -= dt;
+        const ang = Math.atan2(player.y - b.y, player.x - b.x);
+        b.facing = ang;
+        if (b.id === 'oshun9') {
+          if (b.timer <= 0) {
+            b.timer = b.phase === 2 ? 1.55 : 2.15;
+            const nBolts = b.phase === 2 ? 7 : 5;
+            for (let i = 0; i < nBolts; i++) {
+              const a = ang + (i - (nBolts - 1) / 2) * 0.25;
+              projectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 270 * pMult, vy: Math.sin(a) * 270 * pMult, r: 9, dmg: 2, fromEnemy: true, reflected: false, life: 2.8, color: '#ffb830' });
+            }
+          }
+        } else if (b.id === 'anansi') {
+          if (b.timer <= 0) {
+            b.timer = b.phase === 2 ? 1.4 : 1.9;
+            if (b.phase === 2 && b.revealedTimer <= 0) b.cloaked = true;
+            for (let i = -1; i <= 1; i++) {
+              const a = ang + i * 0.22;
+              projectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 290 * pMult, vy: Math.sin(a) * 290 * pMult, r: 8, dmg: 2, fromEnemy: true, reflected: false, life: 2.6, color: '#d8b4fe' });
+            }
+          }
+        } else if (b.id === 'malakor') {
+          const d = dist(b.x, b.y, player.x, player.y);
+          if (d > 110) moveWithCollision(b, Math.cos(ang) * 115 * dt, Math.sin(ang) * 115 * dt);
+          if (b.timer <= 0) {
+            b.timer = b.phase === 3 ? 1.25 : 1.75;
+            if (b.phase === 3 && Math.random() < 0.45 && b.revealedTimer <= 0) {
+              b.cloaked = true;
+              b.x = clamp(player.x + (Math.random() < 0.5 ? 180 : -180), 160, curZone.w - 160);
+              b.y = clamp(player.y + (Math.random() < 0.5 ? 140 : -140), 160, curZone.h - 160);
+            }
+            const spread = b.phase >= 2 ? 5 : 3;
+            for (let i = 0; i < spread; i++) {
+              const a = ang + (i - (spread - 1) / 2) * 0.26;
+              projectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 305 * pMult, vy: Math.sin(a) * 305 * pMult, r: 9, dmg: 2, fromEnemy: true, reflected: false, life: 2.5, color: '#ff4d6d' });
+            }
+          }
+        }
+      }
+      if (dist(player.x, player.y, b.x, b.y) < b.r + 16) hurtPlayer(2, b.x, b.y);
+      }
+    }
+
+    // Update Projectiles
+    for (const p of projectiles) {
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.fromEnemy) {
+        if (dist(p.x, p.y, player.x, player.y) < p.r + 14) {
+          p.life = 0;
+          hurtPlayer(p.dmg, p.x, p.y);
+        }
+      } else {
+        for (const e of enemies) {
+          if (dist(p.x, p.y, e.x, e.y) < p.r + e.r) {
+            p.life = 0;
+            e.stun = Math.max(e.stun, 1.0);
+            damageEnemy(e, p.dmg, Math.atan2(p.vy, p.vx), 150);
+            break;
+          }
+        }
+        if (p.life > 0 && activeBoss && dist(p.x, p.y, activeBoss.x, activeBoss.y) < p.r + activeBoss.r) {
+          p.life = 0;
+          damageBoss(p.dmg);
+        }
+      }
+    }
+    projectiles = projectiles.filter(p => p.life > 0);
+
+    // Pickup Solar-Ore Shards
+    for (const s of shardsDrops) {
+      s.life -= dt;
+      const d = dist(player.x, player.y, s.x, s.y);
+      if (d < 130) {
+        s.x += (player.x - s.x) * Math.min(1, dt * 8);
+        s.y += (player.y - s.y) * Math.min(1, dt * 8);
+      }
+      if (d < 24) {
+        s.life = 0;
+        state.shards += s.val;
+        audio.playSfx('sfx_shard_pickup', 0.75, 0.08);
+        updateHud();
+      }
+    }
+    shardsDrops = shardsDrops.filter(s => s.life > 0);
+
+    // Update Particles, Afterimages & Floaters
+    for (const pt of particles) { pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.94; pt.vy *= 0.94; }
+    particles = particles.filter(pt => pt.life > 0);
+    for (const af of player.afterimages) af.life -= dt;
+    player.afterimages = player.afterimages.filter(af => af.life > 0);
+    for (const f of floaters) { f.life -= dt; f.y += f.vy * dt; }
+    floaters = floaters.filter(f => f.life > 0);
+
+    // Auto-check portals when stepping straight in
+    for (const po of curZone.portals || []) {
+      if (dist(player.x, player.y, po.x, po.y) < po.r - 8) {
+        if (!po.reqSeals || state.seals.filter(Boolean).length >= po.reqSeals || (state.gadgets.grapple && state.gadgets.djembe)) {
+          audio.playSfx('sfx_portal_warp', 0.8);
+          enterZone(po.target, po.tx, po.ty);
+          return;
+        }
+      }
+    }
+
+    // Check nearby contextual prompt
+    nearbyInteract = null;
+    for (const sh of curZone.shrines || []) {
+      if (dist(player.x, player.y, sh.x, sh.y) < 76) nearbyInteract = { kind: 'shrine', obj: sh, label: `[F] Rest & Save at ${sh.label}` };
+    }
+    for (const np of curZone.npcs || []) {
+      if (dist(player.x, player.y, np.x, np.y) < 82) nearbyInteract = { kind: 'npc', obj: np, label: np.kind === 'forge' ? `[F] Open Royal Armory Forge (${np.name})` : `[F] Speak with ${np.name}` };
+    }
+    if (curZone.gadgetPedestal && !state.gadgets[curZone.gadgetPedestal.id] && dist(player.x, player.y, curZone.gadgetPedestal.x, curZone.gadgetPedestal.y) < 76) {
+      nearbyInteract = { kind: 'pedestal', obj: curZone.gadgetPedestal, label: `[F] Claim ${curZone.gadgetPedestal.name}` };
+    }
+    for (const ca of curZone.caches || []) {
+      if (!state.openedCaches[ca.id] && dist(player.x, player.y, ca.x, ca.y) < 68) {
+        nearbyInteract = { kind: 'cache', obj: ca, label: `[F] Open Solar-Ore Cache (+${ca.shards})` };
+      }
+    }
+    for (const po of curZone.portals || []) {
+      if (dist(player.x, player.y, po.x, po.y) < po.r + 36) nearbyInteract = { kind: 'portal', obj: po, label: `[F] Enter ${po.label}` };
+    }
+    const promptEl = document.getElementById('interact-prompt');
+    if (nearbyInteract) {
+      promptEl.textContent = nearbyInteract.label;
+      promptEl.classList.add('visible');
+    } else {
+      promptEl.classList.remove('visible');
+    }
+
+    // Smooth camera lerp + trauma decay
+    const targetCx = clamp(player.x - 640, 0, Math.max(0, curZone.w - 1280));
+    const targetCy = clamp(player.y - 360, 0, Math.max(0, curZone.h - 720));
+    cam.x += (targetCx - cam.x) * Math.min(1, dt * 8);
+    cam.y += (targetCy - cam.y) * Math.min(1, dt * 8);
+    cam.trauma = Math.max(0, cam.trauma - dt * 1.9);
+
+    updateHudBars();
+  }
+
+  // -------------------------------------------------------------------------
+  // Renderers: Title Key Art + World + Y-Sorted Characters + MiniMap
+  // -------------------------------------------------------------------------
+  function renderTitleKeyArt() {
+    const w = 832, h = 720;
+    const c = titleCtx;
+    c.save();
+    // Twilight sky gradient
+    const sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#0a0717');
+    sky.addColorStop(0.45, '#24113a');
+    sky.addColorStop(0.78, '#662038');
+    sky.addColorStop(1, '#1a0c14');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, h);
+
+    // Stars
+    c.fillStyle = 'rgba(255,240,196,0.75)';
+    for (let i = 0; i < 48; i++) {
+      const sx = ((i * 197) % 1000) / 1000 * w;
+      const sy = ((i * 113) % 520) / 1000 * h;
+      const r = (i % 3 === 0) ? 1.8 : 1.0;
+      c.beginPath(); c.arc(sx, sy, r, 0, Math.PI * 2); c.fill();
+    }
+
+    // Distant twilight solar halo behind Neo-Meroe
+    const bx = w * 0.60, by = h * 0.50;
+    const halo = c.createRadialGradient(bx, by, 10, bx, by, w * 0.42);
+    halo.addColorStop(0, 'rgba(255,214,102,0.52)');
+    halo.addColorStop(0.4, 'rgba(168,85,247,0.22)');
+    halo.addColorStop(1, 'rgba(10,7,23,0)');
+    c.fillStyle = halo;
+    c.fillRect(0, 0, w, h);
+
+    // Colossal Baobab Reactor & Sky-Shield Dome
+    c.save();
+    c.strokeStyle = 'rgba(255,198,84,0.42)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(bx, h * 0.64, w * 0.28, Math.PI * 1.04, Math.PI * 1.96);
+    c.stroke();
+    c.strokeStyle = 'rgba(168,85,247,0.28)';
+    c.setLineDash([12, 10]);
+    c.beginPath();
+    c.arc(bx, h * 0.64, w * 0.30, Math.PI * 1.06, Math.PI * 1.94);
+    c.stroke();
+    c.setLineDash([]);
+
+    // Baobab trunk & glowing canopy
+    c.fillStyle = '#130b1d';
+    c.beginPath();
+    c.moveTo(bx - w * 0.04, h * 0.72);
+    c.quadraticCurveTo(bx - w * 0.025, h * 0.52, bx - w * 0.06, h * 0.44);
+    c.lineTo(bx + w * 0.06, h * 0.44);
+    c.quadraticCurveTo(bx + w * 0.025, h * 0.52, bx + w * 0.04, h * 0.72);
+    c.closePath();
+    c.fill();
+    const canGrad = c.createRadialGradient(bx, h * 0.42, 8, bx, h * 0.42, w * 0.16);
+    canGrad.addColorStop(0, '#ffe48a');
+    canGrad.addColorStop(0.45, '#b85bff');
+    canGrad.addColorStop(1, '#200f36');
+    c.fillStyle = canGrad;
+    c.beginPath();
+    c.ellipse(bx, h * 0.42, w * 0.16, h * 0.075, 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
+    // Neo-Meroe Obsidian & Gold Skyline Spires
+    const spires = [[0.24, 0.20], [0.32, 0.28], [0.40, 0.22], [0.49, 0.26], [0.71, 0.25], [0.80, 0.31], [0.89, 0.21]];
+    for (const [rx, rh] of spires) {
+      const sw = w * 0.055, sh = h * rh, sx = w * rx, sy = h * 0.73 - sh;
+      c.fillStyle = '#120d1c';
+      c.fillRect(sx, sy, sw, sh);
+      c.fillStyle = 'rgba(255,184,48,0.55)';
+      for (let wy = sy + 14; wy < h * 0.70; wy += 16) {
+        c.fillRect(sx + sw * 0.22, wy, sw * 0.18, 5);
+        c.fillRect(sx + sw * 0.58, wy, sw * 0.18, 5);
+      }
+    }
+
+    // Foreground Obsidian Cliff Promontory
+    c.fillStyle = '#090710';
+    c.beginPath();
+    c.moveTo(0, h * 0.76);
+    c.lineTo(w * 0.34, h * 0.67);
+    c.lineTo(w * 0.54, h * 0.74);
+    c.lineTo(w * 0.76, h * 0.84);
+    c.lineTo(w, h * 0.88);
+    c.lineTo(w, h);
+    c.lineTo(0, h);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = 'rgba(255,184,48,0.55)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(0, h * 0.76);
+    c.lineTo(w * 0.34, h * 0.67);
+    c.lineTo(w * 0.54, h * 0.74);
+    c.stroke();
+
+    // Vanguard Kaelo Silhouette & Glowing Regalia on Cliff
+    const kx = w * 0.31, ky = h * 0.67;
+    const sc = Math.min(w, h) / 600;
+    c.save();
+    c.translate(kx, ky);
+    c.scale(sc, sc);
+    // Flowing crimson shuka cape in wind
+    const wind = Math.sin(worldTime * 2.4) * 10;
+    const capeGrad = c.createLinearGradient(-110, -100, 10, -10);
+    capeGrad.addColorStop(0, '#c91f37');
+    capeGrad.addColorStop(1, '#580716');
+    c.fillStyle = capeGrad;
+    c.beginPath();
+    c.moveTo(-12, -112);
+    c.quadraticCurveTo(-80, -96 + wind, -135, -30 + wind * 1.4);
+    c.quadraticCurveTo(-65, -36, -6, -55);
+    c.closePath();
+    c.fill();
+    // Legs & Obsidian Armor Torso
+    c.fillStyle = '#151726';
+    c.fillRect(-16, -62, 12, 62);
+    c.fillRect(6, -62, 12, 62);
+    c.beginPath();
+    c.moveTo(-24, -120); c.lineTo(24, -120); c.lineTo(18, -60); c.lineTo(-18, -60);
+    c.closePath(); c.fill();
+    // Beaded collar & gold circuit lines
+    c.strokeStyle = '#ffb830'; c.lineWidth = 3;
+    c.beginPath(); c.arc(0, -116, 15, 0.2, Math.PI - 0.2); c.stroke();
+    c.strokeStyle = '#b366ff'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-8, -104); c.lineTo(0, -80); c.lineTo(9, -102); c.stroke();
+    // Head
+    c.fillStyle = '#381b0e';
+    c.beginPath(); c.arc(0, -138, 16, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#ffd573'; c.lineWidth = 2;
+    c.beginPath(); c.arc(2, -138, 16, -0.8, 0.9); c.stroke();
+    // Solar Spear held upright
+    c.strokeStyle = '#25293b'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(32, 0); c.lineTo(44, -195); c.stroke();
+    c.fillStyle = '#ffe58f';
+    c.beginPath(); c.moveTo(44, -238); c.lineTo(54, -190); c.lineTo(44, -197); c.lineTo(34, -190); c.closePath(); c.fill();
+    c.restore();
+
+    // Hovering Cybernetic Serval-Sunbird (Sankofa)
+    const sx = w * 0.48, sy = h * 0.48 + Math.sin(worldTime * 3.0) * 8;
+    c.save();
+    c.translate(sx, sy);
+    c.scale(sc * 0.9, sc * 0.9);
+    // Holographic sunbird wing-fins
+    const wing = Math.sin(worldTime * 5.2) * 0.14;
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side, 1);
+      c.rotate(wing);
+      const wg = c.createLinearGradient(8, -10, 88, -56);
+      wg.addColorStop(0, 'rgba(255,212,96,0.92)');
+      wg.addColorStop(0.6, 'rgba(168,85,247,0.45)');
+      wg.addColorStop(1, 'rgba(255,212,96,0)');
+      c.fillStyle = wg;
+      c.beginPath();
+      c.moveTo(6, -6); c.lineTo(86, -54); c.lineTo(74, -22); c.lineTo(94, -18); c.lineTo(58, 6);
+      c.closePath(); c.fill();
+      c.restore();
+    }
+    // Serval body & ears
+    c.fillStyle = '#141522';
+    c.strokeStyle = '#ffb830'; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(0, 8, 16, 22, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, -16, 13, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-11, -24); c.lineTo(-16, -44); c.lineTo(-3, -29); c.fill();
+    c.beginPath(); c.moveTo(11, -24); c.lineTo(16, -44); c.lineTo(3, -29); c.fill();
+    c.fillStyle = '#ffcf54';
+    c.beginPath(); c.arc(-5, -16, 2.4, 0, Math.PI * 2); c.arc(5, -16, 2.4, 0, Math.PI * 2); c.fill();
+    c.restore();
+
+    // Drifting Solar Embers
+    for (let i = 0; i < 24; i++) {
+      const ex = ((i * 173 + worldTime * (18 + (i % 5) * 6)) % w);
+      const ey = h - ((i * 97 + worldTime * (28 + (i % 4) * 9)) % h);
+      c.fillStyle = i % 3 === 0 ? 'rgba(192,132,252,0.75)' : 'rgba(255,194,74,0.8)';
+      c.beginPath(); c.arc(ex, ey, 2 + (i % 2), 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  function renderWorld() {
+    ctx.clearRect(0, 0, 1280, 720);
+    if (mode === 'title') {
+      renderTitleKeyArt();
+      return;
+    }
+
+    const shake = cam.trauma * cam.trauma * 15;
+    const ox = -cam.x + (Math.random() * 2 - 1) * shake;
+    const oy = -cam.y + (Math.random() * 2 - 1) * shake;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+
+    // 1. Seamless AI-painted ground tile pattern
+    const tileImg = loadedImages[curZone.tile];
+    if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+      if (!tilePatterns[curZone.tile]) {
+        tilePatterns[curZone.tile] = ctx.createPattern(tileImg, 'repeat');
+      }
+      ctx.fillStyle = tilePatterns[curZone.tile];
+      ctx.fillRect(0, 0, curZone.w, curZone.h);
+    } else {
+      ctx.fillStyle = '#14111f';
+      ctx.fillRect(0, 0, curZone.w, curZone.h);
+    }
+    ctx.fillStyle = curZone.tint;
+    ctx.fillRect(0, 0, curZone.w, curZone.h);
+
+    // 2. Chasms & Hard-Light Bridges
+    for (const ch of curZone.chasms || []) {
+      const open = (ch.bridgeSwitch && state.activatedSwitches[ch.bridgeSwitch]) || (ch.gatePlate && state.solvedPlates[ch.gatePlate]);
+      if (open) {
+        ctx.fillStyle = 'rgba(47, 214, 198, 0.25)';
+        ctx.fillRect(ch.x, ch.y, ch.w, ch.h);
+        ctx.strokeStyle = '#2fd6c6';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ch.x, ch.y, ch.w, ch.h);
+      } else {
+        ctx.fillStyle = curZone.id.includes('caldera') || curZone.id.includes('eclipse') ? '#ff551a' : '#050409';
+        ctx.fillRect(ch.x, ch.y, ch.w, ch.h);
+        ctx.strokeStyle = 'rgba(255, 184, 48, 0.45)';
+        ctx.strokeRect(ch.x, ch.y, ch.w, ch.h);
+      }
+    }
+
+    // 3. Pressure plates & Portals & Switches & Pylons
+    for (const pl of curZone.plates || []) {
+      const active = state.solvedPlates[pl.id];
+      ctx.fillStyle = active ? 'rgba(47, 214, 198, 0.35)' : 'rgba(255, 184, 48, 0.16)';
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = active ? '#2fd6c6' : '#ffb830'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+
+    for (const po of curZone.portals || []) {
+      const locked = po.reqSeals && state.seals.filter(Boolean).length < po.reqSeals && !(state.gadgets.grapple && state.gadgets.djembe);
+      ctx.save();
+      ctx.translate(po.x, po.y);
+      ctx.rotate(worldTime * 0.9);
+      ctx.strokeStyle = locked ? '#ff4d6d' : '#ffb830';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.arc(0, 0, po.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = locked ? 'rgba(255,77,109,0.22)' : 'rgba(168,85,247,0.28)';
+      ctx.beginPath(); ctx.arc(po.x, po.y, po.r - 8, 0, Math.PI * 2); ctx.fill();
+      drawSignpost(po.x, po.y - po.r - 16, po.label, locked ? '#ff6b7d' : '#ffe18c');
+    }
+
+    for (const sw of curZone.switches || []) {
+      const on = state.activatedSwitches[sw.id];
+      ctx.fillStyle = on ? '#2fd6c6' : '#ffb830';
+      ctx.beginPath();
+      ctx.moveTo(sw.x, sw.y - 18); ctx.lineTo(sw.x + 14, sw.y); ctx.lineTo(sw.x, sw.y + 18); ctx.lineTo(sw.x - 14, sw.y);
+      ctx.closePath(); ctx.fill();
+    }
+
+    for (const py of curZone.pylons || []) {
+      ctx.fillStyle = '#1b182a';
+      ctx.strokeStyle = '#2fd6c6';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(py.x, py.y, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b7fff6';
+      ctx.beginPath(); ctx.arc(py.x, py.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Walls & Cracked Obsidian Walls
+    for (const w of curZone.walls) {
+      ctx.fillStyle = '#14111f';
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = 'rgba(255, 184, 48, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+    }
+    for (const cw of curZone.crackedWalls || []) {
+      if (state.shatteredWalls[cw.id]) continue;
+      ctx.fillStyle = '#2a1826';
+      ctx.fillRect(cw.x, cw.y, cw.w, cw.h);
+      ctx.strokeStyle = '#ff9830';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cw.x, cw.y, cw.w, cw.h);
+      // Glowing fracture lines
+      ctx.beginPath();
+      ctx.moveTo(cw.x + 10, cw.y + 10); ctx.lineTo(cw.x + cw.w * 0.5, cw.y + cw.h * 0.55); ctx.lineTo(cw.x + cw.w - 10, cw.y + cw.h - 10);
+      ctx.stroke();
+    }
+
+    // Solar-Ore Drops
+    for (const s of shardsDrops) {
+      ctx.fillStyle = '#ffe18c';
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y - 8); ctx.lineTo(s.x + 6, s.y); ctx.lineTo(s.x, s.y + 8); ctx.lineTo(s.x - 6, s.y);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // 4. Y-SORTED RENDERABLES (Trees, Monoliths, Shrines, NPCs, Enemies, Boss, Kaelo, Sankofa)
+    const drawList = [];
+
+    for (const t of curZone.trees || []) {
+      drawList.push({ y: t.y + 10, fn: () => drawTree(t) });
+    }
+    for (const m of curZone.monoliths || []) {
+      drawList.push({ y: m.y, fn: () => {
+        ctx.fillStyle = '#1d1b2c'; ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#a855f7'; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * 0.55, 0, Math.PI * 2); ctx.stroke();
+      }});
+    }
+    for (const sh of curZone.shrines || []) {
+      drawList.push({ y: sh.y, fn: () => {
+        ctx.fillStyle = '#25152c'; ctx.strokeStyle = '#ff6b98'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ff98b6';
+        ctx.beginPath(); ctx.arc(sh.x, sh.y - 6, 10 + Math.sin(worldTime * 3) * 2, 0, Math.PI * 2); ctx.fill();
+        drawSignpost(sh.x, sh.y - 38, sh.label, '#ffb6cc');
+      }});
+    }
+    for (const ch of curZone.chimes || []) {
+      drawList.push({ y: ch.y, fn: () => {
+        const rung = !!state.rungChimes[ch.id];
+        if (ch.ringTimer > 0) {
+          ctx.strokeStyle = `rgba(255, 225, 140, ${ch.ringTimer})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(ch.x, ch.y - 10, (1 - ch.ringTimer) * 75 + 20, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = '#2b1d12'; ctx.strokeStyle = rung ? '#2fd6c6' : '#ffb830'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(ch.x - 14, ch.y + 8); ctx.lineTo(ch.x - 9, ch.y - 22);
+        ctx.lineTo(ch.x + 9, ch.y - 22); ctx.lineTo(ch.x + 14, ch.y + 8);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        drawSignpost(ch.x, ch.y - 36, 'Bronze Chime', rung ? '#2fd6c6' : '#ffb830');
+      }});
+    }
+    for (const sc of curZone.scans || []) {
+      const done = state.scannedIds.includes(sc.id);
+      drawList.push({ y: sc.y, fn: () => {
+        ctx.fillStyle = '#19142c'; ctx.strokeStyle = done ? '#2fd6c6' : '#a855f7'; ctx.lineWidth = 2;
+        ctx.fillRect(sc.x - 14, sc.y - 28, 28, 36);
+        ctx.strokeRect(sc.x - 14, sc.y - 28, 28, 36);
+        ctx.fillStyle = done ? '#2fd6c6' : '#d8b4fe';
+        ctx.beginPath(); ctx.arc(sc.x, sc.y - 12, 5, 0, Math.PI * 2); ctx.fill();
+      }});
+    }
+    if (curZone.gadgetPedestal && !state.gadgets[curZone.gadgetPedestal.id]) {
+      const gp = curZone.gadgetPedestal;
+      drawList.push({ y: gp.y, fn: () => {
+        ctx.fillStyle = '#1e162e'; ctx.strokeStyle = '#ffe18c'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(gp.x, gp.y, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#2fd6c6';
+        ctx.beginPath(); ctx.arc(gp.x, gp.y - 6 + Math.sin(worldTime * 4) * 4, 11, 0, Math.PI * 2); ctx.fill();
+        drawSignpost(gp.x, gp.y - 42, gp.name, '#2fd6c6');
+      }});
+    }
+    for (const ca of curZone.caches || []) {
+      if (state.openedCaches[ca.id]) continue;
+      drawList.push({ y: ca.y, fn: () => {
+        ctx.fillStyle = '#2c1e12'; ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 2.5;
+        ctx.fillRect(ca.x - 18, ca.y - 14, 36, 26); ctx.strokeRect(ca.x - 18, ca.y - 14, 36, 26);
+      }});
+    }
+    for (const np of curZone.npcs || []) {
+      drawList.push({ y: np.y, fn: () => drawNpc(np) });
+    }
+    for (const e of enemies) {
+      drawList.push({ y: e.y, fn: () => drawEnemy(e) });
+    }
+    if (activeBoss) {
+      drawList.push({ y: activeBoss.y, fn: () => drawBoss(activeBoss) });
+      for (const a of activeBoss.anchors || []) {
+        if (!a.alive) continue;
+        drawList.push({ y: a.y, fn: () => {
+          ctx.strokeStyle = '#d8b4fe'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(activeBoss.x, activeBoss.y); ctx.stroke();
+          ctx.fillStyle = '#2a1240'; ctx.beginPath(); ctx.arc(a.x, a.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }});
+      }
+    }
+    drawList.push({ y: player.y, fn: () => drawKaelo() });
+    drawList.push({ y: sankofa.y + 4, fn: () => drawSankofa() });
+
+    drawList.sort((a, b) => a.y - b.y);
+    for (const item of drawList) item.fn();
+
+    // 5. Projectiles, Grapple Beam, Djembe Shockwave, Scan Beam, Particles, Floaters
+    if (player.grappleTimer > 0) {
+      ctx.strokeStyle = '#2fd6c6'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(player.grappleTx, player.grappleTy); ctx.stroke();
+    }
+    if (player.djembeTimer > 0) {
+      const p = 1 - player.djembeTimer / 0.42;
+      ctx.strokeStyle = `rgba(255, 184, 48, ${1 - p})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(player.x, player.y, p * 195, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(168, 85, 247, ${(1 - p) * 0.8})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(player.x, player.y, p * 145, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (sankofa.scanTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(216, 180, 254, 0.75)';
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(sankofa.x, sankofa.y);
+      ctx.lineTo(sankofa.scanTx - 36, sankofa.scanTy);
+      ctx.lineTo(sankofa.scanTx + 36, sankofa.scanTy);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.translate(sankofa.scanTx, sankofa.scanTy);
+      ctx.rotate(worldTime * 3);
+      ctx.strokeStyle = '#ffe18c'; ctx.lineWidth = 2;
+      ctx.strokeRect(-18, -18, 36, 36);
+      ctx.restore();
+    }
+
+    for (const p of projectiles) {
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (const f of floaters) {
+      ctx.globalAlpha = Math.min(1, f.life * 1.4);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    if (showMinimap) renderMiniMap();
+  }
+
+  function drawSignpost(x, y, text, color = '#ffe18c') {
+    ctx.save();
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const w = ctx.measureText(text).width + 16;
+    ctx.fillStyle = 'rgba(10, 8, 17, 0.82)';
+    ctx.strokeStyle = 'rgba(255, 184, 48, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.fillRect(x - w / 2, y - 10, w, 18);
+    ctx.strokeRect(x - w / 2, y - 10, w, 18);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y + 3);
+    ctx.restore();
+  }
+
+  function drawTree(t) {
+    if (t.kind === 'baobab') {
+      // Colossal Neo-Meroe Baobab Reactor + Sky-Shield Dome
+      const seals = state.seals.filter(Boolean).length;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 18, 92, 34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2d1c16';
+      ctx.beginPath();
+      ctx.moveTo(t.x - 42, t.y + 12); ctx.quadraticCurveTo(t.x - 28, t.y - 60, t.x - 52, t.y - 108);
+      ctx.lineTo(t.x + 52, t.y - 108); ctx.quadraticCurveTo(t.x + 28, t.y - 60, t.x + 42, t.y + 12);
+      ctx.closePath(); ctx.fill();
+      // Glowing Reactor Core in trunk
+      ctx.fillStyle = seals === 3 ? '#ffe18c' : '#b86bff';
+      ctx.beginPath(); ctx.arc(t.x, t.y - 45, 16 + Math.sin(worldTime * 4) * 2, 0, Math.PI * 2); ctx.fill();
+      // Canopy
+      const cg = ctx.createRadialGradient(t.x, t.y - 125, 16, t.x, t.y - 125, 145);
+      cg.addColorStop(0, '#ffe484');
+      cg.addColorStop(0.55, seals >= 2 ? '#e08b22' : '#7b38b5');
+      cg.addColorStop(1, 'rgba(38, 16, 62, 0.92)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.ellipse(t.x, t.y - 126, 140, 74, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = seals === 3 ? '#ffe89c' : `rgba(255, 184, 48, ${0.35 + Math.sin(worldTime * 6) * 0.2})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(t.x, t.y - 70, 195, 0, Math.PI * 2); ctx.stroke();
+      return;
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(t.x, t.y + 6, 36, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#332018';
+    ctx.fillRect(t.x - 8, t.y - 54, 16, 60);
+    ctx.fillStyle = t.kind === 'glow' ? 'rgba(47, 214, 198, 0.72)' : 'rgba(138, 152, 44, 0.85)';
+    ctx.beginPath(); ctx.ellipse(t.x, t.y - 68, t.r + 12, t.r * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = t.kind === 'glow' ? '#d8b4fe' : '#f2c14e';
+    ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  function drawNpc(np) {
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath(); ctx.ellipse(np.x, np.y + 12, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = np.kind === 'forge' ? '#9b2c2c' : '#2d1a46';
+    ctx.beginPath(); ctx.arc(np.x, np.y - 8, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#4c2614';
+    ctx.beginPath(); ctx.arc(np.x, np.y - 24, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffe18c';
+    ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(np.name, np.x, np.y - 42);
+  }
+
+  function drawEnemy(e) {
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 14, e.r, e.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    if (e.hitFlash > 0) ctx.filter = 'brightness(2.2)';
+    if (e.type === 'hyena') {
+      ctx.rotate(e.facing);
+      ctx.fillStyle = '#2c2233'; ctx.strokeStyle = '#ff6b4a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffcf54'; ctx.beginPath(); ctx.arc(13, -4, 2.5, 0, Math.PI * 2); ctx.arc(13, 4, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (e.type === 'sentinel') {
+      ctx.rotate(e.facing);
+      ctx.fillStyle = '#1b2030'; ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (e.shielded) {
+        ctx.strokeStyle = '#2fd6c6'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(0, 0, 29, -0.9, 0.9); ctx.stroke();
+      }
+    } else {
+      const bob = Math.sin(worldTime * 4 + e.id) * 5;
+      ctx.fillStyle = '#2e164c'; ctx.strokeStyle = '#d8b4fe'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -22 + bob); ctx.lineTo(16, bob); ctx.lineTo(0, 22 + bob); ctx.lineTo(-16, bob);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    // Tiny HP bar
+    if (e.hp < e.maxHp) {
+      ctx.fillStyle = '#150f1d'; ctx.fillRect(e.x - 18, e.y - e.r - 12, 36, 5);
+      ctx.fillStyle = '#ff4d6d'; ctx.fillRect(e.x - 18, e.y - e.r - 12, 36 * (e.hp / e.maxHp), 5);
+    }
+  }
+
+  function drawBoss(b) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    if (b.cloaked) ctx.globalAlpha = 0.16;
+    if (b.hitFlash > 0) ctx.filter = 'brightness(2.2)';
+
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(0, 26, b.r * 1.1, b.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (b.id === 'oshun9') {
+      ctx.fillStyle = '#251c16'; ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe18c'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+      // Rotating turbine shield ring with opening aperture
+      ctx.strokeStyle = b.stun > 0 ? '#2fd6c6' : '#ffb830'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0, 0, b.r + 16, b.ringAngle + 0.72, b.ringAngle + Math.PI * 2 - 0.72); ctx.stroke();
+    } else if (b.id === 'anansi') {
+      ctx.fillStyle = '#171128'; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3.5;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + worldTime * 0.5;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 62, Math.sin(a) * 62); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, b.r * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb830'; ctx.beginPath(); ctx.arc(-10, -6, 5, 0, Math.PI * 2); ctx.arc(10, -6, 5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Malakor
+      ctx.fillStyle = '#1a0c18'; ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, b.r * 0.82, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff3864'; ctx.fillRect(-16, -12, 32, 7);
+      if (b.aegis) {
+        ctx.strokeStyle = '#2fd6c6'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(0, 0, b.r + 12, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawKaelo() {
+    // Dodge dash kinetic afterimages
+    for (const af of player.afterimages) {
+      ctx.fillStyle = `rgba(168, 85, 247, ${af.life * 2.2})`;
+      ctx.beginPath(); ctx.arc(af.x, af.y - 8, 16, 0, Math.PI * 2); ctx.fill();
+    }
+    if (player.invulnTimer > 0 && Math.floor(worldTime * 20) % 2 === 0) return;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    ctx.beginPath(); ctx.ellipse(player.x, player.y + 12, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Flowing Crimson Shuka Cape
+    ctx.strokeStyle = '#c91f37'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y - 10);
+    for (const c of player.cape) ctx.lineTo(c.x, c.y);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Body + Beaded Collar + Head
+    const bob = Math.sin(player.walkPhase) * 2.2;
+    ctx.save();
+    ctx.translate(player.x, player.y - 8 + bob);
+    ctx.fillStyle = '#151725'; ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Violet kinetic chest circuit
+    ctx.fillStyle = '#b366ff'; ctx.beginPath(); ctx.arc(0, 2, 4, 0, Math.PI * 2); ctx.fill();
+    // Head
+    ctx.fillStyle = '#5c2f1b';
+    ctx.beginPath(); ctx.arc(0, -13, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffe18c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -13, 10, player.dir - 0.8, player.dir + 0.8); ctx.stroke();
+
+    // Active Weapon Visuals (Spear Thrust / 270° Crescent Shotel Arc)
+    if (player.attackTimer > 0) {
+      if (player.attackType === 'spear') {
+        const reach = 82 + (state.spearLv - 1) * 14;
+        ctx.rotate(player.attackAngle);
+        ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(reach, 0); ctx.stroke();
+        ctx.fillStyle = '#fff5cc';
+        ctx.beginPath(); ctx.moveTo(reach + 14, 0); ctx.lineTo(reach - 8, -7); ctx.lineTo(reach - 8, 7); ctx.closePath(); ctx.fill();
+      } else {
+        const rad = 74 + (state.shotelLv - 1) * 8;
+        ctx.strokeStyle = '#ffe18c'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(0, 0, rad, player.attackAngle - 2.25, player.attackAngle + 2.25); ctx.stroke();
+        ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, rad - 8, player.attackAngle - 2.1, player.attackAngle + 2.1); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSankofa() {
+    ctx.save();
+    ctx.translate(sankofa.x, sankofa.y);
+    const flap = Math.sin(sankofa.wingPhase) * 0.25;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.rotate(flap);
+      ctx.fillStyle = 'rgba(255, 200, 74, 0.72)';
+      ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(26, -14); ctx.lineTo(20, 4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#151624'; ctx.strokeStyle = '#ffb830'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d8b4fe';
+    ctx.beginPath(); ctx.arc(-3, -2, 2, 0, Math.PI * 2); ctx.arc(3, -2, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function renderMiniMap() {
+    const mw = 170, mh = 112;
+    mmCtx.fillStyle = '#090710';
+    mmCtx.fillRect(0, 0, mw, mh);
+    const sx = mw / curZone.w, sy = mh / curZone.h;
+    mmCtx.fillStyle = '#252038';
+    for (const w of curZone.walls) mmCtx.fillRect(w.x * sx, w.y * sy, Math.max(2, w.w * sx), Math.max(2, w.h * sy));
+    mmCtx.fillStyle = '#ffb830';
+    for (const po of curZone.portals || []) {
+      mmCtx.beginPath(); mmCtx.arc(po.x * sx, po.y * sy, 3.5, 0, Math.PI * 2); mmCtx.fill();
+    }
+    mmCtx.fillStyle = '#ff6b98';
+    for (const sh of curZone.shrines || []) {
+      mmCtx.beginPath(); mmCtx.arc(sh.x * sx, sh.y * sy, 3, 0, Math.PI * 2); mmCtx.fill();
+    }
+    if (activeBoss) {
+      mmCtx.fillStyle = '#ff3864';
+      mmCtx.beginPath(); mmCtx.arc(activeBoss.x * sx, activeBoss.y * sy, 4.5, 0, Math.PI * 2); mmCtx.fill();
+    }
+    mmCtx.fillStyle = '#2fd6c6';
+    mmCtx.beginPath(); mmCtx.arc(player.x * sx, player.y * sy, 3.5, 0, Math.PI * 2); mmCtx.fill();
+  }
+
+  // -------------------------------------------------------------------------
+  // HUD, Modals & World Map Rendering
+  // -------------------------------------------------------------------------
+  function updateHud() {
+    const heartsEl = document.getElementById('hud-hearts');
+    heartsEl.innerHTML = '';
+    const totalHearts = Math.ceil(state.maxHp / 2);
+    for (let i = 0; i < totalHearts; i++) {
+      const rem = clamp(state.hp - i * 2, 0, 2);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 22');
+      svg.setAttribute('class', 'solar-heart');
+      svg.innerHTML = rem === 2
+        ? '<path d="M12 20L3 11C0 7 2 2 7 2c2.4 0 4 1.4 5 3.1C13 3.4 14.6 2 17 2c5 0 7 5 4 9l-9 9z" fill="#ff3b5c" stroke="#ffe18c" stroke-width="1.5"/>'
+        : rem === 1
+        ? '<path d="M12 20L3 11C0 7 2 2 7 2c2.4 0 4 1.4 5 3.1C13 3.4 14.6 2 17 2c5 0 7 5 4 9l-9 9z" fill="#281629" stroke="#ffe18c" stroke-width="1.5"/><path d="M12 20L3 11C0 7 2 2 7 2c2.4 0 4 1.4 5 3.1V20z" fill="#ff3b5c"/>'
+        : '<path d="M12 20L3 11C0 7 2 2 7 2c2.4 0 4 1.4 5 3.1C13 3.4 14.6 2 17 2c5 0 7 5 4 9l-9 9z" fill="#1b1424" stroke="#644b5e" stroke-width="1.4"/>';
+      heartsEl.appendChild(svg);
+    }
+    document.getElementById('hud-shards').textContent = state.shards;
+    for (let i = 0; i < 3; i++) {
+      document.getElementById(`seal-gem-${i}`).classList.toggle('restored', !!state.seals[i]);
+    }
+    document.getElementById('hud-zone-name').textContent = curZone.name;
+    const sealsCount = state.seals.filter(Boolean).length;
+    document.getElementById('hud-objective').textContent =
+      sealsCount === 3 ? 'All Seals Restored — Neo-Meroe Reborn!'
+      : !state.gadgets.grapple ? 'Seek Kinetic Grapple-Tether in East Wind-Vault'
+      : !state.gadgets.djembe ? 'Seek Djembe Gauntlet in West Sky-Observatory'
+      : sealsCount < 2 ? `Restore Harmonic Seals (${sealsCount}/3)`
+      : 'Enter North Obsidian Caldera -> Core of the Eclipse';
+
+    const gSlot = document.getElementById('slot-gadget');
+    const gName = document.getElementById('slot-gadget-name');
+    if (state.activeGadget === 'grapple') {
+      gSlot.classList.remove('locked'); gSlot.classList.add('active-gadget');
+      gName.textContent = 'Grapple-Tether';
+    } else if (state.activeGadget === 'djembe') {
+      gSlot.classList.remove('locked'); gSlot.classList.add('active-gadget');
+      gName.textContent = 'Djembe Gauntlet';
+    } else {
+      gSlot.classList.add('locked'); gSlot.classList.remove('active-gadget');
+      gName.textContent = 'No Gadget';
+    }
+    updateHudBars();
+  }
+
+  function updateHudBars() {
+    document.getElementById('hud-stamina').style.width = `${(state.stamina / state.maxStamina) * 100}%`;
+    const bossBar = document.getElementById('boss-bar');
+    if (activeBoss && activeBoss.engaged) {
+      bossBar.classList.add('visible');
+      document.getElementById('boss-name').textContent = activeBoss.name;
+      document.getElementById('boss-status').textContent =
+        activeBoss.cloaked ? 'CLOAKED (SCAN [E])'
+        : activeBoss.aegis ? 'AEGIS (GRAPPLE [L/Q])'
+        : activeBoss.stun > 0 ? 'STAGGERED!'
+        : `PHASE ${activeBoss.phase}`;
+      document.getElementById('boss-hp-fill').style.width = `${(activeBoss.hp / activeBoss.maxHp) * 100}%`;
+    } else {
+      bossBar.classList.remove('visible');
+    }
+  }
+
+  function openForge() {
+    mode = 'modal'; activeModal = 'forge';
+    audio.playSfx('sfx_ui_confirm', 0.8);
+    setActiveScreens(['hud-screen', 'forge-screen']);
+    renderForge();
+  }
+
+  function renderForge() {
+    document.getElementById('forge-shards').textContent = state.shards;
+    const grid = document.getElementById('forge-grid');
+    const items = [
+      { key: 'spearLv', name: 'Solar-Ore Kinetic Spear', desc: '+7 Thrust Damage & +14px Reach per tier.' },
+      { key: 'shotelLv', name: 'Crescent Energy Shotel', desc: '+6 Arc Damage & +8px Deflect Radius per tier.' },
+      { key: 'armorLv', name: 'Obsidian Kinetic Plating', desc: '+2 Max Solar Hearts & full heal on forge.' },
+    ];
+    grid.innerHTML = '';
+    for (const it of items) {
+      const lv = state[it.key];
+      const cost = lv * 25;
+      const maxed = lv >= 4;
+      const card = document.createElement('div');
+      card.className = 'forge-card';
+      card.innerHTML = `
+        <div>
+          <h3>${it.name}</h3>
+          <div style="font-size:12px;color:#2fd6c6;margin:4px 0 8px;">Tier ${lv} / 4</div>
+          <p>${it.desc}</p>
+        </div>
+        <button class="btn-gold" ${maxed || state.shards < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAXED' : `Forge (${cost} Shards)`}
+        </button>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        if (maxed || state.shards < cost) return;
+        state.shards -= cost;
+        state[it.key]++;
+        if (it.key === 'armorLv') {
+          state.maxHp += 2;
+          state.hp = state.maxHp;
+        }
+        audio.playSfx('sfx_forge_upgrade', 0.95);
+        saveGame(true);
+        renderForge();
+        updateHud();
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  let codexReturnMode = 'play';
+  function openCodex(returnTo = 'play', tab = 'lore') {
+    codexReturnMode = returnTo;
+    mode = 'modal'; activeModal = 'codex';
+    audio.playSfx('sfx_ui_click', 0.8);
+    setActiveScreens(returnTo === 'title' ? ['title-screen', 'codex-screen'] : ['hud-screen', 'codex-screen']);
+    renderCodex(tab);
+  }
+
+  function renderCodex(tab) {
+    for (const btn of document.querySelectorAll('.codex-tab')) {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    }
+    const grid = document.getElementById('codex-grid');
+    grid.innerHTML = '';
+    const list = tab === 'lore' ? CODEX_LORE : tab === 'arsenal' ? CODEX_ARSENAL : CODEX_BESTIARY;
+    for (const entry of list) {
+      const locked = tab === 'lore' && !state.scannedIds.includes(entry.id) && codexReturnMode === 'play';
+      const el = document.createElement('div');
+      el.className = 'codex-entry';
+      el.innerHTML = `
+        <img src="${BAKED_IMAGES[entry.img] || ''}" alt="${entry.title}">
+        <div>
+          <h4>${locked ? '??? (Scan Stele with [E])' : entry.title}</h4>
+          <p>${locked ? 'Explore the world and press [E] near ancient Adinkra steles to translate this entry.' : entry.body}</p>
+        </div>
+      `;
+      grid.appendChild(el);
+    }
+  }
+
+  function openWorldMap() {
+    mode = 'modal'; activeModal = 'map';
+    audio.playSfx('sfx_ui_click', 0.8);
+    setActiveScreens(['hud-screen', 'map-screen']);
+    renderWorldMap();
+  }
+
+  function renderWorldMap() {
+    const c = document.getElementById('worldmap-canvas').getContext('2d');
+    c.clearRect(0, 0, 880, 410);
+    const nodes = {
+      neo_meroe:       { x: 440, y: 230, label: 'Neo-Meroe Citadel' },
+      acacia_plains:   { x: 630, y: 230, label: 'Acacia Plains' },
+      wind_vault:      { x: 800, y: 230, label: 'Sunken Wind-Vault', seal: 0 },
+      rift_jungle:     { x: 250, y: 230, label: 'Rift-Jungle' },
+      sky_observatory: { x: 85,  y: 230, label: 'Sky-Observatory', seal: 1 },
+      obsidian_caldera:{ x: 440, y: 125, label: 'Obsidian Caldera' },
+      eclipse_core:    { x: 440, y: 45,  label: 'Core of the Eclipse', seal: 2 },
+    };
+    const edges = [
+      ['neo_meroe', 'acacia_plains'], ['acacia_plains', 'wind_vault'],
+      ['neo_meroe', 'rift_jungle'], ['rift_jungle', 'sky_observatory'],
+      ['neo_meroe', 'obsidian_caldera'], ['obsidian_caldera', 'eclipse_core'],
+    ];
+    c.strokeStyle = 'rgba(255, 184, 48, 0.45)'; c.lineWidth = 3;
+    for (const [a, b] of edges) {
+      c.beginPath(); c.moveTo(nodes[a].x, nodes[a].y); c.lineTo(nodes[b].x, nodes[b].y); c.stroke();
+    }
+    c.font = 'bold 12px system-ui, sans-serif'; c.textAlign = 'center';
+    for (const [id, n] of Object.entries(nodes)) {
+      const visited = !!state.visitedZones[id];
+      const current = curZone.id === id;
+      const sealed = n.seal !== undefined && state.seals[n.seal];
+      c.fillStyle = current ? '#2fd6c6' : sealed ? '#ffb830' : visited ? '#5c398f' : '#1b1628';
+      c.strokeStyle = current ? '#ffffff' : '#ffb830'; c.lineWidth = 2.5;
+      c.beginPath(); c.arc(n.x, n.y, current ? 18 : 14, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = visited ? '#f7efe2' : '#7b6f8e';
+      c.fillText(n.label, n.x, n.y + 32);
+    }
+  }
+
+  let controlsReturnMode = 'play';
+  function openControls(returnTo = 'play') {
+    controlsReturnMode = returnTo;
+    mode = 'modal'; activeModal = 'controls';
+    audio.playSfx('sfx_ui_click', 0.8);
+    setActiveScreens(returnTo === 'title' ? ['title-screen', 'controls-screen'] : ['hud-screen', 'controls-screen']);
+  }
+
+  function closeModal() {
+    if (activeModal === 'codex' && codexReturnMode === 'title') {
+      mode = 'title'; activeModal = null; setActiveScreens(['title-screen']); return;
+    }
+    if (activeModal === 'controls' && controlsReturnMode === 'title') {
+      mode = 'title'; activeModal = null; setActiveScreens(['title-screen']); return;
+    }
+    mode = 'play'; activeModal = null;
+    setActiveScreens(['hud-screen']);
+  }
+
+  // -------------------------------------------------------------------------
+  // UI Wiring & Input Listeners
+  // -------------------------------------------------------------------------
+  function refreshTitleSaveButton() {
+    const btn = document.getElementById('btn-continue');
+    const meta = document.getElementById('save-meta');
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        const s = (p.seals || []).filter(Boolean).length;
+        btn.disabled = false;
+        meta.textContent = `${p.difficulty || 'Vanguard'} • ${s}/3 SEALS`;
+        return;
+      }
+    } catch (_) {}
+    btn.disabled = true;
+    meta.textContent = 'NO SAVE';
+  }
+
+  function syncAudioButtons() {
+    const on = !audio.muted && audio.unlocked;
+    const tBtn = document.getElementById('btn-title-audio');
+    const hBtn = document.getElementById('btn-hud-audio');
+    tBtn.textContent = audio.muted ? 'Audio: Muted' : (audio.unlocked ? 'Audio: ON' : 'Audio: Enable Sound');
+    tBtn.classList.toggle('active-sound', on);
+    hBtn.textContent = audio.muted ? 'Muted' : 'Sound';
+  }
+
+  document.getElementById('btn-begin').addEventListener('click', () => {
+    const diff = state.difficulty;
+    state = createDefaultState();
+    state.difficulty = diff;
+    audio.playSfx('sfx_ui_confirm', 0.9);
+    mode = 'play';
+    enterZone('neo_meroe', 900, 780);
+    setActiveScreens(['hud-screen']);
+    startDialogue([
+      { side: 'right', speaker: 'Elder Griot Zuri', role: 'Keeper of the Baobab', rightPortrait: 'portrait_griot', text: 'Vanguard Kaelo! The Baobab Reactor\'s sky-shield falters. Three corrupted Guardians hold Neo-Meroe\'s Adinkra Harmonic Seals.' },
+      { side: 'left', speaker: 'Vanguard Kaelo', role: 'Solar Shield-Bearer', rightPortrait: 'portrait_griot', text: 'Sankofa and I stand ready. Where do we begin?' },
+      { side: 'right', speaker: 'Sankofa', role: 'Cybernetic Serval-Sunbird', rightPortrait: 'portrait_sankofa', text: 'Ride East to the Acacia Plains for the Kinetic Grapple-Tether, and West to the Rift-Jungle for the Djembe Gauntlet. Press [E] anytime to scan ruins!' },
+    ]);
+  });
+
+  document.getElementById('btn-continue').addEventListener('click', () => {
+    if (!loadGame()) return;
+    audio.playSfx('sfx_ui_confirm', 0.9);
+    mode = 'play';
+    enterZone(state.zoneId, state.px || state.shrineX, state.py || state.shrineY);
+    setActiveScreens(['hud-screen']);
+  });
+
+  document.getElementById('btn-difficulty').addEventListener('click', (e) => {
+    const idx = (DIFF_ORDER.indexOf(state.difficulty) + 1) % DIFF_ORDER.length;
+    state.difficulty = DIFF_ORDER[idx];
+    e.currentTarget.textContent = `Difficulty: ${state.difficulty}`;
+    audio.playSfx('sfx_ui_click', 0.8);
+  });
+
+  document.getElementById('btn-title-audio').addEventListener('click', () => {
+    audio.toggleMute();
+    audio.playMusic('mus_hub');
+    syncAudioButtons();
+  });
+  document.getElementById('btn-hud-audio').addEventListener('click', () => {
+    audio.toggleMute();
+    syncAudioButtons();
+  });
+
+  document.getElementById('btn-title-codex').addEventListener('click', () => openCodex('title'));
+  document.getElementById('btn-title-controls').addEventListener('click', () => openControls('title'));
+  document.getElementById('btn-hud-map').addEventListener('click', () => openWorldMap());
+  document.getElementById('btn-hud-codex').addEventListener('click', () => openCodex('play'));
+  document.getElementById('btn-hud-controls').addEventListener('click', () => openControls('play'));
+  document.getElementById('btn-hud-minimap').addEventListener('click', () => {
+    showMinimap = !showMinimap;
+    document.getElementById('minimap-box').style.display = showMinimap ? 'block' : 'none';
+  });
+  document.getElementById('btn-hud-title').addEventListener('click', () => {
+    state.px = player.x; state.py = player.y; saveGame(true);
+    mode = 'title'; activeBoss = null;
+    setActiveScreens(['title-screen']);
+    audio.playMusic('mus_hub');
+  });
+
+  document.getElementById('dlg-next').addEventListener('click', advanceDialogue);
+  document.getElementById('dlg-skip').addEventListener('click', finishDialogue);
+  document.getElementById('forge-close').addEventListener('click', closeModal);
+  document.getElementById('codex-close').addEventListener('click', closeModal);
+  document.getElementById('map-close').addEventListener('click', closeModal);
+  document.getElementById('controls-close').addEventListener('click', closeModal);
+  document.getElementById('map-fast-travel').addEventListener('click', () => {
+    closeModal();
+    audio.playSfx('sfx_portal_warp', 0.9);
+    enterZone('neo_meroe', 900, 780);
+  });
+  for (const t of document.querySelectorAll('.codex-tab')) {
+    t.addEventListener('click', () => renderCodex(t.dataset.tab));
+  }
+
+  document.getElementById('slot-spear').addEventListener('click', triggerSpear);
+  document.getElementById('slot-shotel').addEventListener('click', triggerShotel);
+  document.getElementById('slot-dash').addEventListener('click', triggerDash);
+  document.getElementById('slot-gadget').addEventListener('click', () => { cycleGadget(); triggerGadget(); });
+  document.getElementById('slot-scan').addEventListener('click', () => triggerSankofaScan());
+
+  document.getElementById('btn-respawn').addEventListener('click', () => {
+    state.hp = state.maxHp;
+    mode = 'play';
+    setActiveScreens(['hud-screen']);
+    enterZone(state.shrineZone, state.shrineX, state.shrineY);
+    audio.playSfx('sfx_heart_heal', 0.9);
+  });
+  document.getElementById('btn-go-title').addEventListener('click', () => {
+    mode = 'title'; setActiveScreens(['title-screen']);
+  });
+  document.getElementById('btn-vic-explore').addEventListener('click', () => {
+    mode = 'play'; setActiveScreens(['hud-screen']); enterZone('neo_meroe', 900, 780);
+  });
+  document.getElementById('btn-vic-title').addEventListener('click', () => {
+    mode = 'title'; setActiveScreens(['title-screen']);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Escape') {
+      if (mode === 'dialogue') finishDialogue();
+      else if (mode === 'modal') closeModal();
+      return;
+    }
+    if (mode === 'dialogue' && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault(); advanceDialogue(); return;
+    }
+    if (mode !== 'play') return;
+    if (e.code === 'KeyJ') triggerSpear();
+    else if (e.code === 'KeyK') triggerShotel();
+    else if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); triggerDash(); }
+    else if (e.code === 'KeyE') triggerSankofaScan();
+    else if (e.code === 'KeyL' || e.code === 'KeyQ') triggerGadget();
+    else if (e.code === 'Tab') { e.preventDefault(); cycleGadget(); }
+    else if (e.code === 'KeyF') triggerInteract();
+    else if (e.code === 'KeyM') openWorldMap();
+    else if (e.code === 'KeyC') openCodex('play');
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (mode !== 'play') return;
+    const rect = canvas.getBoundingClientRect();
+    const wx = ((e.clientX - rect.left) / rect.width) * 1280 + cam.x;
+    const wy = ((e.clientY - rect.top) / rect.height) * 720 + cam.y;
+    pointerAimAngle = Math.atan2(wy - player.y, wx - player.x);
+    player.dir = pointerAimAngle;
+    if (e.button === 0) {
+      // Check if clicking directly on a scannable ruin
+      for (const sc of curZone.scans || []) {
+        if (dist(wx, wy, sc.x, sc.y) < 36) { triggerSankofaScan({ x: sc.x, y: sc.y }); return; }
+      }
+      triggerSpear();
+    } else if (e.button === 2) {
+      triggerShotel();
+    }
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Touch Controls Setup
+  if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
+    document.getElementById('touch-controls').classList.add('enabled');
+  }
+  const stickEl = document.getElementById('touch-stick');
+  const knobEl = document.getElementById('touch-knob');
+  stickEl.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    const r = stickEl.getBoundingClientRect();
+    touchStick.active = true; touchStick.id = t.identifier;
+    touchStick.cx = r.left + r.width / 2; touchStick.cy = r.top + r.height / 2;
+  }, { passive: false });
+  window.addEventListener('touchmove', (e) => {
+    if (!touchStick.active) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchStick.id) {
+        const dx = t.clientX - touchStick.cx, dy = t.clientY - touchStick.cy;
+        const maxR = 46;
+        const d = Math.hypot(dx, dy) || 1;
+        const cl = Math.min(maxR, d);
+        touchStick.dx = (dx / d) * (cl / maxR);
+        touchStick.dy = (dy / d) * (cl / maxR);
+        knobEl.style.transform = `translate(${touchStick.dx * maxR}px, ${touchStick.dy * maxR}px)`;
+      }
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchStick.id) {
+        touchStick.active = false; touchStick.dx = 0; touchStick.dy = 0;
+        knobEl.style.transform = 'translate(0, 0)';
+      }
+    }
+  });
+  for (const btn of document.querySelectorAll('.touch-action-btn')) {
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const act = btn.dataset.act;
+      if (act === 'spear') triggerSpear();
+      else if (act === 'shotel') triggerShotel();
+      else if (act === 'dash') triggerDash();
+      else if (act === 'gadget') triggerGadget();
+      else if (act === 'scan') triggerSankofaScan();
+      else if (act === 'interact') triggerInteract();
+    }, { passive: false });
+  }
+
+  // -------------------------------------------------------------------------
+  // Boot
+  // -------------------------------------------------------------------------
+  initImages();
+  resizeStage();
+  refreshTitleSaveButton();
+  syncAudioButtons();
+  audio.activeMusicId = 'mus_hub';
+
+  window.__QA_DEBUG__ = () => ({
+    mode,
+    zoneId: curZone.id,
+    audioUnlocked: audio.unlocked,
+    audioMuted: audio.muted,
+    decodedCount: Object.keys(audio.buffers).length,
+    totalAudioClips: Object.keys(BAKED_AUDIO || {}).length,
+    totalImages: Object.keys(BAKED_IMAGES || {}).length,
+    loadedImagesCount: Object.values(loadedImages).filter(img => img.complete && img.naturalWidth > 0).length,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  });
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    renderWorld();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

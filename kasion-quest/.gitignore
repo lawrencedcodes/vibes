@@ -1,0 +1,4 @@
+assets/audio_wav/
+assets/images_raw/
+__pycache__/
+*.pyc

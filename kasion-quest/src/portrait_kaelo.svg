@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 288" width="288" height="288">
+  <defs>
+    <radialGradient id="bg" cx="55%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#2a1746"/>
+      <stop offset="52%" stop-color="#140d24"/>
+      <stop offset="100%" stop-color="#07050c"/>
+    </radialGradient>
+    <radialGradient id="auraGold" cx="62%" cy="38%" r="46%">
+      <stop offset="0%" stop-color="#ffb830" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#9e4cff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#07050c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="25%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#7c472d"/>
+      <stop offset="55%" stop-color="#582f1c"/>
+      <stop offset="100%" stop-color="#35190d"/>
+    </linearGradient>
+    <linearGradient id="skinRim" x1="65%" y1="10%" x2="95%" y2="85%">
+      <stop offset="0%" stop-color="#ffd57a" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#e37c33" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#35190d" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="obsidian" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2e3144"/>
+      <stop offset="48%" stop-color="#151722"/>
+      <stop offset="100%" stop-color="#090a10"/>
+    </linearGradient>
+    <linearGradient id="shuka" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c91f37"/>
+      <stop offset="55%" stop-color="#8b1024"/>
+      <stop offset="100%" stop-color="#440712"/>
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#b87b14"/>
+      <stop offset="45%" stop-color="#ffe084"/>
+      <stop offset="100%" stop-color="#d4931d"/>
+    </linearGradient>
+    <linearGradient id="spearGlow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffaa1d"/>
+      <stop offset="60%" stop-color="#fff1b0"/>
+      <stop offset="100%" stop-color="#c384ff"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background & Twilight Embers -->
+  <rect width="288" height="288" fill="url(#bg)"/>
+  <circle cx="170" cy="112" r="132" fill="url(#auraGold)"/>
+  <g opacity="0.22" stroke="#ffb830" stroke-width="1" fill="none">
+    <circle cx="195" cy="108" r="78" stroke-dasharray="6 10"/>
+    <circle cx="195" cy="108" r="98" stroke-dasharray="2 12"/>
+  </g>
+  <g fill="#ffcf6b" opacity="0.75">
+    <circle cx="48" cy="64" r="1.8"/><circle cx="240" cy="48" r="2.1"/>
+    <circle cx="256" cy="134" r="1.5"/><circle cx="32" cy="158" r="1.4"/>
+    <circle cx="212" cy="34" r="1.2"/><circle cx="88" cy="28" r="1.5"/>
+  </g>
+
+  <!-- Kinetic Spear Shaft behind right shoulder -->
+  <g transform="translate(218, 12)">
+    <line x1="-18" y1="278" x2="36" y2="10" stroke="#1e2230" stroke-width="7"/>
+    <line x1="-18" y1="278" x2="36" y2="10" stroke="url(#goldTrim)" stroke-width="2" stroke-dasharray="14 8"/>
+    <polygon points="36,4 44,44 33,38 24,42" fill="url(#spearGlow)" filter="url(#softGlow)"/>
+  </g>
+
+  <!-- Back Shoulder & Armor Base -->
+  <path d="M20,288 L36,204 Q56,170 104,164 L198,166 Q244,174 260,214 L268,288 Z" fill="url(#obsidian)"/>
+  <!-- Obsidian Armor Chest Plates -->
+  <path d="M72,288 L82,196 L146,184 L214,202 L222,288 Z" fill="#171925" stroke="#424763" stroke-width="1.5"/>
+  <path d="M122,216 L160,208 L194,224 L182,288 L118,288 Z" fill="#10121b" stroke="#2c3044" stroke-width="1.2"/>
+
+  <!-- Left Pauldron (obsidian + gold bevel + rim light) -->
+  <path d="M196,174 Q246,176 260,216 L248,258 L206,244 Z" fill="url(#obsidian)" stroke="#ffb830" stroke-width="1.6"/>
+  <path d="M204,182 Q242,188 250,216" fill="none" stroke="#ffd878" stroke-width="2.5" opacity="0.85"/>
+  <path d="M210,196 L240,206 L232,232" fill="none" stroke="#b366ff" stroke-width="2.2" filter="url(#glow)"/>
+
+  <!-- Maasai Crimson Shuka Drape across left shoulder -->
+  <path d="M26,288 L34,210 Q56,168 112,166 L146,184 L126,288 Z" fill="url(#shuka)"/>
+  <path d="M36,240 Q74,212 134,196" fill="none" stroke="#e43e52" stroke-width="3" opacity="0.6"/>
+  <path d="M40,268 Q88,236 138,224" fill="none" stroke="#530815" stroke-width="4" opacity="0.7"/>
+  <!-- Woven Gold & Ochre Kente Stripe on Shuka Edge -->
+  <path d="M112,168 L145,186 L124,288 L112,288 L131,192 L102,175 Z" fill="url(#goldTrim)"/>
+  <path d="M114,174 L137,188 L118,288" fill="none" stroke="#2b1206" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <!-- Glowing Kinetic-Ore Circuit Inlays on Chest -->
+  <g fill="none" stroke-linecap="round" filter="url(#glow)">
+    <path d="M148,206 L160,236 L152,276" stroke="#ffb830" stroke-width="2.2"/>
+    <path d="M160,236 L186,248 L194,284" stroke="#b366ff" stroke-width="2.2"/>
+    <path d="M168,216 L192,226" stroke="#ffb830" stroke-width="1.6"/>
+    <circle cx="160" cy="236" r="6" fill="#2a1142" stroke="#ffd268" stroke-width="2"/>
+    <circle cx="160" cy="236" r="2.5" fill="#fff0a8"/>
+  </g>
+
+  <!-- Neck -->
+  <path d="M108,136 L156,138 L158,176 L104,174 Z" fill="url(#skin)"/>
+  <path d="M144,140 L156,142 L158,174 L144,174 Z" fill="url(#skinRim)" opacity="0.5"/>
+
+  <!-- Intricate Maasai Beaded Collar (Multi-row geometric rings) -->
+  <g>
+    <path d="M84,176 Q142,202 204,180 L196,196 Q142,218 76,192 Z" fill="#130f18" stroke="#ffb830" stroke-width="1.5"/>
+    <path d="M88,180 Q142,205 198,184" fill="none" stroke="#d4243b" stroke-width="5.5" stroke-dasharray="6 2"/>
+    <path d="M84,186 Q142,211 200,190" fill="none" stroke="#ffb830" stroke-width="4" stroke-dasharray="4 3"/>
+    <path d="M80,192 Q142,217 202,196" fill="none" stroke="#2fd6c6" stroke-width="3" stroke-dasharray="3 4"/>
+    <polygon points="146,196 154,204 146,214 138,204" fill="#ffe188" stroke="#9b1326" stroke-width="1.4"/>
+  </g>
+
+  <!-- Head & Sculpted Three-Quarter Profile Facing Right -->
+  <!-- Braided Locs / Warrior Crest -->
+  <path d="M86,104 Q72,76 92,48 Q126,26 164,40 Q186,52 184,78 Q154,68 122,74 Q100,82 96,120 Z" fill="#14111b"/>
+  <g stroke="#2f293e" stroke-width="2.5" fill="none">
+    <path d="M84,82 Q112,50 156,50"/>
+    <path d="M80,96 Q106,66 148,62"/>
+    <path d="M82,110 Q100,84 128,74"/>
+  </g>
+  <!-- Gold-inlaid Cybernetic Brow Circlet -->
+  <path d="M96,74 Q138,60 182,70 L180,79 Q138,70 96,82 Z" fill="url(#obsidian)" stroke="#ffb830" stroke-width="1.2"/>
+  <path d="M160,67 L176,71 L175,77 L160,74 Z" fill="#b366ff" filter="url(#glow)"/>
+  <circle cx="106" cy="77" r="3" fill="#ffb830" filter="url(#glow)"/>
+
+  <!-- Face / Jawline facing right -->
+  <path d="M104,78 Q144,68 178,78 L184,104 L191,116 L183,124 L184,132 L179,144 Q166,156 142,154 Q118,150 106,124 Z" fill="url(#skin)"/>
+  <!-- Strong Warm Solar-Gold Rim Highlight on Profile Edge -->
+  <path d="M178,78 L184,104 L191,116 L183,124 L184,132 L179,144 Q168,154 152,153" fill="none" stroke="#ffd87a" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+  <!-- Cheekbone & Brow Shadow Sculpting -->
+  <path d="M122,94 Q146,92 178,94" fill="none" stroke="#241008" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M138,118 Q154,124 166,116" fill="none" stroke="#36180c" stroke-width="2" opacity="0.65"/>
+  <!-- Glowing Determined Eye -->
+  <ellipse cx="164" cy="100" rx="6.5" ry="3.2" fill="#170b06"/>
+  <circle cx="166" cy="100" r="2.4" fill="#ffcf5c" filter="url(#glow)"/>
+  <circle cx="166.8" cy="99.6" r="1" fill="#ffffff"/>
+  <!-- Warrior Cheek Paint (Maasai ochre/gold + faint violet circuit mark) -->
+  <path d="M142,112 L156,112" stroke="#ffb830" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M145,117 L154,117" stroke="#c07bff" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Ear + Gold Cuff -->
+  <path d="M110,98 Q102,102 104,116 Q108,126 116,122 Z" fill="#4f2716" stroke="#2d140a" stroke-width="1"/>
+  <rect x="102" y="109" width="6" height="4" rx="1.5" fill="#ffd268"/>
+  <!-- Lips / Jawline -->
+  <path d="M172,130 L183,131" stroke="#2c1209" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
