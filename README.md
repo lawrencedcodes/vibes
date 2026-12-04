@@ -11,7 +11,7 @@ This repository serves as a collection of "vibe-coded" applications, showcasing 
 
 ### 2. Astral Mortar
 *   **Directory:** [`afreeka`](./afreeka)
-*   **Description:** A zero-dependency 120 BPM Pan-African culinary rhythm-physics arcade game built with HTML5 Canvas and Web Audio, packaged as a self-contained browser app.
+*   **Description:** Browser-based video game mixing music, food and African themes built with HTML5 Canvas and Web Audio, packaged as a self-contained browser app.
 
 ### 3. AuraX (Kasion Tweeter)
 *   **Directory:** [`kasion-tweeter`](./kasion-tweeter)
