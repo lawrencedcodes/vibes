@@ -1589,95 +1589,294 @@
     scene.add(monoCaps);
     blockerMeshes.push(monoShafts);
 
-    // Towering Central Baobab Energy Spire at (0, 0, -24)
+    // Towering Central Realistic Baobab Tree at (0, 0, -24)
+    function createTreeTextures() {
+      // Procedural weathered brown Baobab bark texture
+      const barkCanvas = document.createElement('canvas');
+      barkCanvas.width = 512;
+      barkCanvas.height = 512;
+      const bctx = barkCanvas.getContext('2d');
+
+      const bGrad = bctx.createLinearGradient(0, 0, 512, 0);
+      bGrad.addColorStop(0, '#4a3121');
+      bGrad.addColorStop(0.5, '#593c29');
+      bGrad.addColorStop(1, '#442c1d');
+      bctx.fillStyle = bGrad;
+      bctx.fillRect(0, 0, 512, 512);
+
+      // Vertical fibrous bark ridges & crevices
+      for (let i = 0; i < 420; i++) {
+        const x = ((Math.sin(i * 17.31) * 43758.54) % 1 + 1) % 1 * 512;
+        const y = ((Math.sin(i * 53.19) * 19341.17) % 1 + 1) % 1 * 512;
+        const w = 2 + (i % 5);
+        const h = 24 + (i % 7) * 14;
+        bctx.fillStyle =
+          i % 3 === 0 ? 'rgba(30, 18, 11, 0.34)' : i % 3 === 1 ? 'rgba(112, 82, 58, 0.22)' : 'rgba(62, 42, 27, 0.28)';
+        bctx.fillRect(x, y, w, h);
+      }
+
+      // Subtle horizontal bark folds & lichen flecks
+      bctx.strokeStyle = 'rgba(26, 15, 9, 0.28)';
+      bctx.lineWidth = 2;
+      for (let k = 0; k < 36; k++) {
+        const y = (k / 36) * 512;
+        bctx.beginPath();
+        bctx.moveTo(0, y);
+        bctx.bezierCurveTo(170, y + (k % 2 === 0 ? 6 : -6), 340, y + (k % 3 === 0 ? -5 : 5), 512, y);
+        bctx.stroke();
+      }
+
+      const barkMap = new THREE.CanvasTexture(barkCanvas);
+      barkMap.colorSpace = THREE.SRGBColorSpace;
+      barkMap.wrapS = THREE.RepeatWrapping;
+      barkMap.wrapT = THREE.RepeatWrapping;
+      barkMap.repeat.set(3, 4);
+      barkMap.anisotropy = 4;
+
+      // Procedural green foliage leaf-cluster texture (alpha-cutout)
+      const leafCanvas = document.createElement('canvas');
+      leafCanvas.width = 256;
+      leafCanvas.height = 256;
+      const lctx = leafCanvas.getContext('2d');
+      lctx.clearRect(0, 0, 256, 256);
+
+      // Draw a natural spray of overlapping elliptical leaves
+      const leafCount = 26;
+      for (let i = 0; i < leafCount; i++) {
+        const angle = (i / leafCount) * Math.PI * 2 + (i % 3) * 0.22;
+        const dist = 16 + ((i * 23) % 72);
+        const lx = 128 + Math.cos(angle) * dist;
+        const ly = 128 + Math.sin(angle) * dist;
+        const rx = 24 + (i % 4) * 5;
+        const ry = 11 + (i % 3) * 3;
+        const rot = angle + ((i % 2 === 0 ? 1 : -1) * 0.35);
+
+        lctx.save();
+        lctx.translate(lx, ly);
+        lctx.rotate(rot);
+
+        const shades = ['#275c2a', '#327333', '#3f843a', '#1e4a21', '#4d8f3f'];
+        lctx.fillStyle = shades[i % shades.length];
+        lctx.beginPath();
+        lctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        lctx.fill();
+
+        // Subtle center leaf vein
+        lctx.strokeStyle = 'rgba(130, 178, 92, 0.35)';
+        lctx.lineWidth = 1.4;
+        lctx.beginPath();
+        lctx.moveTo(-rx * 0.75, 0);
+        lctx.lineTo(rx * 0.75, 0);
+        lctx.stroke();
+        lctx.restore();
+      }
+
+      const leafMap = new THREE.CanvasTexture(leafCanvas);
+      leafMap.colorSpace = THREE.SRGBColorSpace;
+      leafMap.anisotropy = 4;
+
+      return { barkMap, leafMap };
+    }
+
+    const treeTextures = createTreeTextures();
     const baobabGroup = new THREE.Group();
     baobabGroup.position.set(0, 0, -24);
     scene.add(baobabGroup);
 
     const trunkProfile = [
-      new THREE.Vector2(1.4, -14.0),
-      new THREE.Vector2(3.6, -4.0),
-      new THREE.Vector2(4.2, 0.0),
-      new THREE.Vector2(3.5, 4.5),
+      new THREE.Vector2(1.9, -14.0),
+      new THREE.Vector2(3.7, -4.5),
+      new THREE.Vector2(4.4, 0.0),
+      new THREE.Vector2(3.7, 4.5),
       new THREE.Vector2(3.8, 9.5),
-      new THREE.Vector2(3.1, 14.5),
-      new THREE.Vector2(1.9, 17.5),
-      new THREE.Vector2(0.4, 19.0),
+      new THREE.Vector2(3.1, 14.2),
+      new THREE.Vector2(2.1, 16.8),
+      new THREE.Vector2(0.7, 18.6),
     ];
-    const trunkGeo = new THREE.LatheGeometry(trunkProfile, 14);
-    const trunkMat = new THREE.MeshStandardMaterial({
-      color: 0x271718,
-      emissive: 0x3a1c08,
-      emissiveIntensity: 0.35,
-      roughness: 0.62,
-      metalness: 0.22,
+    const trunkGeo = new THREE.LatheGeometry(trunkProfile, 24);
+    // Add organic trunk fluting & bark irregularity
+    const trunkPosAttr = trunkGeo.attributes.position;
+    for (let i = 0; i < trunkPosAttr.count; i++) {
+      const vx = trunkPosAttr.getX(i);
+      const vy = trunkPosAttr.getY(i);
+      const vz = trunkPosAttr.getZ(i);
+      const angle = Math.atan2(vz, vx);
+      const flute = 1 + Math.sin(angle * 7 + vy * 0.14) * 0.06 + Math.cos(angle * 4 - vy * 0.09) * 0.04;
+      trunkPosAttr.setXYZ(i, vx * flute, vy, vz * flute);
+    }
+    trunkGeo.computeVertexNormals();
+
+    const barkMat = new THREE.MeshStandardMaterial({
+      map: treeTextures.barkMap,
+      color: 0x8b6852,
+      roughness: 0.88,
+      metalness: 0.03,
     });
-    const trunkMesh = new THREE.Mesh(trunkGeo, trunkMat);
+    const branchBarkMat = new THREE.MeshStandardMaterial({
+      map: treeTextures.barkMap,
+      color: 0x7c5a44,
+      roughness: 0.86,
+      metalness: 0.03,
+    });
+
+    const trunkMesh = new THREE.Mesh(trunkGeo, barkMat);
     baobabGroup.add(trunkMesh);
     blockerMeshes.push(trunkMesh);
 
-    // Glowing gold solar circuit ribs wrapping the Baobab trunk
-    for (let i = 0; i < 6; i++) {
-      const rib = new THREE.Mesh(
-        new THREE.TorusGeometry(3.45 - i * 0.22, 0.08, 6, 20),
-        goldMat
-      );
-      rib.position.y = 2.0 + i * 2.5;
-      rib.rotation.x = Math.PI / 2 + (i % 2 === 0 ? 0.08 : -0.08);
-      baobabGroup.add(rib);
+    // Flared organic root buttresses anchoring the trunk
+    for (let r = 0; r < 6; r++) {
+      const ra = (r / 6) * Math.PI * 2 + 0.25;
+      const rootCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(ra) * 3.1, 3.8, Math.sin(ra) * 3.1),
+        new THREE.Vector3(Math.cos(ra) * 4.5, 0.2, Math.sin(ra) * 4.5),
+        new THREE.Vector3(Math.cos(ra) * 4.9, -4.8, Math.sin(ra) * 4.9),
+      ]);
+      const rootMesh = new THREE.Mesh(new THREE.TubeGeometry(rootCurve, 10, 0.72, 8, false), barkMat);
+      baobabGroup.add(rootMesh);
     }
 
-    // Radiant crystalline energy core inside upper crown
-    const baobabCore = new THREE.Mesh(
-      new THREE.OctahedronGeometry(2.4, 1),
-      new THREE.MeshBasicMaterial({ color: 0xffd766 })
-    );
-    baobabCore.position.y = 20.4;
-    baobabGroup.add(baobabCore);
+    // Natural curved brown primary boughs + secondary branches + lush green leaf canopy
+    const primaryBoughTips = [];
+    const primaryBoughCount = 8;
+    for (let b = 0; b < primaryBoughCount; b++) {
+      const a = (b / primaryBoughCount) * Math.PI * 2 + (b % 2 === 0 ? 0.14 : -0.14);
+      const startY = 15.2 + (b % 3) * 0.85;
+      const reach = 7.4 + (b % 3) * 1.4;
+      const midR = reach * 0.48;
+      const endY = 20.6 + (b % 3) * 1.3;
 
-    // Spreading architectural boughs + InstancedMesh glowing canopy crystal clusters
-    const boughMat = new THREE.MeshStandardMaterial({ color: 0x1e1326, roughness: 0.5, metalness: 0.3 });
-    const crystalCount = 36;
-    const canopyCrystals = new THREE.InstancedMesh(
-      new THREE.OctahedronGeometry(1.15, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0xf5c542,
-        emissive: 0xa855f7,
-        emissiveIntensity: 0.75,
-        roughness: 0.22,
-        metalness: 0.6,
-      }),
-      crystalCount
-    );
+      const p0 = new THREE.Vector3(Math.cos(a) * 1.7, startY, Math.sin(a) * 1.7);
+      const p1 = new THREE.Vector3(Math.cos(a + 0.12) * midR, startY + 2.8, Math.sin(a + 0.12) * midR);
+      const p2 = new THREE.Vector3(Math.cos(a - 0.06) * reach, endY, Math.sin(a - 0.06) * reach);
 
-    let cIdx = 0;
-    for (let b = 0; b < 9; b++) {
-      const a = (b / 9) * Math.PI * 2;
-      const bough = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.78, 8.5, 7), boughMat);
-      bough.position.set(Math.cos(a) * 3.8, 19.2, Math.sin(a) * 3.8);
-      bough.rotation.z = -Math.cos(a) * 0.78;
-      bough.rotation.x = Math.sin(a) * 0.78;
-      baobabGroup.add(bough);
+      const boughCurve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+      const boughGeo = new THREE.TubeGeometry(boughCurve, 12, 0.44, 8, false);
+      // Taper bough thickness organically toward the tip
+      const bPos = boughGeo.attributes.position;
+      for (let i = 0; i < bPos.count; i++) {
+        const vx = bPos.getX(i);
+        const vy = bPos.getY(i);
+        const vz = bPos.getZ(i);
+        const t = clamp((vy - startY) / Math.max(0.5, endY - startY), 0, 1);
+        const center = boughCurve.getPoint(t);
+        const taper = lerp(1.35, 0.42, t);
+        bPos.setXYZ(
+          i,
+          center.x + (vx - center.x) * taper,
+          center.y + (vy - center.y) * taper,
+          center.z + (vz - center.z) * taper
+        );
+      }
+      boughGeo.computeVertexNormals();
+      const boughMesh = new THREE.Mesh(boughGeo, branchBarkMat);
+      baobabGroup.add(boughMesh);
+      primaryBoughTips.push({ mid: p1, tip: p2, angle: a });
+    }
 
-      for (let k = 0; k < 4 && cIdx < crystalCount; k++) {
-        const r = 4.6 + k * 1.45;
-        const spreadA = a + (k - 1.5) * 0.16;
-        _v1.set(Math.cos(spreadA) * r, 21.8 + (k % 2) * 1.3 + (b % 3) * 0.5, Math.sin(spreadA) * r);
-        _q1.setFromEuler(new THREE.Euler(k * 0.4, spreadA, 0.3));
-        const s = 0.8 + (k % 3) * 0.32;
-        _v2.set(s * 1.25, s * 0.85, s * 1.25);
+    // Secondary & tertiary brown sub-branches (1 InstancedMesh draw call)
+    const subBranchCount = 40;
+    const subBranchGeo = new THREE.CylinderGeometry(0.06, 0.19, 3.4, 6);
+    subBranchGeo.translate(0, 1.7, 0);
+    const subBranches = new THREE.InstancedMesh(subBranchGeo, branchBarkMat, subBranchCount);
+
+    // Lush green foliage canopy (2 InstancedMesh draw calls: outer sunlit & inner shaded clusters)
+    const leafMat = new THREE.MeshStandardMaterial({
+      map: treeTextures.leafMap,
+      alphaTest: 0.38,
+      side: THREE.DoubleSide,
+      roughness: 0.78,
+      metalness: 0.02,
+    });
+    const leafGeo = new THREE.PlaneGeometry(3.2, 3.2);
+    const outerLeafCount = 260;
+    const innerLeafCount = 110;
+    const outerLeaves = new THREE.InstancedMesh(leafGeo, leafMat, outerLeafCount);
+    const innerLeaves = new THREE.InstancedMesh(leafGeo, leafMat, innerLeafCount);
+
+    const leafPalette = [0x4c8a42, 0x5c9b49, 0x3b7636, 0x6aa852, 0x2f642c];
+    const innerPalette = [0x264f24, 0x2e5e2b, 0x1f421d, 0x366931];
+
+    let sbIdx = 0;
+    let olIdx = 0;
+    let ilIdx = 0;
+
+    for (let b = 0; b < primaryBoughTips.length; b++) {
+      const { mid, tip, angle } = primaryBoughTips[b];
+
+      // 5 sub-branches forking from each primary bough
+      for (let s = 0; s < 5 && sbIdx < subBranchCount; s++) {
+        const origin = s < 2 ? mid : tip;
+        const forkAngle = angle + (s - 2) * 0.45;
+        const pitch = 0.55 + (s % 3) * 0.22;
+        _q1.setFromEuler(new THREE.Euler(Math.sin(forkAngle) * pitch, forkAngle, -Math.cos(forkAngle) * pitch));
+        const lenScale = 0.75 + (s % 3) * 0.22;
+        _v2.set(lenScale, lenScale, lenScale);
+        _m4.compose(origin, _q1, _v2);
+        subBranches.setMatrixAt(sbIdx++, _m4);
+      }
+
+      // Crossed leaf-cluster cards around bough tips & upper crown
+      for (let k = 0; k < 32 && olIdx < outerLeafCount; k++) {
+        const theta = (k * 2.39996) + b * 0.8;
+        const rad = 1.1 + (k % 5) * 0.85;
+        const lx = tip.x + Math.cos(theta) * rad;
+        const ly = tip.y + 0.4 + ((k % 4) - 1.2) * 0.95;
+        const lz = tip.z + Math.sin(theta) * rad;
+
+        _v1.set(lx, ly, lz);
+        _q1.setFromEuler(
+          new THREE.Euler(
+            ((k % 7) - 3) * 0.34,
+            theta + (k % 3) * 0.9,
+            ((k % 5) - 2) * 0.32
+          )
+        );
+        const sc = 0.85 + (k % 4) * 0.28;
+        _v2.set(sc, sc, sc);
         _m4.compose(_v1, _q1, _v2);
-        canopyCrystals.setMatrixAt(cIdx, _m4);
-        _colorA.set(k % 2 === 0 ? 0xf5c542 : 0xc084fc);
-        canopyCrystals.setColorAt(cIdx, _colorA);
-        cIdx++;
+        outerLeaves.setMatrixAt(olIdx, _m4);
+        _colorA.setHex(leafPalette[(b + k) % leafPalette.length]);
+        outerLeaves.setColorAt(olIdx, _colorA);
+        olIdx++;
       }
     }
-    canopyCrystals.instanceMatrix.needsUpdate = true;
-    if (canopyCrystals.instanceColor) canopyCrystals.instanceColor.needsUpdate = true;
-    baobabGroup.add(canopyCrystals);
 
-    // 3 Large Floating Holographic Adinkra Rings orbiting the Baobab Spire
+    // Fill remaining crown center & upper dome foliage
+    while (olIdx < outerLeafCount) {
+      const a = olIdx * 2.39996;
+      const r = 1.5 + (olIdx % 6) * 1.1;
+      _v1.set(Math.cos(a) * r, 23.2 + (olIdx % 4) * 0.85, Math.sin(a) * r);
+      _q1.setFromEuler(new THREE.Euler((olIdx % 5) * 0.35, a, (olIdx % 3) * 0.4));
+      const sc = 0.95 + (olIdx % 3) * 0.25;
+      _v2.set(sc, sc, sc);
+      _m4.compose(_v1, _q1, _v2);
+      outerLeaves.setMatrixAt(olIdx, _m4);
+      _colorA.setHex(leafPalette[olIdx % leafPalette.length]);
+      outerLeaves.setColorAt(olIdx, _colorA);
+      olIdx++;
+    }
+
+    for (let i = 0; i < innerLeafCount; i++) {
+      const a = i * 2.39996;
+      const r = 1.2 + (i % 7) * 0.95;
+      _v1.set(Math.cos(a) * r, 19.8 + (i % 5) * 0.72, Math.sin(a) * r);
+      _q1.setFromEuler(new THREE.Euler((i % 4) * 0.4, a + 0.5, (i % 6) * 0.3));
+      const sc = 0.9 + (i % 3) * 0.26;
+      _v2.set(sc, sc, sc);
+      _m4.compose(_v1, _q1, _v2);
+      innerLeaves.setMatrixAt(i, _m4);
+      _colorA.setHex(innerPalette[i % innerPalette.length]);
+      innerLeaves.setColorAt(i, _colorA);
+    }
+
+    subBranches.instanceMatrix.needsUpdate = true;
+    outerLeaves.instanceMatrix.needsUpdate = true;
+    if (outerLeaves.instanceColor) outerLeaves.instanceColor.needsUpdate = true;
+    innerLeaves.instanceMatrix.needsUpdate = true;
+    if (innerLeaves.instanceColor) innerLeaves.instanceColor.needsUpdate = true;
+    baobabGroup.add(subBranches, outerLeaves, innerLeaves);
+
+    // 3 Large Floating Holographic Adinkra Rings orbiting the Baobab Tree
     const skyAdinkraTex = createAdinkraTexture('ring', '#f5c542', '#a855f7');
     const skyRings = [];
     const skyRingConfigs = [
@@ -1691,7 +1890,7 @@
         new THREE.MeshBasicMaterial({
           map: skyAdinkraTex,
           transparent: true,
-          opacity: 0.52,
+          opacity: 0.36,
           blending: THREE.AdditiveBlending,
           side: THREE.DoubleSide,
           depthWrite: false,
@@ -3615,10 +3814,7 @@
         game.scoreboardDirty = true;
       }
 
-      // Animate Baobab rings, core pulse, clouds & floating light motes
-      baobabCore.rotation.y += dt * 0.55;
-      const coreScale = 1 + Math.sin(game.elapsed * 2.4) * 0.08;
-      baobabCore.scale.setScalar(coreScale);
+      // Animate Baobab rings, clouds & floating light motes
       for (const r of skyRings) {
         r.mesh.rotation.z += r.speed * dt;
       }
