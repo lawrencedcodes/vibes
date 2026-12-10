@@ -2668,24 +2668,257 @@
     }
 
     // -------------------------------------------------------------------------
-    // Meta Quest Touch Controllers, Gauntlets, Rays & Teleport Arc
+    // Meta Quest Touch Controllers, Brown Human Hands, Rays & Teleport Arc
     // -------------------------------------------------------------------------
-    function createControllerGauntlet(isLeft) {
-      const g = new THREE.Group();
-      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.05, 0.145), obsidianMat);
-      shell.position.set(0, -0.01, 0.02);
+    function createHumanSkinMaterials() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
 
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.018, 0.08), goldMat);
-      plate.position.set(0, 0.018, -0.01);
+      // Rich warm brown skin base with subtle organic shading
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#75452b');
+      grad.addColorStop(0.5, '#6a3d25');
+      grad.addColorStop(1, '#5d341f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
 
-      const core = new THREE.Mesh(
-        new THREE.BoxGeometry(0.016, 0.014, 0.11),
-        new THREE.MeshBasicMaterial({ color: isLeft ? 0xf5c542 : 0xc084fc })
+      // Subtle skin pore micro-texture & natural crease variation
+      for (let i = 0; i < 2200; i++) {
+        const x = ((Math.sin(i * 19.13) * 43758.54) % 1 + 1) % 1 * size;
+        const y = ((Math.sin(i * 73.71) * 19341.17) % 1 + 1) % 1 * size;
+        ctx.fillStyle =
+          i % 2 === 0 ? 'rgba(148, 94, 62, 0.09)' : 'rgba(64, 33, 18, 0.10)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+      ctx.strokeStyle = 'rgba(72, 38, 21, 0.14)';
+      ctx.lineWidth = 1.2;
+      for (let k = 0; k < 18; k++) {
+        const y = (k / 18) * size;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.quadraticCurveTo(size * 0.5, y + (k % 2 === 0 ? 5 : -5), size, y);
+        ctx.stroke();
+      }
+
+      const skinTex = new THREE.CanvasTexture(canvas);
+      skinTex.colorSpace = THREE.SRGBColorSpace;
+
+      const skinMat = new THREE.MeshStandardMaterial({
+        map: skinTex,
+        roughness: 0.62,
+        metalness: 0.03,
+        emissive: 0x240f07,
+        emissiveIntensity: 0.18,
+      });
+
+      const palmMat = new THREE.MeshStandardMaterial({
+        color: 0x885438,
+        roughness: 0.58,
+        metalness: 0.02,
+        emissive: 0x240f07,
+        emissiveIntensity: 0.14,
+      });
+
+      const nailMat = new THREE.MeshStandardMaterial({
+        color: 0xa17056,
+        roughness: 0.34,
+        metalness: 0.05,
+        emissive: 0x1e0c06,
+        emissiveIntensity: 0.12,
+      });
+
+      return { skinMat, palmMat, nailMat };
+    }
+
+    const humanSkinMats = createHumanSkinMaterials();
+
+    function createHumanHand(isLeft) {
+      const { skinMat, palmMat, nailMat } = humanSkinMats;
+      const hand = new THREE.Group();
+
+      // Canonical right hand in WebXR gripSpace:
+      // -Z forward (knuckles/fingers), +Z wrist, +Y thumb/top, -Y pinky/bottom,
+      // +X dorsal back-of-hand, -X inner palm. Mirrored cleanly on X for left hand.
+      const wrist = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0255, 0.0285, 0.068, 18),
+        skinMat
       );
-      core.position.set(0, 0.022, 0.015);
+      wrist.rotation.x = Math.PI / 2;
+      wrist.scale.set(0.74, 1.04, 1.0);
+      wrist.position.set(0.002, -0.003, 0.084);
+      hand.add(wrist);
 
-      g.add(shell, plate, core);
-      return g;
+      const wristBlend = new THREE.Mesh(
+        new THREE.SphereGeometry(0.0275, 16, 12),
+        skinMat
+      );
+      wristBlend.scale.set(0.74, 1.02, 0.86);
+      wristBlend.position.set(0.002, -0.003, 0.052);
+      hand.add(wristBlend);
+
+      // Clean rounded gold wrist cuff + cap at forearm end
+      const wristCuff = new THREE.Mesh(
+        new THREE.TorusGeometry(0.028, 0.0038, 10, 24),
+        goldMat
+      );
+      wristCuff.scale.set(0.78, 1.06, 1.0);
+      wristCuff.position.set(0.002, -0.003, 0.115);
+      hand.add(wristCuff);
+
+      const wristCap = new THREE.Mesh(
+        new THREE.CircleGeometry(0.027, 18),
+        obsidianMat
+      );
+      wristCap.scale.set(0.75, 1.04, 1.0);
+      wristCap.position.set(0.002, -0.003, 0.117);
+      hand.add(wristCap);
+
+      // Contoured rounded metacarpal palm & warmer inner palmar pad
+      const dorsalPalm = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 20, 16),
+        skinMat
+      );
+      dorsalPalm.scale.set(0.35, 0.88, 1.04);
+      dorsalPalm.position.set(0.003, -0.002, 0.010);
+      hand.add(dorsalPalm);
+
+      const innerPalm = new THREE.Mesh(
+        new THREE.SphereGeometry(0.039, 16, 14),
+        palmMat
+      );
+      innerPalm.scale.set(0.26, 0.80, 0.92);
+      innerPalm.position.set(-0.006, -0.003, 0.008);
+      hand.add(innerPalm);
+
+      // Smooth rounded knuckle arch ridge
+      const knuckleBridge = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.0128, 0.052, 8, 14),
+        skinMat
+      );
+      knuckleBridge.scale.set(0.92, 1.0, 0.96);
+      knuckleBridge.position.set(0.001, 0.0, -0.030);
+      hand.add(knuckleBridge);
+
+      // Muscular thenar (thumb base) & hypothenar (pinky edge) pads
+      const thenarPad = new THREE.Mesh(
+        new THREE.SphereGeometry(0.023, 14, 12),
+        skinMat
+      );
+      thenarPad.scale.set(0.62, 0.78, 1.18);
+      thenarPad.position.set(-0.007, 0.019, 0.021);
+      thenarPad.rotation.set(0.22, 0, -0.24);
+      hand.add(thenarPad);
+
+      const hypothenarPad = new THREE.Mesh(
+        new THREE.SphereGeometry(0.019, 12, 10),
+        palmMat
+      );
+      hypothenarPad.scale.set(0.54, 0.56, 1.24);
+      hypothenarPad.position.set(-0.005, -0.026, 0.014);
+      hand.add(hypothenarPad);
+
+      function buildPhalanxSegment(radius, length, mat = skinMat) {
+        const seg = new THREE.Mesh(
+          new THREE.CapsuleGeometry(radius, length, 6, 12),
+          mat
+        );
+        seg.rotation.x = -Math.PI / 2;
+        seg.position.z = -length * 0.5;
+        return seg;
+      }
+
+      function buildFinger(yPos, zPos, splayAngle, radii, lengths) {
+        const knuckleDome = new THREE.Mesh(
+          new THREE.SphereGeometry(radii[0] * 1.08, 10, 8),
+          skinMat
+        );
+        knuckleDome.position.set(0.004, yPos, zPos + 0.003);
+        hand.add(knuckleDome);
+
+        const root = new THREE.Group();
+        root.position.set(0.0, yPos, zPos);
+        root.rotation.x = splayAngle;
+
+        const proxPivot = new THREE.Group();
+        proxPivot.add(buildPhalanxSegment(radii[0], lengths[0]));
+
+        const midPivot = new THREE.Group();
+        midPivot.position.z = -lengths[0];
+        midPivot.add(buildPhalanxSegment(radii[1], lengths[1]));
+
+        const distPivot = new THREE.Group();
+        distPivot.position.z = -lengths[1];
+        distPivot.add(buildPhalanxSegment(radii[2], lengths[2]));
+
+        // Subtle oval dorsal fingernail
+        const nail = new THREE.Mesh(
+          new THREE.SphereGeometry(radii[2] * 0.80, 10, 8),
+          nailMat
+        );
+        nail.scale.set(0.22, 0.78, 1.06);
+        nail.position.set(radii[2] * 0.86, 0, -lengths[2] * 0.66);
+        distPivot.add(nail);
+
+        midPivot.add(distPivot);
+        proxPivot.add(midPivot);
+        root.add(proxPivot);
+        hand.add(root);
+
+        return { proxPivot, midPivot, distPivot };
+      }
+
+      const fingers = [
+        // Index, Middle, Ring, Pinky
+        buildFinger(0.0272, -0.033, 0.045, [0.0086, 0.0077, 0.0068], [0.032, 0.021, 0.016]),
+        buildFinger(0.0092, -0.037, 0.012, [0.0091, 0.0081, 0.0071], [0.036, 0.024, 0.017]),
+        buildFinger(-0.0094, -0.034, -0.020, [0.0085, 0.0076, 0.0067], [0.033, 0.022, 0.016]),
+        buildFinger(-0.0268, -0.028, -0.065, [0.0074, 0.0066, 0.0058], [0.026, 0.017, 0.014]),
+      ];
+
+      // Opposable two-phalanx thumb emerging from the thenar pad
+      const thumbRoot = new THREE.Group();
+      thumbRoot.position.set(-0.008, 0.024, 0.018);
+      thumbRoot.rotation.set(0.56, 0.34, 0);
+      thumbRoot.add(buildPhalanxSegment(0.010, 0.029));
+
+      const thumbDistal = new THREE.Group();
+      thumbDistal.position.z = -0.029;
+      thumbDistal.add(buildPhalanxSegment(0.0086, 0.023));
+
+      const thumbNail = new THREE.Mesh(
+        new THREE.SphereGeometry(0.0072, 10, 8),
+        nailMat
+      );
+      thumbNail.scale.set(0.24, 0.82, 1.08);
+      thumbNail.position.set(0.0076, 0, -0.015);
+      thumbDistal.add(thumbNail);
+
+      thumbRoot.add(thumbDistal);
+      hand.add(thumbRoot);
+
+      hand.scale.x = isLeft ? -1 : 1;
+      hand.userData = { fingers, thumbRoot, thumbDistal };
+      return hand;
+    }
+
+    function setHandPose(hand, baseCurl = 0.28, indexCurl = baseCurl, thumbCurl = baseCurl) {
+      const data = hand?.userData;
+      if (!data?.fingers) return;
+
+      for (let i = 0; i < data.fingers.length; i++) {
+        // Natural human finger cascade (ring & pinky curl slightly deeper at rest)
+        const c = i === 0 ? indexCurl : clamp(baseCurl + i * 0.045, 0, 1);
+        const f = data.fingers[i];
+        f.proxPivot.rotation.y = c * 1.22;
+        f.midPivot.rotation.y = c * 1.32;
+        f.distPivot.rotation.y = c * 0.88;
+      }
+
+      data.thumbRoot.rotation.set(0.56 - thumbCurl * 0.38, 0.34 + thumbCurl * 0.50, 0);
+      data.thumbDistal.rotation.y = 0.14 + thumbCurl * 0.68;
     }
 
     function createRayLine() {
@@ -2706,7 +2939,8 @@
       playerRig.add(controller);
       playerRig.add(grip);
 
-      const gauntlet = createControllerGauntlet(idx === 1);
+      const gauntlet = createHumanHand(idx === 1);
+      setHandPose(gauntlet, idx === 1 ? 0.76 : 0.28);
       grip.add(gauntlet);
 
       const rayLine = createRayLine();
@@ -2874,8 +3108,16 @@
       }
     }
 
+    // Desktop preview left brown human hand gripping the bow handle (hidden in XR where 6DoF grip hand renders)
+    const desktopBowHand = createHumanHand(true);
+    desktopBowHand.position.set(-0.016, -0.008, 0.015);
+    desktopBowHand.rotation.set(0, 0.10, 0);
+    setHandPose(desktopBowHand, 0.78, 0.74, 0.72);
+    kineticBow.add(desktopBowHand);
+
     function attachBowToXR() {
       const leftSlot = getLeftSlot();
+      desktopBowHand.visible = false;
       leftSlot.controller.add(kineticBow);
       kineticBow.position.set(0, 0, -0.04);
       kineticBow.rotation.set(0, 0, 0.25);
@@ -2883,11 +3125,14 @@
     }
 
     function attachBowToDesktop() {
+      desktopBowHand.visible = true;
       camera.add(kineticBow);
       kineticBow.position.set(0.24, -0.20, -0.46);
       kineticBow.rotation.set(0.05, 0.08, -0.18);
       kineticBow.scale.setScalar(0.75);
     }
+
+    attachBowToDesktop();
 
     function checkControllerUiHover(slot) {
       slot.controller.getWorldPosition(_v1);
@@ -2911,6 +3156,7 @@
         slot.inputSource = event.data;
         if (event.data?.handedness === 'left' || event.data?.handedness === 'right') {
           slot.handedness = event.data.handedness;
+          slot.gauntlet.scale.x = slot.handedness === 'left' ? -1 : 1;
         }
         if (renderer.xr.isPresenting) {
           attachBowToXR();
@@ -3270,6 +3516,17 @@
         }
       }
       if (hoverChanged) refreshMenuPanels();
+
+      // Articulated finger poses for left (bow grip) and right (draw / point / relax) hands
+      setHandPose(leftSlot.gauntlet, 0.78, 0.74, 0.72);
+      if (bowState.isDrawing || rightSlot.triggerDown) {
+        const drawCurl = lerp(0.58, 0.86, bowState.drawAmount);
+        setHandPose(rightSlot.gauntlet, drawCurl, drawCurl, lerp(0.45, 0.72, bowState.drawAmount));
+      } else if (hoveredByRight) {
+        setHandPose(rightSlot.gauntlet, 0.56, 0.06, 0.44);
+      } else {
+        setHandPose(rightSlot.gauntlet, 0.26, 0.20, 0.24);
+      }
 
       // Left thumbstick teleportation (axes[3] primary, axes[1] fallback)
       const leftGp = leftSlot.inputSource?.gamepad;
