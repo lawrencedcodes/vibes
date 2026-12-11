@@ -1,0 +1,20 @@
+SANKOFA DRIFT VR — Audio Assets & License Credits
+====================================================
+
+All audio files in this directory are licensed under Creative Commons Zero (CC0 1.0 Universal / Public Domain), originally created by Kenney (https://kenney.nl):
+
+- engine.ogg
+  Source: Kenney Sci-Fi Sounds (engine_circular_000.ogg)
+  License: CC0 1.0 Universal
+
+- crash.ogg
+  Source: Kenney Impact Sounds (impact_metal_heavy_000.ogg)
+  License: CC0 1.0 Universal
+
+- skid.ogg
+  Source: Kenney Sci-Fi Sounds (force_field_000.ogg)
+  License: CC0 1.0 Universal
+
+- thruster.ogg
+  Source: Kenney Sci-Fi Sounds (thruster_fire_000.ogg)
+  License: CC0 1.0 Universal

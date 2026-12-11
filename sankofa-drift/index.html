@@ -1014,10 +1014,15 @@
         this.driftScreechGain = null;
         this.driftCrackleGain = null;
 
-        // Optional CC0 external loop (./audio/engine.ogg or .mp3)
+        // CC0 external audio loops & sampled Foley buffers (./audio/*.ogg)
         this.extEngineSrc = null;
         this.extEngineGain = null;
-        this.extLoopAttempted = false;
+        this.extSkidSrc = null;
+        this.extSkidFilter = null;
+        this.extSkidGain = null;
+        this.extCrashBuf = null;
+        this.extThrusterBuf = null;
+        this.audioAssetsLoaded = false;
 
         // Continuous wall-scrape & Aegis shield harmonic hum
         this.wallScrapeFilter = null;
@@ -1107,7 +1112,7 @@
           this._initEngineSynth();
           this._initWallScrapeSynth();
           this._initAegisSynth();
-          this._tryLoadOptionalEngineLoop();
+          this._loadAudioAssets();
         }
         this.unlocked = true;
       }
@@ -1305,29 +1310,69 @@
         crackleLfo.start(t);
       }
 
-      async _tryLoadOptionalEngineLoop() {
-        if (this.extLoopAttempted || !this.ctx) return;
-        this.extLoopAttempted = true;
-        for (const url of ['./audio/engine.ogg', './audio/engine.mp3']) {
+      async _fetchAndDecodeAudio(urls) {
+        for (const url of urls) {
           try {
             const resp = await fetch(url);
             if (!resp.ok) continue;
             const arrBuf = await resp.arrayBuffer();
-            const decoded = await this.ctx.decodeAudioData(arrBuf);
-            const src = this.ctx.createBufferSource();
-            src.buffer = decoded;
-            src.loop = true;
-            const g = this.ctx.createGain();
-            g.gain.value = 0.0001;
-            src.connect(g);
-            g.connect(this.sfxBus);
-            src.start(this.ctx.currentTime);
-            this.extEngineSrc = src;
-            this.extEngineGain = g;
-            return;
+            return await this.ctx.decodeAudioData(arrBuf);
           } catch {
-            // Optional CC0 asset not present; procedural 4-layer synth runs standalone
+            // Fall through to next candidate or standalone procedural fallback
           }
+        }
+        return null;
+      }
+
+      async _loadAudioAssets() {
+        if (this.audioAssetsLoaded || !this.ctx) return;
+        this.audioAssetsLoaded = true;
+        const t = this.ctx.currentTime;
+
+        const [engRes, crashRes, skidRes, thrRes] = await Promise.allSettled([
+          this._fetchAndDecodeAudio(['./audio/engine.ogg', './audio/engine.mp3']),
+          this._fetchAndDecodeAudio(['./audio/crash.ogg']),
+          this._fetchAndDecodeAudio(['./audio/skid.ogg']),
+          this._fetchAndDecodeAudio(['./audio/thruster.ogg']),
+        ]);
+
+        if (engRes.status === 'fulfilled' && engRes.value) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = engRes.value;
+          src.loop = true;
+          const g = this.ctx.createGain();
+          g.gain.value = 0.0001;
+          src.connect(g);
+          g.connect(this.sfxBus);
+          src.start(this.ctx.currentTime || t);
+          this.extEngineSrc = src;
+          this.extEngineGain = g;
+        }
+
+        if (skidRes.status === 'fulfilled' && skidRes.value) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = skidRes.value;
+          src.loop = true;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1500;
+          bp.Q.value = 2.8;
+          const g = this.ctx.createGain();
+          g.gain.value = 0.0001;
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(this.sfxBus);
+          src.start(this.ctx.currentTime || t);
+          this.extSkidSrc = src;
+          this.extSkidFilter = bp;
+          this.extSkidGain = g;
+        }
+
+        if (crashRes.status === 'fulfilled' && crashRes.value) {
+          this.extCrashBuf = crashRes.value;
+        }
+        if (thrRes.status === 'fulfilled' && thrRes.value) {
+          this.extThrusterBuf = thrRes.value;
         }
       }
 
@@ -1473,7 +1518,11 @@
           this.layer3Gain.gain.setTargetAtTime(0.0001, t, 0.06);
           this.driftScreechGain.gain.setTargetAtTime(0.0001, t, 0.05);
           this.driftCrackleGain.gain.setTargetAtTime(0.0001, t, 0.05);
-          if (this.extEngineGain) this.extEngineGain.gain.setTargetAtTime(0.0001, t, 0.08);
+          if (this.extEngineSrc && this.extEngineGain) {
+            this.extEngineSrc.playbackRate.setTargetAtTime(0.68, t, 0.08);
+            this.extEngineGain.gain.setTargetAtTime(0.015, t, 0.08);
+          }
+          if (this.extSkidGain) this.extSkidGain.gain.setTargetAtTime(0.0001, t, 0.05);
           return;
         }
 
@@ -1496,22 +1545,28 @@
         this.afterburnerFilter.frequency.exponentialRampToValueAtTime(airCenter, rampT);
         this.layer3Gain.gain.setTargetAtTime(this._safeGain(0.01 + boostDrive * 0.09), t, 0.05);
 
-        // Layer 4: Power-Drift Energy Screech & Plasma Crackle
+        // Layer 4: Power-Drift Energy Screech, Plasma Crackle & CC0 Skid Loop
         if (isDrifting && driftCharge > 0.02) {
           const dc = clamp(driftCharge / 1.6, 0, 1);
           const screechF = this._safeFreq(1350 + dc * 1050 + clamp(driftSlip, 0, 1) * 450);
           this.driftScreechFilter.frequency.exponentialRampToValueAtTime(screechF, rampT);
           this.driftScreechGain.gain.setTargetAtTime(0.045 + dc * 0.065, t, 0.04);
           this.driftCrackleGain.gain.setTargetAtTime(0.02 + dc * 0.055, t, 0.04);
+          if (this.extSkidSrc && this.extSkidFilter && this.extSkidGain) {
+            this.extSkidFilter.frequency.setTargetAtTime(this._safeFreq(1200 + dc * 1100 + clamp(driftSlip, 0, 1) * 400), t, 0.04);
+            this.extSkidSrc.playbackRate.setTargetAtTime(0.88 + dc * 0.55, t, 0.05);
+            this.extSkidGain.gain.setTargetAtTime(0.08 + dc * 0.14, t, 0.04);
+          }
         } else {
           this.driftScreechGain.gain.setTargetAtTime(0.0001, t, 0.04);
           this.driftCrackleGain.gain.setTargetAtTime(0.0001, t, 0.04);
+          if (this.extSkidGain) this.extSkidGain.gain.setTargetAtTime(0.0001, t, 0.04);
         }
 
-        // Optional CC0 external loop playback rate tracking
+        // CC0 turbine engine loop playback rate & gain tracking
         if (this.extEngineSrc && this.extEngineGain) {
-          this.extEngineSrc.playbackRate.setTargetAtTime(0.65 + sn * 0.85, t, 0.05);
-          this.extEngineGain.gain.setTargetAtTime(0.22, t, 0.08);
+          this.extEngineSrc.playbackRate.setTargetAtTime(0.68 + sn * 0.9 + (isBoosting ? 0.22 : 0), t, 0.05);
+          this.extEngineGain.gain.setTargetAtTime(0.14 + sn * 0.16, t, 0.08);
         }
       }
 
@@ -1611,6 +1666,19 @@
         mod.start(t);
         car.stop(t + fmDur + 0.02);
         mod.stop(t + fmDur + 0.02);
+
+        // 4. Sampled CC0 Metallic Crash Transient (./audio/crash.ogg)
+        if (this.extCrashBuf) {
+          const cSrc = ctx.createBufferSource();
+          cSrc.buffer = this.extCrashBuf;
+          cSrc.playbackRate.value = clamp(0.82 + imp * 0.26 + (Math.random() - 0.5) * 0.12, 0.7, 1.35);
+          const cGain = ctx.createGain();
+          cGain.gain.setValueAtTime(0.22 + imp * 0.42, t);
+          cGain.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.45, this.extCrashBuf.duration + 0.05));
+          cSrc.connect(cGain);
+          cGain.connect(panner);
+          cSrc.start(t);
+        }
 
         if (imp > 0.5) {
           this.triggerMusicDuck(0.55, 0.2);
@@ -1857,12 +1925,38 @@
         wg.connect(this.sfxBus);
         wSrc.start(t);
         wSrc.stop(t + 0.38);
+
+        if (this.extThrusterBuf) {
+          const tSrc = ctx.createBufferSource();
+          tSrc.buffer = this.extThrusterBuf;
+          tSrc.playbackRate.value = 1.28;
+          const tg = ctx.createGain();
+          tg.gain.setValueAtTime(0.24, t);
+          tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+          tSrc.connect(tg);
+          tg.connect(this.sfxBus);
+          tSrc.start(t);
+          tSrc.stop(t + 0.44);
+        }
       }
 
       playBoostWhoosh() {
         if (!this.ctx || this.ctx.state !== 'running') return;
         const ctx = this.ctx;
         const t = ctx.currentTime;
+
+        if (this.extThrusterBuf) {
+          const tSrc = ctx.createBufferSource();
+          tSrc.buffer = this.extThrusterBuf;
+          tSrc.playbackRate.value = 1.05;
+          const tg = ctx.createGain();
+          tg.gain.setValueAtTime(0.26, t);
+          tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+          tSrc.connect(tg);
+          tg.connect(this.sfxBus);
+          tSrc.start(t);
+          tSrc.stop(t + 0.48);
+        }
 
         const wSrc = ctx.createBufferSource();
         wSrc.buffer = this.pinkNoiseBuf;
@@ -2630,15 +2724,116 @@
       });
     });
 
-    function pulseAllHaptics(intensity = 0.6, durationMs = 60) {
-      const session = renderer.xr.getSession?.();
-      if (!session) return;
-      for (const src of session.inputSources) {
-        const act = src?.gamepad?.hapticActuators?.[0];
-        if (act && typeof act.pulse === 'function') {
-          act.pulse(clamp(intensity, 0, 1), durationMs).catch(() => {});
+    class HapticEngine {
+      constructor() {
+        this.leftLockUntil = 0;
+        this.rightLockUntil = 0;
+        this.engineTick = 0;
+        this.driftTick = 0;
+        this.scrapeTick = 0;
+        this.pendingPulses = [];
+      }
+
+      pulse(hand = 'both', intensity = 0.6, durationMs = 60, isImpulse = false) {
+        const session = renderer.xr.getSession?.();
+        if (!session) return;
+        const now = performance.now();
+        const intVal = clamp(intensity, 0, 1);
+
+        for (const src of session.inputSources) {
+          const handedness = src?.handedness;
+          if (hand !== 'both' && handedness !== hand) continue;
+          const act = src?.gamepad?.hapticActuators?.[0];
+          if (!act || typeof act.pulse !== 'function') continue;
+
+          if (handedness === 'left') {
+            if (!isImpulse && now < this.leftLockUntil) continue;
+            if (isImpulse) this.leftLockUntil = Math.max(this.leftLockUntil, now + durationMs);
+          } else if (handedness === 'right') {
+            if (!isImpulse && now < this.rightLockUntil) continue;
+            if (isImpulse) this.rightLockUntil = Math.max(this.rightLockUntil, now + durationMs);
+          }
+
+          act.pulse(intVal, durationMs).catch(() => {});
         }
       }
+
+      pulseAsymmetric(dominantHand, intensity, durationMs, secondaryRatio = 0.35, isImpulse = true) {
+        const otherHand = dominantHand === 'left' ? 'right' : 'left';
+        this.pulse(dominantHand, intensity, durationMs, isImpulse);
+        if (secondaryRatio > 0) {
+          this.pulse(otherHand, clamp(intensity * secondaryRatio, 0, 1), durationMs, isImpulse);
+        }
+      }
+
+      pulseDoublePop(hand = 'both', intensity = 0.80, durationMs = 70, gapMs = 105) {
+        this.pulse(hand, intensity, durationMs, true);
+        this.pendingPulses.push({
+          atMs: performance.now() + gapMs,
+          hand,
+          intensity,
+          durationMs,
+        });
+      }
+
+      updateContinuous({ dt, now, isRacing, speedNorm, isDrifting, driftDir, driftSlip, isScraping, scrapeSide }) {
+        for (let i = this.pendingPulses.length - 1; i >= 0; i--) {
+          const p = this.pendingPulses[i];
+          if (now >= p.atMs) {
+            this.pulse(p.hand, p.intensity, p.durationMs, true);
+            this.pendingPulses.splice(i, 1);
+          }
+        }
+
+        if (!isRacing) {
+          this.engineTick = 0;
+          this.driftTick = 0;
+          this.scrapeTick = 0;
+          return;
+        }
+
+        // 1. Continuous wall-scrape texture ticks
+        if (isScraping && speedNorm > 0.08) {
+          this.scrapeTick += dt;
+          if (this.scrapeTick >= 0.028) {
+            this.scrapeTick = 0;
+            this.pulseAsymmetric(scrapeSide || 'right', 0.22, 20, 0.35, false);
+          }
+        } else {
+          this.scrapeTick = 0;
+        }
+
+        // 2. Asymmetric power-drift vibration (stronger on outside controller of turn)
+        if (isDrifting) {
+          this.driftTick += dt;
+          if (this.driftTick >= 0.034) {
+            this.driftTick = 0;
+            const outsideHand = driftDir > 0 ? 'right' : 'left';
+            const driftInt = lerp(0.25, 0.45, clamp(driftSlip, 0, 1));
+            this.pulseAsymmetric(outsideHand, driftInt, 30, 0.28, false);
+          }
+        } else {
+          this.driftTick = 0;
+        }
+
+        // 3. Engine RPM micro-pulse (0.08 - 0.18, 25ms)
+        if (speedNorm > 0.05) {
+          this.engineTick += dt;
+          if (this.engineTick >= 0.032) {
+            this.engineTick = 0;
+            const rpmInt = lerp(0.08, 0.18, clamp(speedNorm, 0, 1.3) / 1.3);
+            this.pulse('both', rpmInt, 25, false);
+          }
+        } else {
+          this.engineTick = 0;
+        }
+      }
+    }
+
+    const haptics = new HapticEngine();
+
+    function pulseAllHaptics(intensity = 0.6, durationMs = 60) {
+      haptics.pulse('both', intensity, durationMs, true);
     }
 
     // =========================================================================
@@ -3781,6 +3976,8 @@
         prevSpeed: 0,
         isWallScraping: false,
         bumperSfxCooldown: 0,
+        driftStageNotified: 0,
+        wallSide: 'right',
       };
     });
 
@@ -3941,6 +4138,8 @@
         r.prevSpeed = 0;
         r.isWallScraping = false;
         r.bumperSfxCooldown = 0;
+        r.driftStageNotified = 0;
+        r.wallSide = 'right';
 
         syncRacerTransform(r);
       }
@@ -4012,7 +4211,7 @@
       spawnShockwave(victim.pos, victim.def.accent, 7.2);
       sound.playExplosionThud(victim.pos);
       if (victim.def.isPlayer) {
-        pulseAllHaptics(0.88, 160);
+        haptics.pulse('both', 0.95, 300, true);
       }
     }
 
@@ -4023,7 +4222,13 @@
 
       if (racer.def.isPlayer) {
         playerSkiffBody.userData.turretGroup.position.z = -2.06;
-        pulseAllHaptics(0.45, 50);
+        if (itemKey === 'orb' || itemKey === 'spear') {
+          haptics.pulse('right', 0.70, 85, true);
+        } else if (itemKey === 'flare') {
+          haptics.pulse('both', 0.65, 220, true);
+        } else {
+          haptics.pulse('both', 0.45, 70, true);
+        }
       }
 
       const forwardX = Math.sin(racer.heading) * (fireBackward ? -1 : 1);
@@ -4661,7 +4866,7 @@
         r.boostBonus = 20;
         if (r.def.isPlayer) {
           sound.playBoostWhoosh();
-          pulseAllHaptics(0.4, 50);
+          haptics.pulse('both', 0.65, 220, true);
         }
       }
 
@@ -4729,8 +4934,16 @@
             r.drifting = true;
             r.driftDir = Math.sign(steer) || 1;
             r.driftCharge = 0;
+            r.driftStageNotified = 0;
           }
           r.driftCharge += dt;
+          if (r.driftCharge >= 1.6 && r.driftStageNotified < 2) {
+            r.driftStageNotified = 2;
+            haptics.pulseDoublePop('both', 0.80, 70, 105);
+          } else if (r.driftCharge >= 0.7 && r.driftStageNotified < 1) {
+            r.driftStageNotified = 1;
+            haptics.pulseDoublePop('both', 0.80, 70, 105);
+          }
           // Maintain momentum during power-drift while carving tighter
           const targetSpeed = throttle > 0.1 ? maxSpeed * 0.96 : r.speed * 0.985;
           r.speed = lerp(r.speed, targetSpeed, dt * 2.6);
@@ -4741,17 +4954,18 @@
               r.boostTimer = 1.75;
               r.boostBonus = 22;
               sound.playBoostWhoosh();
-              pulseAllHaptics(0.7, 90);
+              haptics.pulse('both', 0.65, 220, true);
               spawnVoxelBurst(r.pos, 0xf5c542, 16);
             } else if (r.driftCharge >= 0.7) {
               r.boostTimer = 1.0;
               r.boostBonus = 14;
               sound.playBoostWhoosh();
-              pulseAllHaptics(0.45, 60);
+              haptics.pulse('both', 0.55, 140, true);
               spawnVoxelBurst(r.pos, 0xc084fc, 10);
             }
             r.drifting = false;
             r.driftCharge = 0;
+            r.driftStageNotified = 0;
           }
 
           if (throttle > 0.05) {
@@ -4797,16 +5011,19 @@
         const trackYaw = Math.atan2(tt.x, tt.z);
         const yawDiff = shortestAngleDiff(r.heading, trackYaw);
         if (r.def.isPlayer) {
+          const wallSide = r.lateral >= 0 ? 'right' : 'left';
+          r.wallSide = wallSide;
           if (!r.isWallScraping) {
             const impactSpeed = Math.max(12, Math.abs(r.speed) * (0.35 + Math.abs(Math.sin(yawDiff))));
             sound.playImpactFoley(r.pos, impactSpeed, true);
+            const imp = clamp(impactSpeed / 55, 0, 1);
+            haptics.pulseAsymmetric(wallSide, lerp(0.30, 1.0, imp), Math.round(lerp(90, 260, imp)), 0.35, true);
             spawnVoxelBurst(r.pos, 0xf5c542, 8);
           } else if (Math.random() < 0.55) {
             _v4.set((Math.random() - 0.5) * 8, 2 + Math.random() * 5, (Math.random() - 0.5) * 8);
             spawnSpark(r.pos, _v4, 0xf5c542, 0.25, 0.9, 16);
           }
           r.isWallScraping = true;
-          pulseAllHaptics(0.25, 25);
         }
         r.speed *= 0.92;
         r.heading += yawDiff * 0.32;
@@ -5231,6 +5448,17 @@
       sound.updateAegisHum(player.aegisTimer > 0 && gpState.phase === 'racing');
       sound.updateRivalAudio(racers, player, gpState.phase === 'racing');
       sound.updateSoundtrack(dt, gpState.phase === 'racing', player.lap >= TOTAL_LAPS);
+      haptics.updateContinuous({
+        dt,
+        now,
+        isRacing: gpState.phase === 'racing',
+        speedNorm: Math.abs(player.speed) / 52,
+        isDrifting: player.drifting,
+        driftDir: player.driftDir,
+        driftSlip: player.drifting ? clamp(Math.abs(player.bank) / 0.244 + player.driftCharge * 0.25, 0, 1) : 0,
+        isScraping: player.isWallScraping,
+        scrapeSide: player.wallSide,
+      });
 
       // FPS & Diegetic Cockpit Dashboard update (~15 Hz canvas refresh to save Quest GPU bandwidth)
       fpsFrames++;
