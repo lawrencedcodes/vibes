@@ -688,6 +688,7 @@
         role: 'Balanced Vanguard',
         primary: 0xdc2626,
         accent: 0xf5c542,
+        rimHex: 0xffb703,
         cellHex: 0xc084fc,
         hex: '#ef4444',
         unlockHint: 'Starter Vanguard Skiff',
@@ -702,6 +703,7 @@
         role: 'High-Drift Agility',
         primary: 0x10b981,
         accent: 0xf5c542,
+        rimHex: 0x34d399,
         cellHex: 0x38bdf8,
         hex: '#10b981',
         unlockHint: 'Finish Top 2 on any race',
@@ -716,6 +718,7 @@
         role: 'Heavy Top-Speed',
         primary: 0x1e293b,
         accent: 0x38bdf8,
+        rimHex: 0x60a5fa,
         cellHex: 0xf97316,
         hex: '#3b82f6',
         unlockHint: 'Earn Silver/Gold Cup or win 3 stages',
@@ -725,10 +728,10 @@
     ];
 
     const PILOT_POOL = [
-      { id: 'kaelo', name: 'Vanguard Kaelo', short: 'KAELO', primary: 0xdc2626, accent: 0xf5c542, hex: '#ef4444', basePace: 51.0 },
-      { id: 'zuri', name: 'Zuri', short: 'ZURI', primary: 0x10b981, accent: 0xf5c542, hex: '#10b981', basePace: 51.5 },
-      { id: 'kwame', name: 'Kwame', short: 'KWAME', primary: 0x2563eb, accent: 0xe2e8f0, hex: '#3b82f6', basePace: 50.2 },
-      { id: 'nia', name: 'Nia', short: 'NIA', primary: 0x9333ea, accent: 0xf59e0b, hex: '#a855f7', basePace: 49.0 },
+      { id: 'kaelo', name: 'Vanguard Kaelo', short: 'KAELO', primary: 0xdc2626, accent: 0xf5c542, rimHex: 0xffb703, hex: '#ef4444', basePace: 51.0 },
+      { id: 'zuri', name: 'Zuri', short: 'ZURI', primary: 0x10b981, accent: 0xf5c542, rimHex: 0x34d399, hex: '#10b981', basePace: 51.5 },
+      { id: 'kwame', name: 'Kwame', short: 'KWAME', primary: 0x2563eb, accent: 0xe2e8f0, rimHex: 0x60a5fa, hex: '#3b82f6', basePace: 50.2 },
+      { id: 'nia', name: 'Nia', short: 'NIA', primary: 0x9333ea, accent: 0xf59e0b, rimHex: 0xd946ef, hex: '#a855f7', basePace: 49.0 },
     ];
 
     function getDefaultSaveData() {
@@ -2819,12 +2822,271 @@
     const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     const goldGlowMat = new THREE.MeshBasicMaterial({ color: 0xffdf6b });
 
-    // Refractive Fresnel + Adinkra Wave Bubble Shield Shader
+    // Global shader clock & Refractive Fresnel + Adinkra Wave Bubble Shield Shader
+    const globalShaderTime = { value: 0 };
     const aegisUniforms = {
       uTime: { value: 0 },
       uColorA: { value: new THREE.Color(0xf5c542) },
       uColorB: { value: new THREE.Color(0x38bdf8) },
     };
+
+    function applySkiffFresnelShader(mat, rimHex = 0xf5c542, power = 2.6, intensity = 0.88) {
+      const uniforms = {
+        uRimColor: { value: new THREE.Color(rimHex) },
+        uRimPower: { value: power },
+        uRimIntensity: { value: intensity },
+        uFlakeTime: globalShaderTime,
+      };
+      mat.userData.rimUniforms = uniforms;
+      mat.customProgramCacheKey = () => 'skiff-fresnel-rim-v1';
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uRimColor = uniforms.uRimColor;
+        shader.uniforms.uRimPower = uniforms.uRimPower;
+        shader.uniforms.uRimIntensity = uniforms.uRimIntensity;
+        shader.uniforms.uFlakeTime = uniforms.uFlakeTime;
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform vec3 uRimColor;
+            uniform float uRimPower;
+            uniform float uRimIntensity;
+            uniform float uFlakeTime;`
+          )
+          .replace(
+            '#include <dithering_fragment>',
+            `vec3 viewDirF = normalize(vViewPosition);
+            float fresnelRim = pow(1.0 - clamp(abs(dot(normalize(normal), viewDirF)), 0.0, 1.0), uRimPower);
+            float flakeSparkle = 0.86 + 0.14 * sin(vViewPosition.x * 46.0 + vViewPosition.z * 39.0 + uFlakeTime * 2.2);
+            gl_FragColor.rgb += uRimColor * fresnelRim * uRimIntensity * flakeSparkle;
+            #include <dithering_fragment>`
+          );
+      };
+      return mat;
+    }
+
+    function createPlasmaThrusterMaterial(tailHex = 0xa855f7, midHex = 0xf5c542) {
+      return new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: globalShaderTime,
+          uIntensity: { value: 0.7 },
+          uCoreColor: { value: new THREE.Color(0xfffbeb) },
+          uMidColor: { value: new THREE.Color(midHex) },
+          uTailColor: { value: new THREE.Color(tailHex) },
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying float vAxial;
+          uniform float uTime;
+          uniform float uIntensity;
+          void main() {
+            vUv = uv;
+            vAxial = clamp(1.0 - (position.z + 0.36) / 0.82, 0.0, 1.0);
+            vec3 p = position;
+            float tipFactor = 1.0 - vAxial;
+            float shim = sin(p.z * 14.0 - uTime * 28.0 + p.x * 9.0) * 0.032 * tipFactor * uIntensity;
+            p.x += shim;
+            p.y += cos(p.z * 12.0 - uTime * 24.0) * 0.028 * tipFactor * uIntensity;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv;
+          varying float vAxial;
+          uniform float uTime;
+          uniform float uIntensity;
+          uniform vec3 uCoreColor;
+          uniform vec3 uMidColor;
+          uniform vec3 uTailColor;
+          void main() {
+            float axial = vAxial;
+            float pulse = 0.72 + 0.28 * sin(axial * 16.0 - uTime * 34.0 + vUv.x * 6.2831);
+            vec3 col = mix(uTailColor, uMidColor, smoothstep(0.08, 0.58, axial));
+            col = mix(col, uCoreColor, smoothstep(0.55, 0.96, axial));
+            float alpha = pow(axial, 1.15) * pulse * clamp(uIntensity, 0.25, 1.65);
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+          }
+        `,
+      });
+    }
+
+    class WingtipTrail {
+      constructor(maxPts = 14) {
+        this.maxPts = maxPts;
+        this.points = [];
+        for (let i = 0; i < maxPts; i++) {
+          this.points.push({ p: new THREE.Vector3(), u: new THREE.Vector3(0, 1, 0), w: 0.14 });
+        }
+        this.count = 0;
+        this.emitTimer = 0;
+        this.opacity = 0;
+        const posArr = new Float32Array(maxPts * 2 * 3);
+        const uvArr = new Float32Array(maxPts * 2 * 2);
+        const indices = [];
+        for (let i = 0; i < maxPts; i++) {
+          const t = i / (maxPts - 1);
+          uvArr[i * 4] = 0;
+          uvArr[i * 4 + 1] = t;
+          uvArr[i * 4 + 2] = 1;
+          uvArr[i * 4 + 3] = t;
+          if (i < maxPts - 1) {
+            const b = i * 2;
+            indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          }
+        }
+        this.geo = new THREE.BufferGeometry();
+        this.posAttr = new THREE.BufferAttribute(posArr, 3);
+        this.posAttr.setUsage(THREE.DynamicDrawUsage);
+        this.geo.setAttribute('position', this.posAttr);
+        this.geo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+        this.geo.setIndex(indices);
+        this.mat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          uniforms: {
+            uColor: { value: new THREE.Color(0x38bdf8) },
+            uOpacity: { value: 0.0 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            varying vec2 vUv;
+            uniform vec3 uColor;
+            uniform float uOpacity;
+            void main() {
+              float edgeFade = 1.0 - abs(vUv.x - 0.5) * 2.0;
+              float lenFade = vUv.y;
+              gl_FragColor = vec4(uColor, edgeFade * lenFade * uOpacity);
+            }
+          `,
+        });
+        this.mesh = new THREE.Mesh(this.geo, this.mat);
+        this.mesh.frustumCulled = false;
+        this.mesh.visible = false;
+      }
+
+      reset() {
+        this.count = 0;
+        this.opacity = 0;
+        this.mesh.visible = false;
+      }
+
+      update(dt, emitActive, worldPos, upDir, hexColor, width = 0.16) {
+        if (emitActive) {
+          this.mat.uniforms.uColor.value.setHex(hexColor);
+          this.opacity = lerp(this.opacity, 0.72, clamp(dt * 12, 0, 1));
+          this.emitTimer += dt;
+          if (this.count === 0) {
+            for (let i = 0; i < this.maxPts; i++) {
+              this.points[i].p.copy(worldPos);
+              this.points[i].u.copy(upDir);
+              this.points[i].w = width;
+            }
+            this.count = this.maxPts;
+          } else if (this.emitTimer >= 0.018) {
+            this.emitTimer = 0;
+            for (let i = 0; i < this.maxPts - 1; i++) {
+              this.points[i].p.copy(this.points[i + 1].p);
+              this.points[i].u.copy(this.points[i + 1].u);
+              this.points[i].w = this.points[i + 1].w;
+            }
+          }
+          const head = this.points[this.maxPts - 1];
+          head.p.copy(worldPos);
+          head.u.copy(upDir);
+          head.w = width;
+        } else {
+          this.opacity = Math.max(0, this.opacity - dt * 2.4);
+          if (this.opacity <= 0.02) {
+            this.count = 0;
+            this.mesh.visible = false;
+            return;
+          }
+        }
+
+        if (this.count < 2) {
+          this.mesh.visible = false;
+          return;
+        }
+        this.mesh.visible = true;
+        this.mat.uniforms.uOpacity.value = this.opacity;
+        const arr = this.posAttr.array;
+        for (let i = 0; i < this.maxPts; i++) {
+          const pt = this.points[i];
+          const taper = (i / (this.maxPts - 1)) * pt.w;
+          const idx = i * 6;
+          arr[idx] = pt.p.x;
+          arr[idx + 1] = pt.p.y - taper;
+          arr[idx + 2] = pt.p.z;
+          arr[idx + 3] = pt.p.x;
+          arr[idx + 4] = pt.p.y + taper;
+          arr[idx + 5] = pt.p.z;
+        }
+        this.posAttr.needsUpdate = true;
+      }
+    }
+
+    function createDualContactShadow(w, l) {
+      const grp = new THREE.Group();
+      const coreMat = new THREE.MeshBasicMaterial({
+        map: contactShadowTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.78,
+      });
+      const penMat = new THREE.MeshBasicMaterial({
+        map: contactShadowTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.42,
+      });
+      const coreMesh = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.84, l * 0.84), coreMat);
+      coreMesh.rotation.x = -Math.PI / 2;
+      const penumbraMesh = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.44, l * 1.44), penMat);
+      penumbraMesh.rotation.x = -Math.PI / 2;
+      penumbraMesh.position.y = -0.01;
+      grp.add(penumbraMesh, coreMesh);
+      grp.userData = { coreMesh, penumbraMesh, coreMat, penMat };
+      return grp;
+    }
+
+    function updateDualContactShadow(shadowObj, heightGap) {
+      const { coreMesh, penumbraMesh, coreMat, penMat } = shadowObj.userData;
+      shadowObj.position.y = Math.min(-0.02, -heightGap + 0.04);
+      const coreScale = lerp(1.0, 0.55, clamp(heightGap / 8, 0, 1));
+      const penScale = lerp(1.0, 1.85, clamp(heightGap / 10, 0, 1));
+      coreMesh.scale.setScalar(coreScale);
+      penumbraMesh.scale.setScalar(penScale);
+      coreMat.opacity = clamp(0.78 - heightGap * 0.16, 0.04, 0.78);
+      penMat.opacity = clamp(0.42 - heightGap * 0.042, 0.08, 0.42);
+    }
+
+    function applyVerticalVertexAO(geo, minY, maxY, darkVal = 0.45, brightVal = 1.0) {
+      const pos = geo.attributes.position;
+      const count = pos.count;
+      const colors = new Float32Array(count * 3);
+      const span = Math.max(0.001, maxY - minY);
+      for (let i = 0; i < count; i++) {
+        const t = clamp((pos.getY(i) - minY) / span, 0, 1);
+        const shade = lerp(darkVal, brightVal, Math.pow(t, 0.75));
+        colors[i * 3] = shade;
+        colors[i * 3 + 1] = shade;
+        colors[i * 3 + 2] = shade;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      return geo;
+    }
 
     function createAegisBubbleMesh(radius, isCockpit = false) {
       const mat = new THREE.ShaderMaterial({
@@ -2942,14 +3204,19 @@
     function buildOpenCockpitMesh() {
       const body = new THREE.Group();
 
-      const crimsonPaint = new THREE.MeshStandardMaterial({
-        color: 0xdc2626,
-        roughness: 0.22,
-        metalness: 0.85,
-        roughnessMap: vehicleFlakeRoughnessTex,
-        bumpMap: vehiclePanelBumpTex,
-        bumpScale: 0.03,
-      });
+      const crimsonPaint = applySkiffFresnelShader(
+        new THREE.MeshStandardMaterial({
+          color: 0xdc2626,
+          roughness: 0.22,
+          metalness: 0.85,
+          roughnessMap: vehicleFlakeRoughnessTex,
+          bumpMap: vehiclePanelBumpTex,
+          bumpScale: 0.03,
+        }),
+        getSelectedSkiff().rimHex,
+        2.5,
+        0.92
+      );
       const skiffTrimMat = goldMat.clone();
       const wingCellMat = new THREE.MeshBasicMaterial({ color: 0xc084fc });
 
@@ -3001,6 +3268,15 @@
 
       const thrusters = [];
       const driftSparks = [];
+      const airBrakeFlaps = [];
+      const airBrakeGeo = new THREE.BoxGeometry(0.46, 0.03, 0.24);
+      const airBrakeMat = new THREE.MeshStandardMaterial({
+        color: 0x1e1b2e,
+        emissive: 0xf97316,
+        emissiveIntensity: 0.55,
+        roughness: 0.25,
+        metalness: 0.8,
+      });
 
       for (const side of [-1, 1]) {
         const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.95, 12), crimsonPaint);
@@ -3025,26 +3301,29 @@
         finTip.rotation.x = Math.PI / 2;
         finTip.position.set(side * 1.44, 0.51, -1.12);
 
-        body.add(rail, railTrim, wingMesh, wingCell, finTip);
+        const flapPivot = new THREE.Group();
+        flapPivot.position.set(side * 0.96, 0.45, -0.32);
+        const flapPlate = new THREE.Mesh(airBrakeGeo, airBrakeMat);
+        flapPlate.position.z = 0.11;
+        flapPivot.add(flapPlate);
+        airBrakeFlaps.push(flapPivot);
 
-        // Twin rear animated plasma thruster cones
+        body.add(rail, railTrim, wingMesh, wingCell, finTip, flapPivot);
+
+        // Twin rear shader-driven plasma thruster plumes
         const thrGroup = new THREE.Group();
         thrGroup.position.set(side * 0.38, 0.38, 0.42);
         const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.21, 0.28, 14), obsidianMat);
         nozzle.rotation.x = Math.PI / 2;
-        const innerFlame = new THREE.Mesh(
-          thrusterCoreGeo,
-          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
-        );
+        const innerMat = createPlasmaThrusterMaterial(0xf59e0b, 0xfef08a);
+        const outerMat = createPlasmaThrusterMaterial(0xa855f7, 0x38bdf8);
+        const innerFlame = new THREE.Mesh(thrusterCoreGeo, innerMat);
         innerFlame.position.z = 0.35;
-        const outerFlame = new THREE.Mesh(
-          thrusterSheathGeo,
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
-        );
+        const outerFlame = new THREE.Mesh(thrusterSheathGeo, outerMat);
         outerFlame.position.z = 0.48;
         thrGroup.add(nozzle, innerFlame, outerFlame);
         body.add(thrGroup);
-        thrusters.push({ innerFlame, outerFlame });
+        thrusters.push({ innerFlame, outerFlame, innerMat, outerMat });
 
         // Rear fin drift spark core
         const spark = new THREE.Mesh(
@@ -3056,6 +3335,12 @@
         body.add(spark);
         driftSparks.push(spark);
       }
+
+      const wingTipL = new THREE.Object3D();
+      wingTipL.position.set(-1.44, 0.48, -0.82);
+      const wingTipR = new THREE.Object3D();
+      wingTipR.position.set(1.44, 0.48, -0.82);
+      body.add(wingTipL, wingTipR);
 
       // Sculpted Nose Plasma Cannon Turret
       const turretGroup = new THREE.Group();
@@ -3096,20 +3381,64 @@
         body.add(dialRing);
       }
 
-      // Floating Holographic Dashboard Strip (Lap, Rank, Speed Arc, 3-Stage Drift Gauge, Weapon Slot)
+      // Floating Holographic Dashboard Strip with Animated Scanlines & Parallax Back-Glass
       const hudCanvas = document.createElement('canvas');
       hudCanvas.width = 1024;
       hudCanvas.height = 256;
       const hudTex = new THREE.CanvasTexture(hudCanvas);
       hudTex.colorSpace = THREE.SRGBColorSpace;
 
-      const hudPanel = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.96, 0.24),
-        new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, side: THREE.DoubleSide })
+      const hudBackGlass = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.98, 0.255),
+        new THREE.MeshBasicMaterial({ color: 0x090518, transparent: true, opacity: 0.48, depthWrite: false })
       );
+      hudBackGlass.position.set(0, 0.72, -0.935);
+      hudBackGlass.rotation.x = -0.24;
+
+      const hudMat = new THREE.ShaderMaterial({
+        transparent: true,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uMap: { value: hudTex },
+          uTime: globalShaderTime,
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv;
+          uniform sampler2D uMap;
+          uniform float uTime;
+          void main() {
+            vec4 c = texture2D(uMap, vUv);
+            if (c.a < 0.06) discard;
+            float scan = 0.90 + 0.10 * sin(vUv.y * 190.0 - uTime * 7.5);
+            float sweep = 0.05 * exp(-abs(fract(vUv.x - uTime * 0.22) - 0.5) * 18.0);
+            gl_FragColor = vec4(c.rgb * scan + vec3(0.22, 0.74, 0.98) * sweep, c.a);
+          }
+        `,
+      });
+      const hudPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.24), hudMat);
       hudPanel.position.set(0, 0.72, -0.92);
       hudPanel.rotation.x = -0.24;
-      body.add(hudPanel);
+      body.add(hudBackGlass, hudPanel);
+
+      // 3D Miniature Wireframe Track Radar mounted on right console brow
+      const cockpitRadarGroup = new THREE.Group();
+      cockpitRadarGroup.position.set(0.32, 0.59, -0.74);
+      cockpitRadarGroup.rotation.x = -0.38;
+      const radarRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.088, 0.098, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+      );
+      radarRing.rotation.x = -Math.PI / 2;
+      const radarTrackRoot = new THREE.Group();
+      cockpitRadarGroup.add(radarRing, radarTrackRoot);
+      body.add(cockpitRadarGroup);
 
       // Tactile Afrofuturist Flight Yoke (low-profile below y = 0.62m so forward VR sightline stays open)
       const yokeColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.048, 0.28, 12), obsidianMat);
@@ -3291,14 +3620,10 @@
       }
       body.add(gliderWingsGroup);
 
-      // Grounded Contact Shadow Plane (placed under playerSkiffRoot)
-      const shadowMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.2, 4.5),
-        new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
-      );
-      shadowMesh.rotation.x = -Math.PI / 2;
-      shadowMesh.position.set(0, 0.04, -0.9);
-      playerSkiffRoot.add(shadowMesh);
+      // Dual-Layer Soft Contact Shadow Planes (placed under playerSkiffRoot)
+      const shadowObj = createDualContactShadow(3.2, 4.5);
+      shadowObj.position.set(0, 0.04, -0.9);
+      playerSkiffRoot.add(shadowObj);
 
       body.userData = {
         hullMat: crimsonPaint,
@@ -3310,10 +3635,15 @@
         hudTex,
         driftSparks,
         thrusters,
+        airBrakeFlaps,
+        wingTipL,
+        wingTipR,
         aegisRing: aegisGroup,
         aegisHalo,
         gliderWingsGroup,
-        shadowMesh,
+        cockpitRadarGroup,
+        radarTrackRoot,
+        shadowObj,
         yokePivot,
         yokeGripAnchorL,
         yokeGripAnchorR,
@@ -3333,8 +3663,145 @@
     function applyPlayerSkiffStyle(skiffDef) {
       const ud = playerSkiffBody.userData;
       ud.hullMat.color.setHex(skiffDef.primary);
+      if (ud.hullMat.userData.rimUniforms) {
+        ud.hullMat.userData.rimUniforms.uRimColor.value.setHex(skiffDef.rimHex || skiffDef.accent);
+      }
       ud.trimMat.color.setHex(skiffDef.accent);
       ud.wingCellMat.color.setHex(skiffDef.cellHex);
+    }
+
+    // 3D Miniature Wireframe Radar Builders & Blips (reused across stages)
+    let radarCenter = new THREE.Vector3();
+    let radarScale = 0.0005;
+    let radarLine = null;
+    const radarBlips = [];
+    {
+      const blipGeo = new THREE.SphereGeometry(0.0075, 8, 6);
+      const { radarTrackRoot } = playerSkiffBody.userData;
+      [0xf5c542, 0x10b981, 0x3b82f6, 0xa855f7].forEach((hex, idx) => {
+        const b = new THREE.Mesh(blipGeo, new THREE.MeshBasicMaterial({ color: hex }));
+        if (idx === 0) b.scale.setScalar(1.35);
+        radarTrackRoot.add(b);
+        radarBlips.push(b);
+      });
+    }
+
+    function rebuildCockpitRadar() {
+      const { cockpitRadarGroup, radarTrackRoot } = playerSkiffBody.userData;
+      if (radarLine) {
+        radarTrackRoot.remove(radarLine);
+        radarLine.geometry.dispose();
+        radarLine.material.dispose();
+        radarLine = null;
+      }
+      if (!trackPts || trackPts.length === 0) {
+        cockpitRadarGroup.visible = false;
+        return;
+      }
+      cockpitRadarGroup.visible = true;
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const p of trackPts) {
+        if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+        if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+      }
+      radarCenter.set((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+      const maxSpan = Math.max(20, maxX - minX, maxZ - minZ);
+      radarScale = 0.155 / maxSpan;
+
+      const pts = [];
+      for (let i = 0; i < trackPts.length; i += 4) {
+        const p = trackPts[i];
+        pts.push(
+          (p.x - radarCenter.x) * radarScale,
+          (p.y - radarCenter.y) * radarScale,
+          (p.z - radarCenter.z) * radarScale
+        );
+      }
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+      radarLine = new THREE.LineLoop(lineGeo, lineMat);
+      radarTrackRoot.add(radarLine);
+    }
+
+    function updateCockpitRadar() {
+      const { cockpitRadarGroup, radarTrackRoot } = playerSkiffBody.userData;
+      cockpitRadarGroup.visible = gpState.phase !== 'podium';
+      if (!cockpitRadarGroup.visible) return;
+      radarTrackRoot.rotation.y = -(player.heading + Math.PI);
+      for (let i = 0; i < racers.length && i < radarBlips.length; i++) {
+        const r = racers[i];
+        const blip = radarBlips[i];
+        blip.position.set(
+          (r.pos.x - radarCenter.x) * radarScale,
+          (r.pos.y - radarCenter.y) * radarScale + 0.006,
+          (r.pos.z - radarCenter.z) * radarScale
+        );
+        blip.material.color.set(r.def.hex);
+      }
+    }
+
+    // Foreground High-Speed Cockpit Biome Motes (1 InstancedMesh draw call attached to camera)
+    const COCKPIT_MOTE_COUNT = 36;
+    const cockpitMoteData = [];
+    const cockpitMotes = new THREE.InstancedMesh(
+      new THREE.OctahedronGeometry(0.016, 0),
+      new THREE.MeshBasicMaterial({
+        color: 0xfcd34d,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+      COCKPIT_MOTE_COUNT
+    );
+    cockpitMotes.frustumCulled = false;
+    for (let i = 0; i < COCKPIT_MOTE_COUNT; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      cockpitMoteData.push({
+        x: side * (0.65 + Math.random() * 1.6),
+        y: (Math.random() - 0.35) * 1.4,
+        z: -0.8 - Math.random() * 6.5,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    camera.add(cockpitMotes);
+
+    function configureCockpitMotes(stage) {
+      const themeColors = {
+        meroe: 0xfcd34d,
+        serengeti: 0xfef08a,
+        kilimanjaro: 0xe0f2fe,
+        victoria: 0x99f6e4,
+        caldera: 0xff6b1a,
+      };
+      cockpitMotes.material.color.setHex(themeColors[stage.theme] || 0xfcd34d);
+    }
+
+    function updateCockpitMotes(dt, nowMs) {
+      if (gpState.phase === 'podium') {
+        cockpitMotes.visible = false;
+        return;
+      }
+      cockpitMotes.visible = true;
+      const speedStream = 1.6 + Math.max(0, player.speed) * 0.36;
+      const tSec = nowMs * 0.001;
+      _q1.identity();
+      const sStretch = 1.0 + clamp(player.speed / 28, 0, 2.4);
+      _v2.set(1, 1, sStretch);
+      for (let i = 0; i < COCKPIT_MOTE_COUNT; i++) {
+        const m = cockpitMoteData[i];
+        m.z += speedStream * dt;
+        if (m.z > 0.25) m.z = -7.2 - Math.random() * 1.5;
+        const sx = m.x + Math.sin(tSec * 2.2 + m.phase) * 0.08;
+        const sy = m.y + Math.cos(tSec * 1.8 + m.phase) * 0.08;
+        _v1.set(sx, sy, m.z);
+        _m4.compose(_v1, _q1, _v2);
+        cockpitMotes.setMatrixAt(i, _m4);
+      }
+      cockpitMotes.instanceMatrix.needsUpdate = true;
     }
 
     // Floating 3D Standings & Podium Holo-Board (visible in VR & Desktop post-race)
@@ -3676,14 +4143,19 @@
     // =========================================================================
     function buildRivalSkiffMesh(def) {
       const g = new THREE.Group();
-      const hullMat = new THREE.MeshStandardMaterial({
-        color: def.primary,
-        roughness: 0.22,
-        metalness: 0.85,
-        roughnessMap: vehicleFlakeRoughnessTex,
-        bumpMap: vehiclePanelBumpTex,
-        bumpScale: 0.03,
-      });
+      const hullMat = applySkiffFresnelShader(
+        new THREE.MeshStandardMaterial({
+          color: def.primary,
+          roughness: 0.22,
+          metalness: 0.85,
+          roughnessMap: vehicleFlakeRoughnessTex,
+          bumpMap: vehiclePanelBumpTex,
+          bumpScale: 0.03,
+        }),
+        def.rimHex || def.accent,
+        2.5,
+        0.95
+      );
       const accMat = new THREE.MeshStandardMaterial({
         color: def.accent,
         roughness: 0.20,
@@ -3798,49 +4270,85 @@
       trimGlow.position.set(0, 0.58, -0.35);
       g.add(trimGlow);
 
-      // Animated Sculpted Pilot Figure (leans dynamically into turns!)
+      // Articulated Expressive Rival Pilot Rig (Corner Lean, 12m Head-Tracking, Fist-Pump & Spear Flinch)
       const pilotGroup = new THREE.Group();
-      pilotGroup.position.set(0, 0.52, 0.05);
+      pilotGroup.position.set(0, 0.50, 0.08);
+      const pilotTorsoPivot = new THREE.Group();
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.24, 6, 10), obsidianMat);
       torso.position.y = 0.16;
       const shoulder = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.34, 6, 8), accMat);
       shoulder.rotation.z = Math.PI / 2;
       shoulder.position.y = 0.28;
+
+      const pilotHeadPivot = new THREE.Group();
+      pilotHeadPivot.position.set(0, 0.44, -0.02);
       const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 12), hullMat);
       helmet.scale.set(0.95, 1.0, 1.12);
-      helmet.position.set(0, 0.48, -0.02);
       const visor = new THREE.Mesh(
         new THREE.SphereGeometry(0.19, 12, 10, 0, Math.PI, Math.PI * 0.28, Math.PI * 0.32),
         goldGlowMat
       );
       visor.rotation.y = Math.PI;
-      visor.position.set(0, 0.48, -0.04);
-      pilotGroup.add(torso, shoulder, helmet, visor);
+      visor.position.z = -0.02;
+      pilotHeadPivot.add(helmet, visor);
+
+      const armGeo = new THREE.CapsuleGeometry(0.055, 0.26, 4, 8);
+      armGeo.rotateX(Math.PI / 2);
+      const pilotArmLPivot = new THREE.Group();
+      pilotArmLPivot.position.set(-0.22, 0.26, -0.02);
+      const armL = new THREE.Mesh(armGeo, obsidianMat);
+      armL.position.set(0.03, -0.03, -0.15);
+      pilotArmLPivot.add(armL);
+
+      const pilotArmRPivot = new THREE.Group();
+      pilotArmRPivot.position.set(0.22, 0.26, -0.02);
+      const armR = new THREE.Mesh(armGeo, accMat);
+      armR.position.set(-0.03, -0.03, -0.15);
+      pilotArmRPivot.add(armR);
+
+      const rivalYoke = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 0.04), goldMat);
+      rivalYoke.position.set(0, 0.22, -0.30);
+
+      pilotTorsoPivot.add(torso, shoulder, pilotHeadPivot, pilotArmLPivot, pilotArmRPivot);
+      pilotGroup.add(pilotTorsoPivot, rivalYoke);
       g.add(pilotGroup);
 
-      // Dynamic Twin Plasma Thruster Cones
-      const thrGeo = new THREE.ConeGeometry(0.15, 0.72, 12);
+      // Animated Shader Plasma Thruster Plumes
+      const thrGeo = new THREE.ConeGeometry(0.16, 0.78, 12);
       thrGeo.rotateX(Math.PI / 2);
-      const thrMat = new THREE.MeshBasicMaterial({
-        color: def.accent,
-        transparent: true,
-        opacity: 0.88,
-        blending: THREE.AdditiveBlending,
-      });
+      const thrMat = createPlasmaThrusterMaterial(def.rimHex || def.accent, 0xf5c542);
       const thrL = new THREE.Mesh(thrGeo, thrMat);
       thrL.position.set(-0.36, 0.42, 1.48);
       const thrR = thrL.clone();
       thrR.position.x = 0.36;
       g.add(thrL, thrR);
 
-      // Grounded Contact Shadow Blob
-      const shadowMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.9, 4.1),
-        new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, depthWrite: false, opacity: 0.82 })
+      // Animated Wing Air-Brake Flaps & Wingtip Ribbon Markers
+      const rivalBrakeGeo = new THREE.BoxGeometry(0.38, 0.03, 0.22);
+      const airBrakeL = new THREE.Mesh(rivalBrakeGeo, accMat);
+      airBrakeL.position.set(-0.82, 0.46, 0.72);
+      const airBrakeR = new THREE.Mesh(rivalBrakeGeo, accMat);
+      airBrakeR.position.set(0.82, 0.46, 0.72);
+      const wingTipL = new THREE.Object3D();
+      wingTipL.position.set(-1.22, 0.44, 0.35);
+      const wingTipR = new THREE.Object3D();
+      wingTipR.position.set(1.22, 0.44, 0.35);
+      g.add(airBrakeL, airBrakeR, wingTipL, wingTipR);
+
+      // Diegetic Hull Damage Plasma Arcs (visible briefly after EMP or Sun-Spear hit)
+      const damageArcs = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.035, 6, 18),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
       );
-      shadowMesh.rotation.x = -Math.PI / 2;
-      shadowMesh.position.set(0, 0.04, 0);
-      g.add(shadowMesh);
+      damageArcs.rotation.x = Math.PI / 2;
+      damageArcs.position.set(0, 0.55, -0.2);
+      damageArcs.visible = false;
+      g.add(damageArcs);
+
+      // Dual-Layer Soft Contact Shadow
+      const shadowObj = createDualContactShadow(2.9, 4.1);
+      shadowObj.position.set(0, 0.04, 0);
+      g.add(shadowObj);
 
       // Overhead Rank & Distance Sprite
       const tagCanvas = document.createElement('canvas');
@@ -3888,9 +4396,19 @@
         aegis,
         gliderWings: rivalGlider,
         pilotGroup,
+        pilotTorsoPivot,
+        pilotHeadPivot,
+        pilotArmLPivot,
+        pilotArmRPivot,
         thrL,
         thrR,
-        shadowMesh,
+        thrMat,
+        airBrakeL,
+        airBrakeR,
+        damageArcs,
+        wingTipL,
+        wingTipR,
+        shadowObj,
       };
       return g;
     }
@@ -3981,7 +4499,11 @@
     function buildExtrudedRoadGeometry(hw) {
       const positions = [];
       const uvs = [];
+      const colors = [];
       const indices = [];
+      const cols = [-hw, -hw * 0.85, hw * 0.85, hw];
+      const aoWeights = [0.68, 1.0, 1.0, 0.68];
+      const uCoords = [0, 0.075, 0.925, 1];
 
       for (let i = 0; i <= TRACK_SAMPLES; i++) {
         const idx = i % TRACK_SAMPLES;
@@ -3989,36 +4511,43 @@
         const b = trackBinormals[idx];
         const vCoord = i / TRACK_SAMPLES;
 
-        const left = _v1.copy(p).addScaledVector(b, -hw);
-        const right = _v2.copy(p).addScaledVector(b, hw);
-
-        positions.push(left.x, left.y, left.z, right.x, right.y, right.z);
-        uvs.push(0, vCoord, 1, vCoord);
+        for (let c = 0; c < 4; c++) {
+          _v1.copy(p).addScaledVector(b, cols[c]);
+          positions.push(_v1.x, _v1.y, _v1.z);
+          uvs.push(uCoords[c], vCoord);
+          const ao = aoWeights[c];
+          colors.push(ao, ao, ao);
+        }
 
         if (i < TRACK_SAMPLES) {
-          const base = i * 2;
-          indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          const row0 = i * 4;
+          const row1 = (i + 1) * 4;
+          for (let c = 0; c < 3; c++) {
+            indices.push(row0 + c, row0 + c + 1, row1 + c, row0 + c + 1, row1 + c + 1, row1 + c);
+          }
         }
       }
 
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       geo.setIndex(indices);
       geo.computeVertexNormals();
       return geo;
     }
 
     function buildViaductBellyGeometry(hw) {
-      // Closed sculpted underside girder hull beneath the ribbon
+      // Closed sculpted underside girder hull beneath the ribbon with baked keel AO
       const profile = [
-        [-hw - 1.38, -0.05],
-        [-hw * 0.65, -1.65],
-        [hw * 0.65, -1.65],
-        [hw + 1.38, -0.05],
+        [-hw - 1.38, -0.05, 0.78],
+        [-hw * 0.65, -1.65, 0.42],
+        [hw * 0.65, -1.65, 0.42],
+        [hw + 1.38, -0.05, 0.78],
       ];
       const positions = [];
       const uvs = [];
+      const colors = [];
       const indices = [];
       const cols = profile.length;
 
@@ -4032,6 +4561,8 @@
           _v1.copy(p).addScaledVector(b, profile[c][0]).addScaledVector(n, profile[c][1]);
           positions.push(_v1.x, _v1.y, _v1.z);
           uvs.push(c / (cols - 1), vCoord);
+          const ao = profile[c][2];
+          colors.push(ao, ao, ao);
         }
         if (i < TRACK_SAMPLES) {
           const row0 = i * cols;
@@ -4045,24 +4576,26 @@
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       geo.setIndex(indices);
       geo.computeVertexNormals();
       return geo;
     }
 
     function buildExtrudedCurbsGeometry(hw) {
-      // Smooth beveled Kente/Ndebele safety curbs extruded along both track edges
+      // Smooth beveled Kente/Ndebele safety curbs extruded along both track edges with baked seam AO
       const positions = [];
       const uvs = [];
+      const colors = [];
       const indices = [];
       let vertOffset = 0;
 
       for (const side of [-1, 1]) {
         const prof = [
-          [side * hw, -0.04],
-          [side * (hw + 0.34), 0.56],
-          [side * (hw + 1.12), 0.56],
-          [side * (hw + 1.38), -0.04],
+          [side * hw, -0.04, 0.56],
+          [side * (hw + 0.34), 0.56, 1.0],
+          [side * (hw + 1.12), 0.56, 1.0],
+          [side * (hw + 1.38), -0.04, 0.58],
         ];
         const cols = prof.length;
         for (let i = 0; i <= TRACK_SAMPLES; i++) {
@@ -4075,6 +4608,8 @@
             _v1.copy(p).addScaledVector(b, prof[c][0]).addScaledVector(n, prof[c][1]);
             positions.push(_v1.x, _v1.y, _v1.z);
             uvs.push(c / (cols - 1), vCoord);
+            const ao = prof[c][2];
+            colors.push(ao, ao, ao);
           }
           if (i < TRACK_SAMPLES) {
             const row0 = vertOffset + i * cols;
@@ -4090,6 +4625,7 @@
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       geo.setIndex(indices);
       geo.computeVertexNormals();
       return geo;
@@ -4228,15 +4764,19 @@
         roughnessMap: roadTexSet.roughnessMap,
         roughness: 0.72,
         metalness: 0.16,
+        vertexColors: true,
         side: THREE.DoubleSide,
       });
       stageMaterials.push(roadMat);
       stageGroup.add(new THREE.Mesh(buildExtrudedRoadGeometry(hw), roadMat));
 
-      // 2. Sculpted underside viaduct hull
-      stageGroup.add(new THREE.Mesh(buildViaductBellyGeometry(hw), obsidianMat));
+      // 2. Sculpted underside viaduct hull with baked keel AO
+      const viaductMat = obsidianMat.clone();
+      viaductMat.vertexColors = true;
+      stageMaterials.push(viaductMat);
+      stageGroup.add(new THREE.Mesh(buildViaductBellyGeometry(hw), viaductMat));
 
-      // 3. Continuous beveled Kente / Ndebele safety curbs
+      // 3. Continuous beveled Kente / Ndebele safety curbs with baked seam AO
       const curbTexSet = buildCurbTextures(currentStage);
       stageTextures.push(curbTexSet.map, curbTexSet.bumpMap);
       const curbMat = new THREE.MeshStandardMaterial({
@@ -4245,6 +4785,7 @@
         bumpScale: 0.06,
         roughness: 0.42,
         metalness: 0.22,
+        vertexColors: true,
         side: THREE.DoubleSide,
       });
       stageMaterials.push(curbMat);
@@ -4292,6 +4833,23 @@
             transparent: true,
             opacity: 0.92,
           });
+          zoneMat.customProgramCacheKey = () => 'ice-fresnel-v1';
+          zoneMat.onBeforeCompile = (shader) => {
+            shader.uniforms.uIceTime = globalShaderTime;
+            shader.fragmentShader = shader.fragmentShader
+              .replace(
+                '#include <common>',
+                `#include <common>
+                uniform float uIceTime;`
+              )
+              .replace(
+                '#include <dithering_fragment>',
+                `float iceF = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2);
+                float glint = 0.8 + 0.2 * sin(vViewPosition.x * 12.0 + uIceTime * 3.0);
+                gl_FragColor.rgb += vec3(0.45, 0.88, 1.0) * iceF * 0.65 * glint;
+                #include <dithering_fragment>`
+              );
+          };
         } else {
           zoneMat = new THREE.MeshStandardMaterial({
             map: shortcutDirtTex,
@@ -4399,21 +4957,73 @@
 
       let groundMat;
       if (currentStage.theme === 'caldera') {
-        groundMat = new THREE.MeshStandardMaterial({
-          map: magmaTex,
-          emissiveMap: magmaTex,
-          emissive: new THREE.Color(0xff6b1a),
-          emissiveIntensity: 1.55,
-          roughness: 0.45,
-          metalness: 0.1,
+        groundMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uMap: { value: magmaTex },
+            uTime: globalShaderTime,
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            varying vec2 vUv;
+            uniform sampler2D uMap;
+            uniform float uTime;
+            void main() {
+              vec2 uvA = vUv * 12.0 + vec2(uTime * 0.032, uTime * 0.018);
+              vec2 uvB = vUv * 20.0 + vec2(-uTime * 0.024, uTime * 0.029);
+              vec3 c1 = texture2D(uMap, uvA).rgb;
+              vec3 c2 = texture2D(uMap, uvB).rgb;
+              float conv = 0.72 + 0.28 * sin(vUv.x * 48.0 + uTime * 2.2) * cos(vUv.y * 48.0 - uTime * 1.9);
+              vec3 col = mix(vec3(0.08, 0.02, 0.02), (c1 * 0.6 + c2 * 0.4) * 1.45, conv);
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `,
+        });
+      } else if (currentStage.theme === 'victoria') {
+        groundMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uMap: { value: waterfallTex },
+            uTime: globalShaderTime,
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vViewPos;
+            void main() {
+              vUv = uv;
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              vViewPos = -mv.xyz;
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: `
+            varying vec2 vUv;
+            varying vec3 vViewPos;
+            uniform sampler2D uMap;
+            uniform float uTime;
+            void main() {
+              vec2 uv1 = vUv * 14.0 + vec2(uTime * 0.08, uTime * 0.14);
+              vec2 uv2 = vUv * 22.0 + vec2(-uTime * 0.06, uTime * 0.11);
+              float caus1 = texture2D(uMap, uv1).g;
+              float caus2 = texture2D(uMap, uv2).b;
+              float caustic = smoothstep(0.45, 0.95, caus1 * 0.55 + caus2 * 0.45);
+              vec3 baseWater = mix(vec3(0.02, 0.24, 0.28), vec3(0.08, 0.62, 0.58), caustic);
+              float distFade = clamp(1.0 - length(vViewPos) * 0.0022, 0.2, 1.0);
+              gl_FragColor = vec4(baseWater + vec3(0.35, 0.95, 0.9) * caustic * 0.35 * distFade, 1.0);
+            }
+          `,
         });
       } else {
         const gTex = buildStageGroundTexture(currentStage);
         stageTextures.push(gTex);
         groundMat = new THREE.MeshStandardMaterial({
           map: gTex,
-          roughness: currentStage.theme === 'victoria' ? 0.16 : 0.88,
-          metalness: currentStage.theme === 'victoria' ? 0.35 : 0.04,
+          roughness: 0.88,
+          metalness: 0.04,
         });
       }
       stageMaterials.push(groundMat);
@@ -4465,6 +5075,10 @@
 
       // 11. Stage-Specific Dynamic Telegraph-Warned Track Hazards
       buildStageHazards(currentStage, hw);
+
+      // 12. Rebuild Miniature Wireframe Radar & Foreground Biome Motes
+      rebuildCockpitRadar();
+      configureCockpitMotes(currentStage);
     }
 
     function buildAerialShortcuts(stage, outerGeo, innerGeo, outerMat, innerMat) {
@@ -5128,8 +5742,8 @@
           new THREE.Vector2(2.4, 9), new THREE.Vector2(1.7, 9.5), new THREE.Vector2(1.3, 14),
           new THREE.Vector2(0.4, 15.5), new THREE.Vector2(0.01, 16),
         ];
-        const towerGeo = new THREE.LatheGeometry(towerPts, 10);
-        const towerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.25 });
+        const towerGeo = applyVerticalVertexAO(new THREE.LatheGeometry(towerPts, 10), 0, 16, 0.46, 1.0);
+        const towerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.25, vertexColors: true });
         const finGeo = new THREE.OctahedronGeometry(1.1, 0);
         const ringGeo = new THREE.TorusGeometry(3.8, 0.28, 10, 28);
         const palmTrunkGeo = new THREE.CylinderGeometry(0.28, 0.55, 8, 8);
@@ -5293,11 +5907,11 @@
         });
       } else if (stage.theme === 'kilimanjaro') {
         // Smooth snow-draped mountain peaks + translucent blue-ice crystals + trail braziers
-        const peakGeo = new THREE.ConeGeometry(9.5, 28, 12);
+        const peakGeo = applyVerticalVertexAO(new THREE.ConeGeometry(9.5, 28, 12), -14, 14, 0.55, 1.0);
         const crystalGeo = new THREE.CylinderGeometry(0.18, 1.35, 9.5, 6);
         const brazierGeo = new THREE.SphereGeometry(0.95, 10, 8);
 
-        const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65, metalness: 0.08 });
+        const snowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65, metalness: 0.08, vertexColors: true });
         const crystalMat = new THREE.MeshStandardMaterial({
           color: 0x7dd3fc,
           emissive: 0x0369a1,
@@ -5350,18 +5964,36 @@
         });
       } else if (stage.theme === 'victoria') {
         // Basalt canyon walls + roaring animated UV-scrolling waterfall curtains + suspension energy-bridges + tropical ferns
-        const cliffGeo = new THREE.CylinderGeometry(3.8, 5.6, 30, 6);
-        const cliffMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.85, metalness: 0.12 });
+        const cliffGeo = applyVerticalVertexAO(new THREE.CylinderGeometry(3.8, 5.6, 30, 6), -15, 15, 0.4, 1.0);
+        const cliffMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.85, metalness: 0.12, vertexColors: true });
         const fallGeo = new THREE.PlaneGeometry(11, 28);
-        const fallMat = new THREE.MeshStandardMaterial({
-          map: waterfallTex,
-          emissiveMap: waterfallTex,
-          emissive: new THREE.Color(0x0d9488),
-          emissiveIntensity: 0.45,
-          roughness: 0.18,
+        const fallMat = new THREE.ShaderMaterial({
           transparent: true,
-          opacity: 0.9,
+          depthWrite: false,
           side: THREE.DoubleSide,
+          uniforms: {
+            uMap: { value: waterfallTex },
+            uTime: globalShaderTime,
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            varying vec2 vUv;
+            uniform sampler2D uMap;
+            uniform float uTime;
+            void main() {
+              vec3 c1 = texture2D(uMap, vUv * vec2(1.0, 2.0) + vec2(0.0, uTime * 1.15)).rgb;
+              vec3 c2 = texture2D(uMap, vUv * vec2(1.6, 3.0) + vec2(0.15, uTime * 0.72)).rgb;
+              float feather = smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+              vec3 foam = mix(c1 * 0.6 + c2 * 0.4, vec3(0.85, 0.99, 0.97), 0.25);
+              gl_FragColor = vec4(foam, 0.88 * feather);
+            }
+          `,
         });
         const fernGeo = new THREE.ConeGeometry(3.4, 2.5, 8);
         const fernMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
@@ -5420,12 +6052,13 @@
         stageGroup.add(cableInst);
       } else {
         // Stage 5: Jagged volcanic obsidian spires + glowing magma fissure seams + 3 warm PointLights
-        const spireGeo = new THREE.ConeGeometry(4.2, 26, 7);
+        const spireGeo = applyVerticalVertexAO(new THREE.ConeGeometry(4.2, 26, 7), -13, 13, 0.42, 0.98);
         const seamGeo = new THREE.ConeGeometry(1.6, 12, 5);
         const spireMat = new THREE.MeshStandardMaterial({
           color: 0x16111f,
           roughness: 0.24,
           metalness: 0.55,
+          vertexColors: true,
         });
         const seamMat = new THREE.MeshBasicMaterial({ color: 0xff6b1a });
         stageMaterials.push(spireMat, seamMat);
@@ -5548,6 +6181,13 @@
         bumperSfxCooldown: 0,
         driftStageNotified: 0,
         wallSide: 'right',
+        celebrateTimer: 0,
+        flinchBlend: 0,
+        damageSparkTimer: 0,
+        airBrakeBlend: 0,
+        headTrackYaw: 0,
+        trailL: (() => { const tr = new WingtipTrail(14); scene.add(tr.mesh); return tr; })(),
+        trailR: (() => { const tr = new WingtipTrail(14); scene.add(tr.mesh); return tr; })(),
       };
     });
 
@@ -5738,31 +6378,48 @@
         r.bumperSfxCooldown = 0;
         r.driftStageNotified = 0;
         r.wallSide = 'right';
+        r.celebrateTimer = 0;
+        r.flinchBlend = 0;
+        r.damageSparkTimer = 0;
+        r.airBrakeBlend = 0;
+        r.headTrackYaw = 0;
+        r.trailL?.reset();
+        r.trailR?.reset();
 
-        syncRacerTransform(r);
+        syncRacerTransform(r, 0.016, performance.now());
       }
     }
 
-    function syncRacerTransform(r) {
+    function syncRacerTransform(r, dt = 0.016, nowMs = performance.now()) {
       r.mesh.position.copy(r.pos);
       const trackRoll = trackRolls[r.segIdx] || 0;
+      const tp = trackPts[r.segIdx];
+      const tb = trackBinormals[r.segIdx];
+      const surfY = tp ? tp.y + tb.y * r.lateral : r.pos.y;
+      const heightGap = Math.max(0, r.pos.y - surfY);
+
+      if (r.celebrateTimer > 0) r.celebrateTimer = Math.max(0, r.celebrateTimer - dt);
+      if (r.damageSparkTimer > 0) r.damageSparkTimer = Math.max(0, r.damageSparkTimer - dt);
+
       if (r.def.isPlayer) {
         r.mesh.rotation.set(0, r.heading + Math.PI, 0);
         const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
         playerSkiffBody.rotation.set(r.gliderPitch * 0.45, spinYaw, r.bank + trackRoll * 0.55);
         playerSkiffBody.visible = r.invulnTimer <= 0 || Math.floor(r.invulnTimer * 16) % 2 === 0;
-        const gw = playerSkiffBody.userData.gliderWingsGroup;
-        if (gw) {
-          gw.visible = r.gliderDeploy > 0.03;
-          if (gw.visible) gw.scale.set(r.gliderDeploy, 1, 1);
+        const ud = playerSkiffBody.userData;
+        if (ud.gliderWingsGroup) {
+          ud.gliderWingsGroup.visible = r.gliderDeploy > 0.03;
+          if (ud.gliderWingsGroup.visible) ud.gliderWingsGroup.scale.set(r.gliderDeploy, 1, 1);
         }
-        const tp = trackPts[r.segIdx];
-        const tb = trackBinormals[r.segIdx];
-        const surfY = tp ? tp.y + tb.y * r.lateral : r.pos.y;
-        const heightGap = Math.max(0, r.pos.y - surfY);
-        const shadowMesh = playerSkiffBody.userData.shadowMesh;
-        shadowMesh.position.y = Math.min(-0.02, -heightGap + 0.04);
-        shadowMesh.material.opacity = clamp(0.85 - heightGap * 0.12, 0.15, 0.85);
+        updateDualContactShadow(ud.shadowObj, heightGap);
+
+        // Wingtip Drift / Boost Ribbon Trails
+        const emitTrail = r.drifting || r.boostTimer > 0 || Math.abs(r.bank) > 0.17;
+        const trailCol = r.driftCharge >= 1.6 ? 0xc084fc : r.driftCharge >= 0.7 || r.boostTimer > 0 ? 0xf5c542 : 0x38bdf8;
+        ud.wingTipL.getWorldPosition(_v1);
+        ud.wingTipR.getWorldPosition(_v2);
+        r.trailL.update(dt, emitTrail, _v1, _up, trailCol, 0.15);
+        r.trailR.update(dt, emitTrail, _v2, _up, trailCol, 0.15);
       } else {
         const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
         r.mesh.rotation.set(r.gliderPitch * 0.4, r.heading + Math.PI + spinYaw, r.bank + trackRoll * 0.75);
@@ -5772,21 +6429,74 @@
           ud.gliderWings.visible = r.gliderDeploy > 0.05;
           if (ud.gliderWings.visible) ud.gliderWings.scale.set(r.gliderDeploy, 1, 1);
         }
-        if (ud.pilotGroup) {
-          ud.pilotGroup.rotation.z = clamp(r.bank * 1.45, -0.42, 0.42);
-          ud.pilotGroup.rotation.y = clamp(r.bank * 0.55, -0.25, 0.25);
+
+        // Articulated Rival Pilot Expressions: Lean + 12m Rivalry Head-Tracking + Spear Flinch + Weapon Fist-Pump
+        let incomingSpear = false;
+        for (const pr of activeProjectiles) {
+          if (pr.kind === 'spear' && pr.target === r && pr.mesh.position.distanceTo(r.pos) < 38) {
+            incomingSpear = true;
+            break;
+          }
         }
+        r.flinchBlend = lerp(r.flinchBlend, incomingSpear ? 1.0 : 0.0, clamp(dt * 12, 0, 1));
+
+        const distToPlayer = r.pos.distanceTo(player.pos);
+        let desiredHeadYaw = clamp(r.bank * 0.45, -0.25, 0.25);
+        if (distToPlayer <= 12.0 && gpState.phase === 'racing') {
+          const toPlayerWorld = Math.atan2(player.pos.x - r.pos.x, player.pos.z - r.pos.z);
+          desiredHeadYaw = clamp(shortestAngleDiff(r.heading, toPlayerWorld), -0.95, 0.95);
+        }
+        r.headTrackYaw = lerp(r.headTrackYaw, desiredHeadYaw, clamp(dt * 7.5, 0, 1));
+
+        if (ud.pilotTorsoPivot) {
+          ud.pilotTorsoPivot.rotation.z = clamp(r.bank * 1.65, -0.45, 0.45);
+          ud.pilotTorsoPivot.rotation.x = r.flinchBlend * 0.44;
+          ud.pilotTorsoPivot.position.y = -r.flinchBlend * 0.08;
+        }
+        if (ud.pilotHeadPivot) {
+          ud.pilotHeadPivot.rotation.y = r.headTrackYaw;
+          ud.pilotHeadPivot.rotation.x = r.flinchBlend * 0.25;
+        }
+        if (ud.pilotArmRPivot) {
+          const pumpAngle = r.celebrateTimer > 0 ? -2.15 + Math.sin(nowMs * 0.024) * 0.32 : 0;
+          ud.pilotArmRPivot.rotation.x = lerp(ud.pilotArmRPivot.rotation.x, pumpAngle, clamp(dt * 12, 0, 1));
+        }
+
+        // Animated Plasma Thrusters & Air-Brake Flaps
+        const speedFrac = clamp(Math.abs(r.speed) / 52, 0, 1.35);
+        const flameLen = 0.7 + speedFrac * 0.95 + (r.boostTimer > 0 ? 0.85 : 0);
         if (ud.thrL && ud.thrR) {
-          const flameLen = 0.7 + clamp(Math.abs(r.speed) / 52, 0, 1.3) * 0.95 + (r.boostTimer > 0 ? 0.8 : 0);
           ud.thrL.scale.set(1, 1, flameLen);
           ud.thrR.scale.set(1, 1, flameLen);
+          if (ud.thrMat) ud.thrMat.uniforms.uIntensity.value = 0.55 + speedFrac * 0.55 + (r.boostTimer > 0 ? 0.5 : 0);
         }
-        if (ud.shadowMesh && trackPts[r.segIdx]) {
-          const surfY = trackPts[r.segIdx].y + trackBinormals[r.segIdx].y * r.lateral;
-          const heightGap = Math.max(0, r.pos.y - surfY);
-          ud.shadowMesh.position.y = Math.min(-0.02, -heightGap + 0.04);
-          ud.shadowMesh.material.opacity = clamp(0.82 - heightGap * 0.14, 0.15, 0.82);
+        const rivalBrakeTarget = Math.abs(r.bank) > 0.16 || r.spinTimer > 0 ? 1 : 0;
+        r.airBrakeBlend = lerp(r.airBrakeBlend, rivalBrakeTarget, clamp(dt * 10, 0, 1));
+        if (ud.airBrakeL && ud.airBrakeR) {
+          ud.airBrakeL.rotation.x = r.airBrakeBlend * 0.65;
+          ud.airBrakeR.rotation.x = r.airBrakeBlend * 0.65;
         }
+
+        // Diegetic Hull Damage Plasma Arcs
+        if (ud.damageArcs) {
+          ud.damageArcs.visible = r.damageSparkTimer > 0 && Math.sin(nowMs * 0.055) > -0.35;
+          if (ud.damageArcs.visible) {
+            ud.damageArcs.rotation.z = Math.sin(nowMs * 0.04) * 0.4;
+            if (Math.random() < 0.25) {
+              _v4.set((Math.random() - 0.5) * 6, 3 + Math.random() * 4, (Math.random() - 0.5) * 6);
+              spawnSpark(r.pos, _v4, 0x38bdf8, 0.22, 0.9, 12);
+            }
+          }
+        }
+
+        if (ud.shadowObj) updateDualContactShadow(ud.shadowObj, heightGap);
+
+        const emitRivalTrail = r.boostTimer > 0 || Math.abs(r.bank) > 0.16;
+        const rTrailCol = r.boostTimer > 0 ? 0xf5c542 : r.def.rimHex || r.def.accent;
+        ud.wingTipL.getWorldPosition(_v1);
+        ud.wingTipR.getWorldPosition(_v2);
+        r.trailL.update(dt, emitRivalTrail, _v1, _up, rTrailCol, 0.14);
+        r.trailR.update(dt, emitRivalTrail, _v2, _up, rTrailCol, 0.14);
       }
     }
 
@@ -5810,6 +6520,7 @@
       if (victim.aegisTimer > 0 || victim.invulnTimer > 0 || victim.spinTimer > 0 || victim.finished) return;
       victim.spinTimer = 0.95;
       victim.invulnTimer = 2.0;
+      victim.damageSparkTimer = 2.6;
       victim.speed *= 0.28;
       victim.drifting = false;
       victim.driftCharge = 0;
@@ -6046,6 +6757,7 @@
               spawnShockwave(pr.mesh.position, 0xf5c542, 4.5);
             } else {
               triggerSpinOut(r);
+              if (pr.owner && pr.owner !== r) pr.owner.celebrateTimer = 1.65;
             }
             scene.remove(pr.mesh);
             activeProjectiles.splice(i, 1);
@@ -6096,6 +6808,7 @@
               spawnShockwave(em.mesh.position, 0xf5c542, 4.5);
             } else {
               triggerSpinOut(r);
+              if (em.owner && em.owner !== r) em.owner.celebrateTimer = 1.65;
             }
             scene.remove(em.mesh);
             activeEmps.splice(i, 1);
@@ -7475,7 +8188,7 @@
 
       if (gpState.phase !== 'racing' && gpState.phase !== 'finished') {
         r.speed = 0;
-        syncRacerTransform(r);
+        syncRacerTransform(r, dt, performance.now());
         return;
       }
 
@@ -7698,10 +8411,20 @@
           ud.aegisHalo.rotation.z += dt * 4.5;
         }
 
-        const flameLen = 0.7 + clamp(Math.abs(r.speed) / 52, 0, 1.35) * 0.9 + (r.boostTimer > 0 ? 0.9 : 0);
+        const speedFrac = clamp(Math.abs(r.speed) / 52, 0, 1.35);
+        const flameLen = 0.7 + speedFrac * 0.9 + (r.boostTimer > 0 ? 0.9 : 0);
+        const thrInt = 0.52 + speedFrac * 0.62 + (r.boostTimer > 0 ? 0.5 : 0);
         for (const th of ud.thrusters) {
           th.innerFlame.scale.set(1, 1, flameLen);
           th.outerFlame.scale.set(1, 1, flameLen * 1.15);
+          if (th.innerMat) th.innerMat.uniforms.uIntensity.value = thrInt;
+          if (th.outerMat) th.outerMat.uniforms.uIntensity.value = thrInt * 0.88;
+        }
+
+        const brakeFlapTarget = (brakeOrDrift > 0.25 && !r.drifting) || (r.drifting && r.driftCharge >= 1.4) ? 1 : 0;
+        r.airBrakeBlend = lerp(r.airBrakeBlend, brakeFlapTarget, clamp(dt * 12, 0, 1));
+        if (ud.airBrakeFlaps) {
+          for (const flap of ud.airBrakeFlaps) flap.rotation.x = r.airBrakeBlend * 0.68;
         }
 
         // 3-Stage Drift Spark Progression: Blue (0.15s) -> Gold (0.7s) -> Hyper-Violet (1.6s)
@@ -7732,7 +8455,7 @@
         r.mesh.userData.aegis.visible = r.aegisTimer > 0;
       }
 
-      syncRacerTransform(r);
+      syncRacerTransform(r, dt, performance.now());
     }
 
     // =========================================================================
@@ -8011,8 +8734,10 @@
         updateRankingsAndTags();
       }
 
-      // Animate UV-scrolling PBR maps, solar collector rings, Aegis shader & speed streaks
-      aegisUniforms.uTime.value = now * 0.001;
+      // Animate UV-scrolling PBR maps, shader clocks, solar collector rings, radar & biome motes
+      const secNow = now * 0.001;
+      globalShaderTime.value = secNow;
+      aegisUniforms.uTime.value = secNow;
       boostPadTex.offset.y = (boostPadTex.offset.y - dt * 2.4) % 1;
       gliderRampTex.offset.y = (gliderRampTex.offset.y - dt * 2.8) % 1;
       holoGateTex.offset.x = (holoGateTex.offset.x + dt * 0.35) % 1;
@@ -8022,6 +8747,9 @@
         magmaTex.offset.x = (magmaTex.offset.x + dt * 0.03) % 1;
         magmaTex.offset.y = (magmaTex.offset.y + dt * 0.02) % 1;
       }
+
+      updateCockpitRadar();
+      updateCockpitMotes(dt, now);
 
       if (solarCollectorRings) {
         for (let i = 0; i < solarCollectorRings.count; i++) {
@@ -8135,6 +8863,7 @@
       throttleValue: tactileState.throttleValue,
       wristAimHand: tactileState.aimHand,
       lockedTarget: Boolean(tactileState.lockedRival || tactileState.lockedHazard),
+      radarActive: Boolean(playerSkiffBody.userData.cockpitRadarGroup?.visible),
     });
 
     renderer.setAnimationLoop(animate);
