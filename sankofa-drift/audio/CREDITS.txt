@@ -1,20 +1,21 @@
-SANKOFA DRIFT VR — Audio Assets & License Credits
-====================================================
+SANKOFA DRIFT VR — CC0 / Public Domain Recorded Audio Credits
+====================================================================
+All audio samples bundled in /audio/ are built strictly from Creative Commons Zero
+(CC0 1.0 Universal) and Public Domain recorded sound sources via scripts/build-audio.mjs:
 
-All audio files in this directory are licensed under Creative Commons Zero (CC0 1.0 Universal / Public Domain), originally created by Kenney (https://kenney.nl):
+1. Wikimedia Commons (CC0 / Public Domain):
+   - Djembe.ogg (Public Domain) — acoustic hand-drum bass/body transients (music_drums, music_bass)
+   - Ceramic_Djembe.wav (CC0 1.0) — ceramic djembe open tone strikes (music_drums)
+   - Djembe_accompaniment.ogg (CC0 1.0) — djembe accompaniment & slaps (music_drums)
+   - Fog_signal_Bremerhaven.ogg (CC0 1.0) — acoustic brass foghorn (countdown_horn, music_bass)
+   - ARP-Solina_ViolaViolinHorn_modulated_Akkord_CrescendoSustain.ogg (Public Domain) — analog Solina string/brass chord (countdown_horn, music_pad)
+   - Explosion_10.ogg & Explosion-LS100155.ogg (Public Domain) — concussive explosion layers (explosion_boom)
+   - Crash_(1)_Sample.wav (CC0 1.0) — metallic vehicle crash transients (crash_heavy)
 
-- engine.ogg
-  Source: Kenney Sci-Fi Sounds (engine_circular_000.ogg)
-  License: CC0 1.0 Universal
+2. OpenGameArt (CC0 1.0 Universal):
+   - domasx2 — Racing Car Engine Sound Loops (loop_0.wav, loop_2_0.wav, loop_5_0.wav) -> engine_idle, engine_mid, engine_high
+   - Kenney.nl — 51 UI Sound Effects (UI_SFX_Set.zip) -> ui_click
+   - rubberduck — 100 CC0 SFX & 80 CC0 RPG SFX (metal impacts, scrapes, gravel, whooshes) -> crash_light, wall_grind, drift_screech, surface_gravel_ice, missile_launch
 
-- crash.ogg
-  Source: Kenney Impact Sounds (impact_metal_heavy_000.ogg)
-  License: CC0 1.0 Universal
-
-- skid.ogg
-  Source: Kenney Sci-Fi Sounds (force_field_000.ogg)
-  License: CC0 1.0 Universal
-
-- thruster.ogg
-  Source: Kenney Sci-Fi Sounds (thruster_fire_000.ogg)
-  License: CC0 1.0 Universal
+3. Kenney.nl (CC0 1.0 Universal):
+   - Sci-Fi Sounds & Impact Sounds (engine_circular_000.ogg, thruster_fire_000.ogg, force_field_000.ogg, impact_metal_heavy_000.ogg) -> thruster/afterburner, shield_hum, engine/impact layering

@@ -1,6 +1,10 @@
 worker.js
 wrangler.jsonc
 README.md
+scripts
+package.json
+package-lock.json
 .wrangler
 node_modules
+.gitignore
 .DS_Store

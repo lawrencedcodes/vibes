@@ -16,11 +16,20 @@ Afrofuturist WebXR solar-skiff racing and combat built with Three.js + WebXR, ba
    npx wrangler deploy
    ```
 
-### Local Development
+### Local Development & Asset Pipeline
+Rebuild the zero-login CC0 HDRI (`textures/hdr/`), PBR (`textures/pbr/`), Draco `.glb` (`models/`), and 18 recorded CC0 Ogg Vorbis (`audio/`) assets locally at any time (no Blender or API keys required):
+```bash
+npm install
+npm run build:assets
+npm run build:audio
+```
+
 Run the Worker + static assets locally with Wrangler (uses local KV emulation automatically):
 ```bash
 npx wrangler dev
 ```
+
+Modular client source lives under `src/` (`constants.js`, `network.js`, `audio.js`, `graphics.js`, `skiffs.js`, `tracks.js`, `physics.js`, `main.js`). `.assetsignore` excludes build scripts and `node_modules` from Worker static asset uploads.
 
 If the game is opened offline or before configuring `LEADERBOARD_KV`, all `/api/*` requests use a 5-second timeout and automatically fall back to local `localStorage` Personal Best & Sovereign Developer Ghosts.
 

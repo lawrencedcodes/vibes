@@ -1,0 +1,1440 @@
+import * as THREE from 'three';
+import { TRACK_SAMPLES, worldState, clamp, lerp, _v1, _v2, _v3, _q1 } from './constants.js';
+
+const SAMPLE_MANIFEST = [
+  ['engine_idle', './audio/engine_idle.ogg'],
+  ['engine_mid', './audio/engine_mid.ogg'],
+  ['engine_high', './audio/engine_high.ogg'],
+  ['afterburner_whoosh', './audio/afterburner_whoosh.ogg'],
+  ['drift_screech', './audio/drift_screech.ogg'],
+  ['surface_gravel_ice', './audio/surface_gravel_ice.ogg'],
+  ['crash_heavy', './audio/crash_heavy.ogg'],
+  ['crash_light', './audio/crash_light.ogg'],
+  ['wall_grind', './audio/wall_grind.ogg'],
+  ['missile_launch', './audio/missile_launch.ogg'],
+  ['missile_flyby', './audio/missile_flyby.ogg'],
+  ['explosion_boom', './audio/explosion_boom.ogg'],
+  ['shield_hum', './audio/shield_hum.ogg'],
+  ['ui_click', './audio/ui_click.ogg'],
+  ['countdown_horn', './audio/countdown_horn.ogg'],
+  ['music_drums', './audio/music_drums.ogg'],
+  ['music_bass', './audio/music_bass.ogg'],
+  ['music_pad', './audio/music_pad.ogg'],
+];
+
+export class SoundEngine {
+  constructor() {
+    this.listener = null;
+    this.ctx = null;
+    this.masterLimiter = null;
+    this.safetyClipper = null;
+    this.master = null;
+    this.sfxBus = null;
+    this.musicCompressor = null;
+    this.musicDuckGain = null;
+    this.musicBus = null;
+
+    this.muted = false;
+    this.unlocked = false;
+    this.musicVolume = 0.72;
+    this.sfxVolume = 0.85;
+    this.mixBalance = 0.5;
+    this.outputMode = 'headphones';
+    this.stageTheme = 'meroe';
+    this.pendingStageAcoustics = null;
+
+    // Crossfeed & Biome Convolution Reverb
+    this.directGain = null;
+    this.directGainR = null;
+    this.crossGain = null;
+    this.crossGainR = null;
+    this.convolverNode = null;
+    this.reverbWetGain = null;
+    this.sfxReverbSend = null;
+    this.stageIRs = new Map();
+
+    // Decoded CC0 Sample Bank
+    this.buffers = new Map();
+    this.loadedSampleCount = 0;
+    this.audioAssetsLoaded = false;
+    this._loadingPromise = null;
+
+    // Warm saturation curves (engine & safety soft clip)
+    this.softClipCurve = null;
+    this.safetyClipCurve = null;
+
+    // 3-Band Sample-Crossfading Skiff Engine Synth
+    this.engineSumGain = null;
+    this.engineFilter = null;
+    this.engineMasterGain = null;
+    this.bandIdleGain = null;
+    this.bandMidGain = null;
+    this.bandHighGain = null;
+    this.engineIdleSrc = null;
+    this.engineMidSrc = null;
+    this.engineHighSrc = null;
+    this.engineSourcesStarted = false;
+
+    // Drift, Surface & Afterburner Layers
+    this.driftSrc = null;
+    this.driftFilter = null;
+    this.driftGain = null;
+    this.surfaceSrc = null;
+    this.surfaceFilter = null;
+    this.surfaceGain = null;
+    this.prevBoosting = false;
+    this.prevThrottle = 0;
+    this.blowoffCooldown = 0;
+
+    // Wall-Grind & Aegis Energy Shield Loops
+    this.wallGrindSrc = null;
+    this.wallGrindFilter = null;
+    this.wallGrindGain = null;
+    this.shieldSrc = null;
+    this.shieldGain = null;
+
+    // Environmental Landmark, Wind & Spatial Hazard Pool
+    this.ambienceSrc = null;
+    this.ambienceFilter = null;
+    this.ambienceGain = null;
+    this.landmarkSrc = null;
+    this.landmarkPanner = null;
+    this.landmarkFilter = null;
+    this.landmarkGain = null;
+    this.hazardPool = [];
+    this.lastOccMetrics = { occludedCount: 0, activeSpatial: 0 };
+
+    // Synchronized 3-Stem Afrofuturist Soundtrack
+    this.stemDrumsGain = null;
+    this.stemBassGain = null;
+    this.stemPadGain = null;
+    this.musicFilter = null;
+    this.stemDrumsSrc = null;
+    this.stemBassSrc = null;
+    this.stemPadSrc = null;
+    this.musicStemsStarted = false;
+
+    // Spatial Rivals
+    this.rivalEmitters = new Map();
+  }
+
+  attachListener(listener) {
+    this.listener = listener;
+  }
+
+  _safeFreq(f) {
+    const maxF = this.ctx ? Math.min(18000, this.ctx.sampleRate * 0.44) : 18000;
+    return clamp(f, 28, maxF);
+  }
+
+  _safeGain(g) {
+    return Math.max(0.0001, g);
+  }
+
+  _initWaveshapers() {
+    const n = 512;
+    this.softClipCurve = new Float32Array(n);
+    this.safetyClipCurve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      this.softClipCurve[i] = Math.tanh(x * 2.1) / Math.tanh(2.1);
+      this.safetyClipCurve[i] = Math.tanh(x * 1.18) / Math.tanh(1.18);
+    }
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      if (this.listener && this.listener.context) {
+        this.ctx = this.listener.context;
+      } else {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+      }
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (!this.master) {
+      const ctx = this.ctx;
+      this._initWaveshapers();
+
+      // Master brickwall compressor + soft safety limiter
+      this.safetyClipper = ctx.createWaveShaper();
+      this.safetyClipper.curve = this.safetyClipCurve;
+      this.safetyClipper.oversample = '2x';
+      this.safetyClipper.connect(ctx.destination);
+
+      this.masterLimiter = ctx.createDynamicsCompressor();
+      this.masterLimiter.threshold.value = -3.0;
+      this.masterLimiter.knee.value = 6.0;
+      this.masterLimiter.ratio.value = 12;
+      this.masterLimiter.attack.value = 0.003;
+      this.masterLimiter.release.value = 0.12;
+      this.masterLimiter.connect(this.safetyClipper);
+
+      // Stereo / Crossfeed Headphone Matrix
+      const splitter = ctx.createChannelSplitter(2);
+      const merger = ctx.createChannelMerger(2);
+      this.directGain = ctx.createGain();
+      this.directGain.gain.value = 1.0;
+      this.crossGain = ctx.createGain();
+      this.crossGain.gain.value = 0.0;
+      const crossLpL = ctx.createBiquadFilter();
+      crossLpL.type = 'lowpass';
+      crossLpL.frequency.value = 2200;
+      const crossLpR = ctx.createBiquadFilter();
+      crossLpR.type = 'lowpass';
+      crossLpR.frequency.value = 2200;
+
+      const directR = ctx.createGain();
+      directR.gain.value = 1.0;
+      this.directGainR = directR;
+      const crossR = ctx.createGain();
+      crossR.gain.value = 0.0;
+      this.crossGainR = crossR;
+
+      splitter.connect(this.directGain, 0);
+      this.directGain.connect(merger, 0, 0);
+      splitter.connect(directR, 1);
+      directR.connect(merger, 0, 1);
+
+      splitter.connect(crossLpL, 0);
+      crossLpL.connect(this.crossGain);
+      this.crossGain.connect(merger, 0, 1);
+
+      splitter.connect(crossLpR, 1);
+      crossLpR.connect(crossR);
+      crossR.connect(merger, 0, 0);
+
+      merger.connect(this.masterLimiter);
+
+      this.master = ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.82;
+      this.master.connect(splitter);
+
+      this.sfxBus = ctx.createGain();
+      this.sfxBus.gain.value = this.sfxVolume;
+      this.sfxBus.connect(this.master);
+
+      this._buildAllStageImpulseResponses();
+      this.sfxReverbSend = ctx.createGain();
+      this.sfxReverbSend.gain.value = 0.72;
+      this.convolverNode = ctx.createConvolver();
+      this.convolverNode.buffer = this.stageIRs.get('meroe') || null;
+      this.reverbWetGain = ctx.createGain();
+      this.reverbWetGain.gain.value = 0.24;
+      this.sfxReverbSend.connect(this.convolverNode);
+      this.convolverNode.connect(this.reverbWetGain);
+      this.reverbWetGain.connect(this.sfxBus);
+
+      this.musicCompressor = ctx.createDynamicsCompressor();
+      this.musicCompressor.threshold.value = -14;
+      this.musicCompressor.knee.value = 16;
+      this.musicCompressor.ratio.value = 5;
+      this.musicCompressor.attack.value = 0.008;
+      this.musicCompressor.release.value = 0.2;
+      this.musicCompressor.connect(this.master);
+
+      this.musicDuckGain = ctx.createGain();
+      this.musicDuckGain.gain.value = 1.0;
+      this.musicDuckGain.connect(this.musicCompressor);
+
+      this.musicBus = ctx.createGain();
+      this.musicBus.gain.value = this.musicVolume;
+      this.musicBus.connect(this.musicDuckGain);
+
+      if (this.listener && this.listener.gain) {
+        try {
+          this.listener.gain.disconnect();
+          this.listener.gain.connect(this.sfxBus);
+        } catch {}
+      }
+
+      this.setOutputMode(this.outputMode);
+      this._initEngineNodes();
+      this._initMusicNodes();
+      this._initEnvironmentalNodes();
+      this._loadAudioAssets();
+
+      if (this.pendingStageAcoustics) {
+        const { stage, pts } = this.pendingStageAcoustics;
+        this.setStageAcoustics(stage, pts);
+      }
+    }
+    this.unlocked = true;
+  }
+
+  async _loadAudioAssets() {
+    if (!this.ctx) return;
+    if (this._loadingPromise) return this._loadingPromise;
+
+    this._loadingPromise = Promise.all(
+      SAMPLE_MANIFEST.map(async ([key, url]) => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const arr = await res.arrayBuffer();
+          const buf = await this.ctx.decodeAudioData(arr);
+          this.buffers.set(key, buf);
+          this.loadedSampleCount = this.buffers.size;
+        } catch {}
+      })
+    ).then(() => {
+      this.audioAssetsLoaded = this.buffers.size >= 12;
+      this._startEngineLoopSources();
+      this._startMusicStemSources();
+      this._startEnvironmentalSources();
+      if (worldState.racers?.length > 0) {
+        this.attachRivalAudio(worldState.racers);
+      }
+    });
+    return this._loadingPromise;
+  }
+
+  _startLoopSource(bufKey, targetNode, rate = 1.0, startAt = null) {
+    const buf = this.buffers.get(bufKey);
+    if (!this.ctx || !buf || !targetNode) return null;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.playbackRate.value = rate;
+    src.connect(targetNode);
+    src.start(startAt ?? this.ctx.currentTime + 0.02);
+    return src;
+  }
+
+  _playSampleOneShot(
+    bufKey,
+    {
+      gain = 0.5,
+      rate = 1.0,
+      reverb = 0.25,
+      destination = null,
+      filterHz = null,
+      when = null,
+    } = {}
+  ) {
+    if (!this.ctx || this.ctx.state !== 'running') return null;
+    const buf = this.buffers.get(bufKey);
+    if (!buf) return null;
+    const t = when ?? this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.setValueAtTime(clamp(rate, 0.35, 3.0), t);
+
+    let tail = src;
+    if (filterHz) {
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(this._safeFreq(filterHz), t);
+      tail.connect(lp);
+      tail = lp;
+    }
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(clamp(gain, 0.001, 1.5), t);
+    tail.connect(g);
+
+    const dest = destination || this.sfxBus;
+    if (dest) g.connect(dest);
+    if (!destination && reverb > 0 && this.sfxReverbSend) {
+      const rv = this.ctx.createGain();
+      rv.gain.value = clamp(reverb, 0, 1);
+      g.connect(rv);
+      rv.connect(this.sfxReverbSend);
+    }
+
+    src.start(t);
+    return src;
+  }
+
+  _playSubThump(when, peakGain = 0.42, startHz = 65, endHz = 28, dur = 0.24) {
+    if (!this.ctx || !this.sfxBus) return;
+    // Physical body-thump impulse layered underneath recorded metallic crash / explosion samples
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(startHz, when);
+    osc.frequency.exponentialRampToValueAtTime(endHz, when + dur);
+    g.gain.setValueAtTime(peakGain, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(g);
+    g.connect(this.sfxBus);
+    osc.start(when);
+    osc.stop(when + dur + 0.02);
+  }
+
+  setOutputMode(mode) {
+    this.outputMode = mode === 'speakers' ? 'speakers' : 'headphones';
+    if (!this.ctx || !this.directGain || !this.masterLimiter) return;
+    const t = this.ctx.currentTime;
+    const isSpk = this.outputMode === 'speakers';
+    this.directGain.gain.setTargetAtTime(isSpk ? 0.86 : 1.0, t, 0.04);
+    this.directGainR.gain.setTargetAtTime(isSpk ? 0.86 : 1.0, t, 0.04);
+    this.crossGain.gain.setTargetAtTime(isSpk ? 0.24 : 0.0, t, 0.04);
+    this.crossGainR.gain.setTargetAtTime(isSpk ? 0.24 : 0.0, t, 0.04);
+    this.masterLimiter.threshold.setTargetAtTime(isSpk ? -5.0 : -3.0, t, 0.04);
+    this.masterLimiter.ratio.setTargetAtTime(isSpk ? 16 : 12, t, 0.04);
+  }
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(m ? 0 : 0.82, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  setMusicVolume(v01) {
+    this.musicVolume = clamp(Number(v01) || 0, 0, 1);
+    if (this.musicBus && this.ctx) {
+      this.musicBus.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  setSfxVolume(v01) {
+    this.sfxVolume = clamp(Number(v01) || 0, 0, 1);
+    if (this.sfxBus && this.ctx) {
+      this.sfxBus.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  setMixBalance(bal01) {
+    this.mixBalance = clamp(bal01, 0, 1);
+    const sfxLvl = this.mixBalance <= 0.5 ? lerp(0.25, 0.9, this.mixBalance * 2) : lerp(0.9, 1.0, (this.mixBalance - 0.5) * 2);
+    const musLvl = this.mixBalance <= 0.5 ? lerp(1.0, 0.72, this.mixBalance * 2) : lerp(0.72, 0.15, (this.mixBalance - 0.5) * 2);
+    this.setSfxVolume(sfxLvl);
+    this.setMusicVolume(musLvl);
+  }
+
+  triggerMusicDuck(duckLevel = 0.36, holdSec = 0.28) {
+    if (!this.ctx || !this.musicDuckGain) return;
+    const t = this.ctx.currentTime;
+    this.musicDuckGain.gain.cancelScheduledValues(t);
+    this.musicDuckGain.gain.setTargetAtTime(clamp(duckLevel, 0.18, 1.0), t, 0.025);
+    this.musicDuckGain.gain.setTargetAtTime(1.0, t + holdSec, 0.18);
+  }
+
+  // -------------------------------------------------------------------------
+  // Biome Stereo Convolver Impulse Responses & Spatial Acoustics
+  // -------------------------------------------------------------------------
+  _buildImpulseBuffer(duration, decayPow, lpAlpha = 0.5, slapDelaySec = 0, slapGain = 0, subBoost = 0) {
+    const ctx = this.ctx;
+    const sr = ctx.sampleRate;
+    const len = Math.max(128, Math.floor(sr * duration));
+    const buf = ctx.createBuffer(2, len, sr);
+    const slapSample = slapDelaySec > 0 ? Math.floor(slapDelaySec * sr) : -1;
+
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      let prev = 0;
+      let subState = 0;
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, decayPow);
+        let s = (Math.random() * 2 - 1) * env;
+        if (slapSample > 0 && Math.abs(i - (slapSample + ch * 17)) < 14) {
+          s += (Math.random() * 2 - 1) * slapGain;
+        }
+        prev = prev + lpAlpha * (s - prev);
+        subState = subState * 0.992 + s * 0.04;
+        data[i] = clamp(prev + subState * subBoost, -1, 1);
+      }
+    }
+    return buf;
+  }
+
+  _buildAllStageImpulseResponses() {
+    this.stageIRs.set('meroe', this._buildImpulseBuffer(0.55, 2.2, 0.65, 0.048, 0.36, 0.0));
+    this.stageIRs.set('serengeti', this._buildImpulseBuffer(0.32, 3.0, 0.45, 0, 0, 0.0));
+    this.stageIRs.set('kilimanjaro', this._buildImpulseBuffer(1.1, 1.8, 0.78, 0.085, 0.22, 0.0));
+    this.stageIRs.set('victoria', this._buildImpulseBuffer(1.55, 1.65, 0.36, 0, 0, 0.25));
+    this.stageIRs.set('caldera', this._buildImpulseBuffer(1.35, 1.5, 0.18, 0.07, 0.18, 0.55));
+  }
+
+  _configurePanner(panner, refDist = 6, maxDist = 140, rolloff = 1.35) {
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'inverse';
+    panner.refDistance = refDist;
+    panner.maxDistance = maxDist;
+    panner.rolloffFactor = rolloff;
+    return panner;
+  }
+
+  _initEnvironmentalNodes() {
+    const ctx = this.ctx;
+    this.ambienceFilter = ctx.createBiquadFilter();
+    this.ambienceFilter.type = 'bandpass';
+    this.ambienceFilter.frequency.value = 520;
+    this.ambienceFilter.Q.value = 1.0;
+    this.ambienceGain = ctx.createGain();
+    this.ambienceGain.gain.value = 0.0001;
+    this.ambienceFilter.connect(this.ambienceGain);
+    this.ambienceGain.connect(this.sfxBus);
+
+    this.landmarkFilter = ctx.createBiquadFilter();
+    this.landmarkFilter.type = 'lowpass';
+    this.landmarkFilter.frequency.value = 1400;
+    this.landmarkFilter.Q.value = 1.0;
+    this.landmarkGain = ctx.createGain();
+    this.landmarkGain.gain.value = 0.0001;
+    this.landmarkPanner = this._configurePanner(ctx.createPanner(), 14, 165, 1.15);
+    this.landmarkFilter.connect(this.landmarkGain);
+    this.landmarkGain.connect(this.landmarkPanner);
+    this.landmarkPanner.connect(this.sfxBus);
+    this.landmarkPanner.connect(this.sfxReverbSend);
+
+    for (let i = 0; i < 2; i++) {
+      const hFilt = ctx.createBiquadFilter();
+      hFilt.type = 'bandpass';
+      hFilt.frequency.value = 620;
+      hFilt.Q.value = 1.4;
+      const occFilt = ctx.createBiquadFilter();
+      occFilt.type = 'lowpass';
+      occFilt.frequency.value = 18000;
+      const hGain = ctx.createGain();
+      hGain.gain.value = 0.0001;
+      const hPan = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
+
+      hFilt.connect(occFilt);
+      occFilt.connect(hGain);
+      hGain.connect(hPan);
+      hPan.connect(this.sfxBus);
+      hPan.connect(this.sfxReverbSend);
+      this.hazardPool.push({ src: null, hFilt, occFilt, hGain, hPan });
+    }
+  }
+
+  _startEnvironmentalSources() {
+    if (!this.ctx) return;
+    if (!this.ambienceSrc && this.buffers.has('surface_gravel_ice')) {
+      this.ambienceSrc = this._startLoopSource('surface_gravel_ice', this.ambienceFilter, 0.72);
+    }
+    if (!this.landmarkSrc && this.buffers.has('afterburner_whoosh')) {
+      this.landmarkSrc = this._startLoopSource('surface_gravel_ice', this.landmarkFilter, 0.9);
+    }
+    for (const slot of this.hazardPool) {
+      if (!slot.src && this.buffers.has('shield_hum')) {
+        slot.src = this._startLoopSource('shield_hum', slot.hFilt, 1.0);
+      }
+    }
+  }
+
+  setStageAcoustics(stage, pts) {
+    this.stageTheme = stage?.theme || 'meroe';
+    this.pendingStageAcoustics = { stage, pts };
+    if (!this.ctx || !this.convolverNode) return;
+    const t = this.ctx.currentTime;
+    const ir = this.stageIRs.get(this.stageTheme);
+    if (ir) this.convolverNode.buffer = ir;
+
+    const wetMap = { meroe: 0.26, serengeti: 0.12, kilimanjaro: 0.34, victoria: 0.42, caldera: 0.4 };
+    this.reverbWetGain.gain.setTargetAtTime(wetMap[this.stageTheme] ?? 0.24, t, 0.12);
+
+    if (this.ambienceGain && this.ambienceFilter) {
+      if (this.stageTheme === 'serengeti') {
+        this.ambienceFilter.frequency.setTargetAtTime(480, t, 0.15);
+        this.ambienceGain.gain.setTargetAtTime(0.04, t, 0.2);
+      } else if (this.stageTheme === 'kilimanjaro') {
+        this.ambienceFilter.frequency.setTargetAtTime(980, t, 0.15);
+        this.ambienceGain.gain.setTargetAtTime(0.055, t, 0.2);
+      } else {
+        this.ambienceGain.gain.setTargetAtTime(0.02, t, 0.2);
+      }
+    }
+
+    if (this.landmarkPanner && this.landmarkGain && pts && pts.length > 0) {
+      if (this.stageTheme === 'victoria') {
+        const p = pts[Math.floor(pts.length * 0.34)] || pts[0];
+        this.landmarkPanner.positionX.setTargetAtTime(p.x + 14, t, 0.05);
+        this.landmarkPanner.positionY.setTargetAtTime(p.y - 4, t, 0.05);
+        this.landmarkPanner.positionZ.setTargetAtTime(p.z, t, 0.05);
+        this.landmarkFilter.frequency.setTargetAtTime(1600, t, 0.1);
+        this.landmarkGain.gain.setTargetAtTime(0.28, t, 0.2);
+      } else if (this.stageTheme === 'caldera') {
+        const p = pts[Math.floor(pts.length * 0.5)] || pts[0];
+        this.landmarkPanner.positionX.setTargetAtTime(p.x, t, 0.05);
+        this.landmarkPanner.positionY.setTargetAtTime(-6.5, t, 0.05);
+        this.landmarkPanner.positionZ.setTargetAtTime(p.z, t, 0.05);
+        this.landmarkFilter.frequency.setTargetAtTime(220, t, 0.1);
+        this.landmarkGain.gain.setTargetAtTime(0.3, t, 0.2);
+      } else {
+        this.landmarkGain.gain.setTargetAtTime(0.0001, t, 0.15);
+      }
+    }
+  }
+
+  syncListenerToCamera(camObj) {
+    if (!this.ctx || this.ctx.state !== 'running' || !camObj) return;
+    const l = this.ctx.listener;
+    const t = this.ctx.currentTime;
+    camObj.getWorldPosition(_v1);
+    camObj.getWorldQuaternion(_q1);
+    _v2.set(0, 0, -1).applyQuaternion(_q1).normalize();
+    _v3.set(0, 1, 0).applyQuaternion(_q1).normalize();
+    if (l.positionX) {
+      l.positionX.setTargetAtTime(_v1.x, t, 0.012);
+      l.positionY.setTargetAtTime(_v1.y, t, 0.012);
+      l.positionZ.setTargetAtTime(_v1.z, t, 0.012);
+      l.forwardX.setTargetAtTime(_v2.x, t, 0.012);
+      l.forwardY.setTargetAtTime(_v2.y, t, 0.012);
+      l.forwardZ.setTargetAtTime(_v2.z, t, 0.012);
+      l.upX.setTargetAtTime(_v3.x, t, 0.012);
+      l.upY.setTargetAtTime(_v3.y, t, 0.012);
+      l.upZ.setTargetAtTime(_v3.z, t, 0.012);
+    } else if (l.setPosition) {
+      l.setPosition(_v1.x, _v1.y, _v1.z);
+      l.setOrientation(_v2.x, _v2.y, _v2.z, _v3.x, _v3.y, _v3.z);
+    }
+  }
+
+  computeSplineOcclusion(fromPos, fromSegIdx, toPos, toSegIdx) {
+    const trackPts = worldState.trackPts;
+    if (!trackPts || trackPts.length === 0 || fromSegIdx === undefined || toSegIdx === undefined) return 0;
+    const N = TRACK_SAMPLES;
+    let diff = (toSegIdx - fromSegIdx + N) % N;
+    if (diff > N * 0.5) diff -= N;
+    const steps = Math.min(6, Math.abs(diff));
+    if (steps <= 1) return 0;
+
+    let maxRidge = 0;
+    let maxBend = 0;
+    const dirX = toPos.x - fromPos.x;
+    const dirZ = toPos.z - fromPos.z;
+    const chordLen = Math.hypot(dirX, dirZ);
+
+    for (let s = 1; s < steps; s++) {
+      const frac = s / steps;
+      const idx = (Math.round(fromSegIdx + diff * frac) + N) % N;
+      const mp = trackPts[idx];
+      const losY = lerp(fromPos.y + 1.1, toPos.y + 0.8, frac);
+      const ridge = mp.y - losY;
+      if (ridge > maxRidge) maxRidge = ridge;
+
+      if (chordLen > 24) {
+        const relX = mp.x - fromPos.x;
+        const relZ = mp.z - fromPos.z;
+        const perp = Math.abs(relX * dirZ - relZ * dirX) / chordLen;
+        if (perp > maxBend) maxBend = perp;
+      }
+    }
+
+    const ridgeOcc = maxRidge > 1.8 ? clamp((maxRidge - 1.8) / 4.2, 0, 1) : 0;
+    const isWalledStage = this.stageTheme !== 'serengeti';
+    const wallOcc = isWalledStage && maxBend > 15 ? clamp((maxBend - 15) / 18, 0, 1) : 0;
+    return clamp(Math.max(ridgeOcc, wallOcc), 0, 1);
+  }
+
+  cleanupSpatialNode(entity) {
+    if (!entity?.audio) return;
+    try {
+      entity.audio.src?.stop?.();
+      entity.audio.gain?.disconnect?.();
+      entity.audio.panner?.disconnect?.();
+    } catch {}
+    entity.audio = null;
+  }
+
+  syncSpatialCombatAudio(activeProjectiles, activeEmps, stageHazards, player, isRacing, nowMs) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const pVx = Math.sin(player.heading) * player.speed;
+    const pVz = Math.cos(player.heading) * player.speed;
+    let occludedCount = 0;
+    let activeSpatial = 0;
+    const trackPts = worldState.trackPts;
+
+    for (const pr of activeProjectiles) {
+      if (!pr.audio) {
+        const bufKey = pr.kind === 'spear' ? 'missile_flyby' : 'shield_hum';
+        const buf = this.buffers.get(bufKey);
+        if (!buf) continue;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.playbackRate.value = pr.kind === 'spear' ? 1.05 : 1.35;
+        const occFilt = ctx.createBiquadFilter();
+        occFilt.type = 'lowpass';
+        occFilt.frequency.value = 18000;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.0001;
+        const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
+        src.connect(occFilt);
+        occFilt.connect(gain);
+        gain.connect(panner);
+        panner.connect(this.sfxBus);
+        if (this.sfxReverbSend) panner.connect(this.sfxReverbSend);
+        src.start(t);
+        pr.audio = { src, occFilt, gain, panner };
+      }
+
+      activeSpatial++;
+      const au = pr.audio;
+      const pos = pr.mesh.position;
+      au.panner.positionX.setTargetAtTime(pos.x, t, 0.02);
+      au.panner.positionY.setTargetAtTime(pos.y, t, 0.02);
+      au.panner.positionZ.setTargetAtTime(pos.z, t, 0.02);
+
+      _v3.subVectors(pos, player.pos);
+      const dist = Math.max(0.2, _v3.length());
+      _v3.divideScalar(dist);
+      const vRel = (pr.vel.x - pVx) * _v3.x + (pr.vel.z - pVz) * _v3.z;
+      const doppler = clamp(343 / (343 + vRel), 0.78, 1.25);
+
+      const occ = this.computeSplineOcclusion(player.pos, player.segIdx, pos, pr.segIdx);
+      if (occ > 0.35) occludedCount++;
+      au.occFilt.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.06);
+
+      if (pr.kind === 'spear') {
+        const isInbound = pr.target === player || (vRel < -6 && dist < 85);
+        const rate = (isInbound ? 1.12 : 0.95) * doppler;
+        au.src.playbackRate.setTargetAtTime(clamp(rate, 0.65, 1.75), t, 0.03);
+        const gVal = isRacing ? (isInbound ? 0.38 : 0.18) * lerp(1.0, 0.5, occ) : 0.0001;
+        au.gain.gain.setTargetAtTime(this._safeGain(gVal), t, 0.03);
+      } else {
+        au.src.playbackRate.setTargetAtTime(clamp(1.35 * doppler, 0.75, 1.9), t, 0.03);
+        const gVal = isRacing ? 0.22 * lerp(1.0, 0.5, occ) : 0.0001;
+        au.gain.gain.setTargetAtTime(this._safeGain(gVal), t, 0.04);
+      }
+    }
+
+    for (const em of activeEmps) {
+      if (!em.audio) {
+        const buf = this.buffers.get('shield_hum');
+        if (!buf) continue;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.playbackRate.value = 0.72;
+        const occFilt = ctx.createBiquadFilter();
+        occFilt.type = 'lowpass';
+        occFilt.frequency.value = 18000;
+        const gain = ctx.createGain();
+        gain.gain.value = 0.0001;
+        const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
+        src.connect(occFilt);
+        occFilt.connect(gain);
+        gain.connect(panner);
+        panner.connect(this.sfxBus);
+        src.start(t);
+        em.audio = { src, occFilt, gain, panner };
+      }
+      activeSpatial++;
+      const au = em.audio;
+      const pos = em.mesh.position;
+      au.panner.positionX.setTargetAtTime(pos.x, t, 0.03);
+      au.panner.positionY.setTargetAtTime(pos.y, t, 0.03);
+      au.panner.positionZ.setTargetAtTime(pos.z, t, 0.03);
+      au.gain.gain.setTargetAtTime(isRacing ? 0.16 : 0.0001, t, 0.05);
+    }
+
+    const activeHazards = [];
+    for (const h of stageHazards) {
+      if (h.disruptedTimer > 0) continue;
+      if (h.type === 'laser' && h.activeSide === 0) continue;
+      if ((h.type === 'geyser' || h.type === 'fissure') && !h.isActive) continue;
+      const hPos = h.pos || h.groundPos || (h.segIdx !== undefined ? trackPts[h.segIdx] : null);
+      if (!hPos) continue;
+      const dSq = hPos.distanceToSquared(player.pos);
+      if (dSq < 12100) activeHazards.push({ h, hPos, dSq });
+    }
+    activeHazards.sort((a, b) => a.dSq - b.dSq);
+
+    for (let i = 0; i < this.hazardPool.length; i++) {
+      const slot = this.hazardPool[i];
+      const item = activeHazards[i];
+      if (!item || !isRacing) {
+        slot.hGain.gain.setTargetAtTime(0.0001, t, 0.08);
+        continue;
+      }
+      activeSpatial++;
+      const { h, hPos } = item;
+      slot.hPan.positionX.setTargetAtTime(hPos.x, t, 0.03);
+      slot.hPan.positionY.setTargetAtTime(hPos.y, t, 0.03);
+      slot.hPan.positionZ.setTargetAtTime(hPos.z, t, 0.03);
+
+      const occ = this.computeSplineOcclusion(
+        player.pos,
+        player.segIdx,
+        hPos,
+        h.segIdx ?? Math.floor((h.baseU || 0) * TRACK_SAMPLES)
+      );
+      if (occ > 0.35) occludedCount++;
+      slot.occFilt.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.06);
+
+      const filtHz = h.type === 'laser' ? 1700 : h.type === 'geyser' ? 1200 : h.type === 'dustDevil' ? 680 : 480;
+      const rate = h.type === 'laser' ? 1.3 : h.type === 'geyser' ? 1.1 : 0.78;
+      if (slot.src?.playbackRate) slot.src.playbackRate.setTargetAtTime(rate, t, 0.05);
+      slot.hFilt.frequency.setTargetAtTime(filtHz, t, 0.05);
+      slot.hGain.gain.setTargetAtTime(this._safeGain(0.22 * lerp(1.0, 0.5, occ)), t, 0.06);
+    }
+
+    this.lastOccMetrics = { occludedCount, activeSpatial };
+  }
+
+  // -------------------------------------------------------------------------
+  // 3-Band Sample-Crossfading Engine, Drift, Surface, Wall-Grind & Aegis
+  // -------------------------------------------------------------------------
+  _initEngineNodes() {
+    const ctx = this.ctx;
+
+    this.bandIdleGain = ctx.createGain();
+    this.bandIdleGain.gain.value = 0.0001;
+    this.bandMidGain = ctx.createGain();
+    this.bandMidGain.gain.value = 0.0001;
+    this.bandHighGain = ctx.createGain();
+    this.bandHighGain.gain.value = 0.0001;
+
+    this.engineSumGain = ctx.createGain();
+    this.engineSumGain.gain.value = 1.0;
+
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = this.softClipCurve;
+    shaper.oversample = '2x';
+
+    this.engineFilter = ctx.createBiquadFilter();
+    this.engineFilter.type = 'lowpass';
+    this.engineFilter.frequency.value = 380;
+    this.engineFilter.Q.value = 1.0;
+
+    this.engineMasterGain = ctx.createGain();
+    this.engineMasterGain.gain.value = 0.0001;
+
+    this.bandIdleGain.connect(this.engineSumGain);
+    this.bandMidGain.connect(this.engineSumGain);
+    this.bandHighGain.connect(this.engineSumGain);
+    this.engineSumGain.connect(shaper);
+    shaper.connect(this.engineFilter);
+    this.engineFilter.connect(this.engineMasterGain);
+    this.engineMasterGain.connect(this.sfxBus);
+    if (this.sfxReverbSend) this.engineMasterGain.connect(this.sfxReverbSend);
+
+    // Drift Tire/Plasma Skid Loop
+    this.driftFilter = ctx.createBiquadFilter();
+    this.driftFilter.type = 'bandpass';
+    this.driftFilter.frequency.value = 1900;
+    this.driftFilter.Q.value = 1.3;
+    this.driftGain = ctx.createGain();
+    this.driftGain.gain.value = 0.0001;
+    this.driftFilter.connect(this.driftGain);
+    this.driftGain.connect(this.sfxBus);
+    if (this.sfxReverbSend) this.driftGain.connect(this.sfxReverbSend);
+
+    // Track Surface Gravel / Ice Texture Loop
+    this.surfaceFilter = ctx.createBiquadFilter();
+    this.surfaceFilter.type = 'lowpass';
+    this.surfaceFilter.frequency.value = 2600;
+    this.surfaceGain = ctx.createGain();
+    this.surfaceGain.gain.value = 0.0001;
+    this.surfaceFilter.connect(this.surfaceGain);
+    this.surfaceGain.connect(this.sfxBus);
+
+    // Continuous Metallic Wall-Grind Loop
+    this.wallGrindFilter = ctx.createBiquadFilter();
+    this.wallGrindFilter.type = 'bandpass';
+    this.wallGrindFilter.frequency.value = 2100;
+    this.wallGrindFilter.Q.value = 1.2;
+    this.wallGrindGain = ctx.createGain();
+    this.wallGrindGain.gain.value = 0.0001;
+    this.wallGrindFilter.connect(this.wallGrindGain);
+    this.wallGrindGain.connect(this.sfxBus);
+    if (this.sfxReverbSend) this.wallGrindGain.connect(this.sfxReverbSend);
+
+    // Aegis Energy Shield Loop
+    this.shieldGain = ctx.createGain();
+    this.shieldGain.gain.value = 0.0001;
+    this.shieldGain.connect(this.sfxBus);
+    if (this.sfxReverbSend) this.shieldGain.connect(this.sfxReverbSend);
+  }
+
+  _startEngineLoopSources() {
+    if (!this.ctx || this.engineSourcesStarted) return;
+    if (!this.buffers.has('engine_idle') || !this.buffers.has('engine_mid') || !this.buffers.has('engine_high')) {
+      return;
+    }
+    const t0 = this.ctx.currentTime + 0.03;
+    this.engineIdleSrc = this._startLoopSource('engine_idle', this.bandIdleGain, 0.85, t0);
+    this.engineMidSrc = this._startLoopSource('engine_mid', this.bandMidGain, 0.9, t0);
+    this.engineHighSrc = this._startLoopSource('engine_high', this.bandHighGain, 0.95, t0);
+
+    if (this.buffers.has('drift_screech')) {
+      this.driftSrc = this._startLoopSource('drift_screech', this.driftFilter, 1.0, t0);
+    }
+    if (this.buffers.has('surface_gravel_ice')) {
+      this.surfaceSrc = this._startLoopSource('surface_gravel_ice', this.surfaceFilter, 1.0, t0);
+    }
+    if (this.buffers.has('wall_grind')) {
+      this.wallGrindSrc = this._startLoopSource('wall_grind', this.wallGrindFilter, 1.0, t0);
+    }
+    if (this.buffers.has('shield_hum')) {
+      this.shieldSrc = this._startLoopSource('shield_hum', this.shieldGain, 1.0, t0);
+    }
+    this.engineSourcesStarted = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Synchronized 3-Stem Afrofuturist Soundtrack (Zero MIDI / Oscillators)
+  // -------------------------------------------------------------------------
+  _initMusicNodes() {
+    const ctx = this.ctx;
+    this.stemDrumsGain = ctx.createGain();
+    this.stemDrumsGain.gain.value = 0.0001;
+    this.stemBassGain = ctx.createGain();
+    this.stemBassGain.gain.value = 0.0001;
+    this.stemPadGain = ctx.createGain();
+    this.stemPadGain.gain.value = 0.38;
+
+    this.musicFilter = ctx.createBiquadFilter();
+    this.musicFilter.type = 'lowpass';
+    this.musicFilter.frequency.value = 16000;
+    this.musicFilter.Q.value = 0.7;
+
+    this.stemDrumsGain.connect(this.musicFilter);
+    this.stemBassGain.connect(this.musicFilter);
+    this.stemPadGain.connect(this.musicFilter);
+    this.musicFilter.connect(this.musicBus);
+  }
+
+  _startMusicStemSources() {
+    if (!this.ctx || this.musicStemsStarted) return;
+    if (!this.buffers.has('music_drums') || !this.buffers.has('music_bass') || !this.buffers.has('music_pad')) {
+      return;
+    }
+    // Sample-accurate synchronized start ensures drums, bass & pad stay locked at 128 BPM
+    const t0 = this.ctx.currentTime + 0.05;
+    this.stemDrumsSrc = this._startLoopSource('music_drums', this.stemDrumsGain, 1.0, t0);
+    this.stemBassSrc = this._startLoopSource('music_bass', this.stemBassGain, 1.0, t0);
+    this.stemPadSrc = this._startLoopSource('music_pad', this.stemPadGain, 1.0, t0);
+    this.musicStemsStarted = true;
+  }
+
+  detachRivalAudio() {
+    for (const { pa } of this.rivalEmitters.values()) {
+      try {
+        if (pa.isPlaying) pa.stop();
+        pa.parent?.remove(pa);
+        pa.disconnect();
+      } catch {}
+    }
+    this.rivalEmitters.clear();
+  }
+
+  attachRivalAudio(racers) {
+    const buf = this.buffers.get('engine_mid');
+    if (!this.ctx || this.ctx.state !== 'running' || !this.listener || !buf) return;
+    for (const r of racers) {
+      if (r.def.isPlayer || this.rivalEmitters.has(r.def.id)) continue;
+      try {
+        const pa = new THREE.PositionalAudio(this.listener);
+        pa.setBuffer(buf);
+        pa.setLoop(true);
+        pa.setRefDistance(6);
+        pa.setDistanceModel('inverse');
+        pa.setRolloffFactor(1.35);
+        pa.setMaxDistance(140);
+        pa.panner.panningModel = 'HRTF';
+
+        const occFilter = this.ctx.createBiquadFilter();
+        occFilter.type = 'lowpass';
+        occFilter.frequency.value = 18000;
+        occFilter.Q.value = 0.8;
+        pa.setFilter(occFilter);
+
+        pa.setVolume(0.02);
+        r.mesh.add(pa);
+        pa.play();
+        if (this.sfxReverbSend) {
+          try { pa.panner.connect(this.sfxReverbSend); } catch {}
+        }
+        const basePitch = r.def.id === 'zuri' ? 1.08 : r.def.id === 'kwame' ? 0.92 : 1.15;
+        this.rivalEmitters.set(r.def.id, { pa, occFilter, basePitch });
+      } catch {}
+    }
+  }
+
+  updateRivalAudio(racers, player, isRacing) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const pVx = Math.sin(player.heading) * player.speed;
+    const pVz = Math.cos(player.heading) * player.speed;
+
+    for (const r of racers) {
+      if (r.def.isPlayer) continue;
+      const em = this.rivalEmitters.get(r.def.id);
+      if (!em) continue;
+      const { pa, occFilter, basePitch } = em;
+
+      _v3.subVectors(r.pos, player.pos);
+      const dist = _v3.length();
+      let doppler = 1.0;
+      if (dist > 0.2) {
+        _v3.divideScalar(dist);
+        const rVx = Math.sin(r.heading) * r.speed;
+        const rVz = Math.cos(r.heading) * r.speed;
+        const vRel = (rVx - pVx) * _v3.x + (rVz - pVz) * _v3.z;
+        doppler = clamp(343 / (343 + vRel), 0.82, 1.18);
+      }
+
+      const occ = this.computeSplineOcclusion(player.pos, player.segIdx, r.pos, r.segIdx);
+      if (occFilter) {
+        occFilter.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.07);
+      }
+
+      const speedNorm = clamp(Math.abs(r.speed) / 52, 0, 1.35);
+      const targetRate = clamp(basePitch * (0.78 + speedNorm * 0.56) * doppler, 0.65, 1.85);
+      if (pa.source && pa.source.playbackRate) {
+        pa.source.playbackRate.setTargetAtTime(targetRate, t, 0.05);
+      }
+      const occGainScale = lerp(1.0, 0.5, occ);
+      const targetVol = isRacing ? (0.16 + speedNorm * 0.16) * occGainScale : 0.015;
+      pa.gain.gain.setTargetAtTime(this._safeGain(targetVol), t, 0.08);
+    }
+  }
+
+  updateSkiffAudio({
+    speedNorm = 0,
+    accelNorm = 0,
+    throttle = 0,
+    isRacing = false,
+    isBoosting = false,
+    isDrifting = false,
+    driftCharge = 0,
+    driftSlip = 0,
+    surfaceZone = 'normal',
+    isWet = false,
+  } = {}) {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.engineMasterGain) return;
+    const t = this.ctx.currentTime;
+    if (this.blowoffCooldown > 0) this.blowoffCooldown -= 0.016;
+
+    const sn = clamp(speedNorm, 0, 1.35);
+    const rpm = clamp(sn * 0.78 + (throttle > 0.1 ? 0.16 : 0) + (isBoosting ? 0.24 : 0), 0, 1);
+
+    // 3-Band RPM Sample Crossfading (Idle -> Mid Turbine -> High Turbine)
+    const idleW = Math.pow(1 - clamp(rpm / 0.52, 0, 1), 1.25);
+    const midW = Math.sin(clamp((rpm - 0.1) / 0.85, 0, 1) * Math.PI);
+    const highW = Math.pow(clamp((rpm - 0.42) / 0.58, 0, 1), 1.25);
+
+    const idleRate = lerp(0.78, 1.18, clamp(rpm * 1.6, 0, 1));
+    const midRate = lerp(0.8, 1.36, rpm);
+    const highRate = lerp(0.84, 1.45, clamp((rpm - 0.3) / 0.7, 0, 1));
+
+    const engineAudible = isRacing ? lerp(0.24, 0.52, rpm) : 0.08;
+    const filterHz = isRacing
+      ? lerp(350, 14000, Math.pow(clamp(rpm + throttle * 0.15, 0, 1), 1.15))
+      : 420;
+
+    this.bandIdleGain.gain.setTargetAtTime(this._safeGain(idleW * 0.85), t, 0.05);
+    this.bandMidGain.gain.setTargetAtTime(this._safeGain(midW * 0.92), t, 0.05);
+    this.bandHighGain.gain.setTargetAtTime(this._safeGain(highW * 0.85), t, 0.05);
+    this.engineFilter.frequency.setTargetAtTime(this._safeFreq(filterHz), t, 0.06);
+    this.engineMasterGain.gain.setTargetAtTime(this._safeGain(engineAudible), t, 0.06);
+
+    if (this.engineIdleSrc) this.engineIdleSrc.playbackRate.setTargetAtTime(idleRate, t, 0.05);
+    if (this.engineMidSrc) this.engineMidSrc.playbackRate.setTargetAtTime(midRate, t, 0.05);
+    if (this.engineHighSrc) this.engineHighSrc.playbackRate.setTargetAtTime(highRate, t, 0.05);
+
+    // Throttle-lift turbine blow-off flutter
+    if (isRacing && this.prevThrottle > 0.55 && throttle < 0.2 && speedNorm > 0.45 && this.blowoffCooldown <= 0) {
+      this.blowoffCooldown = 0.55;
+      this._playSampleOneShot('afterburner_whoosh', {
+        gain: 0.16,
+        rate: 1.45,
+        filterHz: 2400,
+        reverb: 0.22,
+      });
+    }
+    this.prevThrottle = throttle;
+
+    // Pneumatic afterburner ignition punch when boost starts
+    if (isRacing && isBoosting && !this.prevBoosting) {
+      this._playSampleOneShot('afterburner_whoosh', { gain: 0.34, rate: 1.05, reverb: 0.3 });
+    }
+    this.prevBoosting = Boolean(isBoosting);
+
+    // Real recorded Drift / Skid friction loop scaled by slip angle
+    if (isDrifting && isRacing && speedNorm > 0.18) {
+      const slip = clamp(driftSlip, 0.25, 1.0);
+      const chargeBoost = clamp(driftCharge / 1.6, 0, 1);
+      this.driftFilter.frequency.setTargetAtTime(this._safeFreq(lerp(1300, 3400, slip)), t, 0.05);
+      if (this.driftSrc) {
+        this.driftSrc.playbackRate.setTargetAtTime(lerp(0.88, 1.24, slip * 0.6 + chargeBoost * 0.4), t, 0.05);
+      }
+      this.driftGain.gain.setTargetAtTime(this._safeGain(lerp(0.14, 0.42, slip)), t, 0.04);
+    } else {
+      this.driftGain.gain.setTargetAtTime(0.0001, t, 0.06);
+    }
+
+    // Track Surface Gravel / Ice / Wet Spray Texture Loop
+    const onRoughSurface = isRacing && speedNorm > 0.12 && (surfaceZone === 'ice' || surfaceZone === 'shortcut' || isWet);
+    if (onRoughSurface) {
+      const freq = surfaceZone === 'ice' ? 4200 : isWet ? 3100 : 1550;
+      const lvl = clamp(speedNorm * 0.22, 0.03, 0.26);
+      this.surfaceFilter.frequency.setTargetAtTime(this._safeFreq(freq), t, 0.08);
+      if (this.surfaceSrc) this.surfaceSrc.playbackRate.setTargetAtTime(lerp(0.75, 1.35, sn), t, 0.06);
+      this.surfaceGain.gain.setTargetAtTime(this._safeGain(lvl), t, 0.08);
+    } else {
+      this.surfaceGain.gain.setTargetAtTime(0.0001, t, 0.08);
+    }
+  }
+
+  updateWallScrape(isScraping, speedNorm = 0) {
+    if (!this.ctx || !this.wallGrindGain) return;
+    const t = this.ctx.currentTime;
+    const active = isScraping && speedNorm > 0.08;
+    const targetVol = active ? 0.12 + clamp(speedNorm, 0, 1.2) * 0.34 : 0.0001;
+    if (this.wallGrindSrc && active) {
+      this.wallGrindSrc.playbackRate.setTargetAtTime(lerp(0.85, 1.32, clamp(speedNorm, 0, 1)), t, 0.04);
+    }
+    this.wallGrindGain.gain.setTargetAtTime(this._safeGain(targetVol), t, 0.04);
+  }
+
+  updateAegisHum(isActive) {
+    if (!this.ctx || !this.shieldGain) return;
+    const t = this.ctx.currentTime;
+    this.shieldGain.gain.setTargetAtTime(isActive ? 0.28 : 0.0001, t, 0.07);
+  }
+
+  playImpactFoley(worldPos, impactSpeed = 28, isWall = true) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const imp = clamp(impactSpeed / 52, 0.15, 1.0);
+    const isHeavy = impactSpeed >= 28;
+    const bufKey = isHeavy ? 'crash_heavy' : 'crash_light';
+    const rate = lerp(0.9, 1.12, Math.random());
+
+    let dest = this.sfxBus;
+    let panner = null;
+    if (worldPos) {
+      panner = this._configurePanner(ctx.createPanner(), 5, 130, 1.3);
+      panner.positionX.setValueAtTime(worldPos.x, t);
+      panner.positionY.setValueAtTime(worldPos.y, t);
+      panner.positionZ.setValueAtTime(worldPos.z, t);
+      panner.connect(this.sfxBus);
+      if (this.sfxReverbSend) panner.connect(this.sfxReverbSend);
+      dest = panner;
+    }
+
+    this._playSampleOneShot(bufKey, {
+      gain: isHeavy ? lerp(0.45, 0.92, imp) : lerp(0.28, 0.62, imp),
+      rate: isWall ? rate : rate * 0.94,
+      destination: dest,
+      reverb: 0.32,
+      when: t,
+    });
+
+    // Sub-bass chest impulse & music compression ducking on hard collisions
+    if (imp > 0.35) {
+      this._playSubThump(t, lerp(0.18, 0.52, imp), 65, 28, isHeavy ? 0.28 : 0.18);
+      if (imp > 0.52) this.triggerMusicDuck(0.32, 0.32);
+    }
+  }
+
+  updateSoundtrack(dt, isActive, isFinalLap) {
+    if (!this.ctx || this.ctx.state !== 'running' || !this.stemDrumsGain) return;
+    const t = this.ctx.currentTime;
+    const targetRate = isActive && isFinalLap ? 1.045 : 1.0;
+
+    if (this.stemDrumsSrc) this.stemDrumsSrc.playbackRate.setTargetAtTime(targetRate, t, 0.12);
+    if (this.stemBassSrc) this.stemBassSrc.playbackRate.setTargetAtTime(targetRate, t, 0.12);
+    if (this.stemPadSrc) this.stemPadSrc.playbackRate.setTargetAtTime(targetRate, t, 0.12);
+
+    if (isActive) {
+      this.stemDrumsGain.gain.setTargetAtTime(isFinalLap ? 0.58 : 0.48, t, 0.15);
+      this.stemBassGain.gain.setTargetAtTime(0.46, t, 0.15);
+      this.stemPadGain.gain.setTargetAtTime(0.32, t, 0.2);
+      this.musicFilter.frequency.setTargetAtTime(this._safeFreq(isFinalLap ? 17500 : 14500), t, 0.18);
+    } else {
+      // Menu / Podium ambience: warm pad + light sub-bass pulse
+      this.stemDrumsGain.gain.setTargetAtTime(0.06, t, 0.25);
+      this.stemBassGain.gain.setTargetAtTime(0.22, t, 0.25);
+      this.stemPadGain.gain.setTargetAtTime(0.42, t, 0.25);
+      this.musicFilter.frequency.setTargetAtTime(this._safeFreq(3800), t, 0.25);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Modern Console-Grade Weapon, UI & Event Sample Triggers (Zero Bleeps!)
+  // -------------------------------------------------------------------------
+  playCountdownBeep(isGo = false) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('countdown_horn', {
+      gain: isGo ? 0.72 : 0.44,
+      rate: isGo ? 1.26 : 0.94,
+      reverb: 0.35,
+    });
+    if (isGo) {
+      this._playSampleOneShot('afterburner_whoosh', { gain: 0.28, rate: 1.1, reverb: 0.25 });
+      this._playSubThump(this.ctx.currentTime, 0.32, 65, 32, 0.24);
+    }
+  }
+
+  playRouletteTick(final = false) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('ui_click', {
+      gain: final ? 0.42 : 0.22,
+      rate: final ? 1.35 : 0.95 + Math.random() * 0.25,
+      reverb: 0.15,
+    });
+  }
+
+  playSonicOrbPew() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('missile_launch', { gain: 0.45, rate: 1.38, reverb: 0.25 });
+    this._playSampleOneShot('ui_click', { gain: 0.24, rate: 1.45, reverb: 0.2 });
+  }
+
+  playOrbRicochet(worldPos) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const pan = this._configurePanner(this.ctx.createPanner(), 6, 130, 1.35);
+    if (worldPos) {
+      pan.positionX.setValueAtTime(worldPos.x, t);
+      pan.positionY.setValueAtTime(worldPos.y, t);
+      pan.positionZ.setValueAtTime(worldPos.z, t);
+    }
+    pan.connect(this.sfxBus);
+    if (this.sfxReverbSend) pan.connect(this.sfxReverbSend);
+    this._playSampleOneShot('crash_light', {
+      gain: 0.48,
+      rate: 1.28 + Math.random() * 0.24,
+      destination: pan,
+      when: t,
+    });
+  }
+
+  playSunSpearLock() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('missile_launch', { gain: 0.62, rate: 1.0, reverb: 0.3 });
+    this._playSampleOneShot('ui_click', { gain: 0.28, rate: 1.5, reverb: 0.15 });
+  }
+
+  playBoostWhoosh() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('afterburner_whoosh', { gain: 0.56, rate: 1.04, reverb: 0.28 });
+    this.triggerMusicDuck(0.55, 0.25);
+  }
+
+  playEmpDrop() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('crash_light', { gain: 0.42, rate: 0.65, filterHz: 950, reverb: 0.3 });
+    this._playSubThump(this.ctx.currentTime, 0.34, 65, 28, 0.22);
+  }
+
+  playExplosionThud(worldPos) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    let dest = this.sfxBus;
+    if (worldPos) {
+      const pan = this._configurePanner(this.ctx.createPanner(), 8, 150, 1.25);
+      pan.positionX.setValueAtTime(worldPos.x, t);
+      pan.positionY.setValueAtTime(worldPos.y, t);
+      pan.positionZ.setValueAtTime(worldPos.z, t);
+      pan.connect(this.sfxBus);
+      if (this.sfxReverbSend) pan.connect(this.sfxReverbSend);
+      dest = pan;
+    }
+    this._playSampleOneShot('explosion_boom', {
+      gain: 0.82,
+      rate: 0.92 + Math.random() * 0.14,
+      destination: dest,
+      when: t,
+    });
+    this._playSubThump(t, 0.54, 65, 26, 0.34);
+    this.triggerMusicDuck(0.28, 0.38);
+  }
+
+  playGliderDeploy() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('afterburner_whoosh', { gain: 0.48, rate: 1.28, reverb: 0.35 });
+    this._playSampleOneShot('ui_click', { gain: 0.3, rate: 0.85, reverb: 0.2 });
+  }
+
+  playGeyserLaunch() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('afterburner_whoosh', { gain: 0.55, rate: 0.88, reverb: 0.4 });
+    this._playSampleOneShot('surface_gravel_ice', { gain: 0.35, rate: 1.2, reverb: 0.4 });
+    this._playSubThump(this.ctx.currentTime, 0.38, 65, 30, 0.25);
+  }
+
+  playArchWhoosh(speedNorm = 0.8) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const sn = clamp(speedNorm, 0.35, 1.35);
+    this._playSampleOneShot('afterburner_whoosh', {
+      gain: 0.2 * sn,
+      rate: 1.35 + sn * 0.25,
+      filterHz: 3200,
+      reverb: 0.24,
+    });
+  }
+
+  playYokeLock(locked = true) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('ui_click', {
+      gain: 0.34,
+      rate: locked ? 1.15 : 0.78,
+      reverb: 0.1,
+    });
+  }
+
+  playThrottleDetent(level = 1) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('ui_click', {
+      gain: 0.32,
+      rate: level === 2 ? 1.32 : level === 1 ? 1.05 : 0.82,
+      reverb: 0.1,
+    });
+  }
+
+  playTargetLockChime() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    this._playSampleOneShot('ui_click', { gain: 0.32, rate: 1.22, reverb: 0.2, when: t });
+    this._playSampleOneShot('ui_click', { gain: 0.36, rate: 1.52, reverb: 0.22, when: t + 0.065 });
+  }
+
+  playButtonChime(freq = 660) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('ui_click', {
+      gain: 0.38,
+      rate: clamp(freq / 660, 0.72, 1.55),
+      reverb: 0.14,
+    });
+  }
+
+  playAdinkraHorn() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    this._playSampleOneShot('countdown_horn', { gain: 0.52, rate: 1.0, reverb: 0.35, when: t });
+    this._playSampleOneShot('countdown_horn', { gain: 0.38, rate: 1.25, reverb: 0.35, when: t + 0.04 });
+    this._playSubThump(t, 0.3, 64, 34, 0.25);
+  }
+
+  playLapFanfare(isVictory = false) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const ratios = isVictory ? [1.0, 1.25, 1.5, 2.0] : [1.0, 1.335, 1.5];
+    ratios.forEach((r, i) => {
+      this._playSampleOneShot('countdown_horn', {
+        gain: 0.36,
+        rate: r,
+        reverb: 0.4,
+        when: t + i * 0.11,
+      });
+    });
+    if (isVictory) {
+      this._playSampleOneShot('afterburner_whoosh', { gain: 0.3, rate: 1.15, reverb: 0.35, when: t });
+    }
+  }
+}
+
+export class HapticEngine {
+  constructor() {
+    this.leftLockUntil = 0;
+    this.rightLockUntil = 0;
+    this.engineTick = 0;
+    this.driftTick = 0;
+    this.scrapeTick = 0;
+    this.pendingPulses = [];
+  }
+
+  pulse(hand = 'both', intensity = 0.6, durationMs = 60, isImpulse = false) {
+    const session = worldState.renderer?.xr?.getSession?.();
+    if (!session) return;
+    const now = performance.now();
+    const intVal = clamp(intensity, 0, 1);
+
+    for (const src of session.inputSources) {
+      const handedness = src?.handedness;
+      if (hand !== 'both' && handedness !== hand) continue;
+      const act = src?.gamepad?.hapticActuators?.[0];
+      if (!act || typeof act.pulse !== 'function') continue;
+
+      if (handedness === 'left') {
+        if (!isImpulse && now < this.leftLockUntil) continue;
+        if (isImpulse) this.leftLockUntil = Math.max(this.leftLockUntil, now + durationMs);
+      } else if (handedness === 'right') {
+        if (!isImpulse && now < this.rightLockUntil) continue;
+        if (isImpulse) this.rightLockUntil = Math.max(this.rightLockUntil, now + durationMs);
+      }
+
+      act.pulse(intVal, durationMs).catch(() => {});
+    }
+  }
+
+  pulseAsymmetric(dominantHand, intensity, durationMs, secondaryRatio = 0.35, isImpulse = true) {
+    const otherHand = dominantHand === 'left' ? 'right' : 'left';
+    this.pulse(dominantHand, intensity, durationMs, isImpulse);
+    if (secondaryRatio > 0) {
+      this.pulse(otherHand, clamp(intensity * secondaryRatio, 0, 1), durationMs, isImpulse);
+    }
+  }
+
+  pulseDoublePop(hand = 'both', intensity = 0.8, durationMs = 70, gapMs = 105) {
+    this.pulse(hand, intensity, durationMs, true);
+    this.pendingPulses.push({
+      atMs: performance.now() + gapMs,
+      hand,
+      intensity,
+      durationMs,
+    });
+  }
+
+  updateContinuous({ dt, now, isRacing, speedNorm, isDrifting, driftDir, driftSlip, isScraping, scrapeSide }) {
+    for (let i = this.pendingPulses.length - 1; i >= 0; i--) {
+      const p = this.pendingPulses[i];
+      if (now >= p.atMs) {
+        this.pulse(p.hand, p.intensity, p.durationMs, true);
+        this.pendingPulses.splice(i, 1);
+      }
+    }
+
+    if (!isRacing) {
+      this.engineTick = 0;
+      this.driftTick = 0;
+      this.scrapeTick = 0;
+      return;
+    }
+
+    if (isScraping && speedNorm > 0.08) {
+      this.scrapeTick += dt;
+      if (this.scrapeTick >= 0.028) {
+        this.scrapeTick = 0;
+        this.pulseAsymmetric(scrapeSide || 'right', 0.22, 20, 0.35, false);
+      }
+    } else {
+      this.scrapeTick = 0;
+    }
+
+    if (isDrifting) {
+      this.driftTick += dt;
+      if (this.driftTick >= 0.034) {
+        this.driftTick = 0;
+        const outsideHand = driftDir > 0 ? 'right' : 'left';
+        const driftInt = lerp(0.25, 0.45, clamp(driftSlip, 0, 1));
+        this.pulseAsymmetric(outsideHand, driftInt, 30, 0.28, false);
+      }
+    } else {
+      this.driftTick = 0;
+    }
+
+    if (speedNorm > 0.05) {
+      this.engineTick += dt;
+      if (this.engineTick >= 0.032) {
+        this.engineTick = 0;
+        const rpmInt = lerp(0.08, 0.18, clamp(speedNorm, 0, 1.3) / 1.3);
+        this.pulse('both', rpmInt, 25, false);
+      }
+    } else {
+      this.engineTick = 0;
+    }
+  }
+}
+
+export const sound = new SoundEngine();
+export const haptics = new HapticEngine();
+
+export function pulseAllHaptics(intensity = 0.6, durationMs = 60) {
+  haptics.pulse('both', intensity, durationMs, true);
+}
