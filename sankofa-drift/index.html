@@ -203,6 +203,114 @@
       font-weight: 600;
     }
 
+    .mode-toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mode-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(245, 197, 66, 0.28);
+      background: rgba(12, 9, 24, 0.85);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.22);
+      color: #fff8df;
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.22);
+    }
+
+    .trophy-summary {
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 11.5px;
+      color: #e0f2fe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .skiff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .skiff-card {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(245, 197, 66, 0.24);
+      background: rgba(12, 9, 24, 0.88);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+
+    .skiff-card.selected {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.18);
+      box-shadow: 0 0 16px rgba(245, 197, 66, 0.24);
+    }
+
+    .skiff-card:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .skiff-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .skiff-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .skiff-role {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .skiff-bars {
+      font-size: 9.5px;
+      color: #d8cef0;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cup-points-badge {
+      color: var(--gold);
+      font-weight: 800;
+      margin-left: 8px;
+    }
+
     .stage-buttons {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -442,8 +550,10 @@
       white-space: nowrap;
     }
 
-    @media (max-width: 680px) {
-      .controls-grid {
+      @media (max-width: 680px) {
+      .controls-grid,
+      .mode-toggle-row,
+      .skiff-grid {
         grid-template-columns: 1fr;
       }
       .stage-buttons {
@@ -471,35 +581,42 @@
       <div class="kicker">Afrofuturist WebXR Racing &amp; Combat</div>
       <h1 id="main-game-title" class="game-title">SANKOFA DRIFT VR</h1>
       <p class="subtitle">
-        Solar Skiff Grand Prix — Pilot Vanguard Kaelo's open-cockpit Solar Skiff across 5 lush procedural African circuits.
-        Finish <strong>1st or 2nd</strong> in each 3-lap race to unlock the next stage!
+        Solar Skiff Grand Prix — Pilot selectable Afrofuturist Solar Skiffs across 5 dynamic African circuits with stage hazards, aerial glider shortcuts, and the Sovereign Championship Cup.
       </p>
 
       <div class="controls-grid">
         <div class="ctrl-box">
           <strong>Meta Quest 3S Touch Plus</strong>
-          Left Stick X: Steer &amp; Bank · Right Trigger: Thrust · Left Trigger + Turn: Power-Drift Boost · Right Grip / A: Fire Weapon (Stick Down = Rear Fire)
+          Left Stick X: Steer · Left Stick Y: Glider Pitch / Rear Aim · R-Trigger: Thrust · L-Trigger + Turn: Power-Drift · R-Grip / A: Fire Weapon
         </div>
         <div class="ctrl-box">
           <strong>Desktop Chrome Controls</strong>
-          W/Up: Thrust · A/D or Left/Right: Steer · Shift (or S while turning): Power-Drift · Space: Fire (X + Space = Rear Fire) · Drag Mouse: Free Look
+          W/↑: Thrust · A/D: Steer · Shift: Power-Drift · R/F: Glider Pitch · Space: Fire (X = Rear) · Drag Mouse: Free Look
         </div>
       </div>
 
+      <div class="mode-toggle-row" role="group" aria-label="Race Mode">
+        <button id="mode-cup-btn" class="mode-btn" type="button" aria-pressed="true">Grand Prix Cup (5 Stages)</button>
+        <button id="mode-single-btn" class="mode-btn" type="button" aria-pressed="false">Single Stage Select</button>
+      </div>
+
+      <div id="cup-trophy-banner" class="trophy-summary" role="status"></div>
+
       <div class="stage-debug-box">
         <div class="stage-debug-header">
-          <span>Grand Prix Stage Select</span>
+          <span>Solar Skiff Hangar &amp; Grand Prix Circuits</span>
           <label>
             <input id="debug-unlock-toggle" type="checkbox" checked />
-            Stage Select Debug (Unlock All 5 Tracks)
+            Unlock All 5 Tracks &amp; 3 Skiffs (Debug)
           </label>
         </div>
+        <div id="skiff-selector-container" class="skiff-grid" role="group" aria-label="Select Solar Skiff"></div>
         <div id="stage-btn-container" class="stage-buttons" role="group" aria-label="Select Racing Stage"></div>
       </div>
 
       <div class="launch-row">
         <button id="play-desktop-btn" class="primary-btn" type="button">
-          Start Race (Desktop)
+          Start 5-Stage Grand Prix Cup
         </button>
       </div>
     </div>
@@ -528,7 +645,7 @@
     <div id="center-announce" aria-live="assertive"></div>
 
     <div id="bottom-hint">
-      W/↑ Thrust · A/D Steer · Hold Shift + Turn Power-Drift · S/↓ Brake · Space Fire Weapon (Hold X for Rear) · M Mute
+      W/↑ Thrust · A/D Steer · Shift Power-Drift · R/F Glider Pitch · Space Fire (X Rear) · M Mute
     </div>
   </div>
 
@@ -540,6 +657,7 @@
     <div class="result-actions">
       <button id="btn-retry-stage" class="mini-btn" style="flex:1;padding:12px;" type="button">Retry Stage</button>
       <button id="btn-next-stage" class="primary-btn" style="flex:1.4;padding:12px;" type="button">Next Stage</button>
+      <button id="btn-return-menu" class="mini-btn" style="flex:0.8;padding:12px;" type="button">Menu</button>
     </div>
   </div>
 
@@ -552,13 +670,138 @@
     // =========================================================================
     const TOTAL_LAPS = 3;
     const TRACK_SAMPLES = 360;
+    const CUP_POINTS = [15, 12, 9, 6];
+    const SAVE_KEY = 'sankofa_drift_vr_save_v1';
 
-    const RACER_DEFS = [
-      { id: 'kaelo', name: 'Vanguard Kaelo', short: 'KAELO', isPlayer: true, primary: 0xdc2626, accent: 0xf5c542, hex: '#ef4444' },
-      { id: 'zuri', name: 'Zuri', short: 'ZURI', isPlayer: false, primary: 0x10b981, accent: 0xf5c542, hex: '#10b981', basePace: 51.5 },
-      { id: 'kwame', name: 'Kwame', short: 'KWAME', isPlayer: false, primary: 0x2563eb, accent: 0xe2e8f0, hex: '#3b82f6', basePace: 50.2 },
-      { id: 'nia', name: 'Nia', short: 'NIA', isPlayer: false, primary: 0x9333ea, accent: 0xf59e0b, hex: '#a855f7', basePace: 49.0 },
+    const PLAYABLE_SKIFFS = [
+      {
+        id: 'kaelo',
+        name: "Kaelo's Vanguard",
+        fullTitle: "Kaelo's Balanced Vanguard Skiff",
+        short: 'KAELO',
+        role: 'Balanced Vanguard',
+        primary: 0xdc2626,
+        accent: 0xf5c542,
+        cellHex: 0xc084fc,
+        hex: '#ef4444',
+        unlockHint: 'Starter Vanguard Skiff',
+        stats: { topSpeed: 52.0, accel: 1.0, turnRate: 1.0, driftChargeMult: 1.0, boostMult: 1.0, mass: 1.0 },
+        bars: 'SPD ★★★★☆ · DRF ★★★★☆ · HND ★★★★☆',
+      },
+      {
+        id: 'zuri',
+        name: "Zuri's Emerald",
+        fullTitle: "Zuri's High-Drift Emerald Skiff",
+        short: 'ZURI',
+        role: 'High-Drift Agility',
+        primary: 0x10b981,
+        accent: 0xf5c542,
+        cellHex: 0x38bdf8,
+        hex: '#10b981',
+        unlockHint: 'Finish Top 2 on any race',
+        stats: { topSpeed: 50.8, accel: 1.12, turnRate: 1.18, driftChargeMult: 1.28, boostMult: 1.08, mass: 0.90 },
+        bars: 'SPD ★★★☆☆ · DRF ★★★★★ · HND ★★★★★',
+      },
+      {
+        id: 'kwame',
+        name: "Kwame's Obsidian",
+        fullTitle: "Kwame's Heavy Top-Speed Obsidian Skiff",
+        short: 'KWAME',
+        role: 'Heavy Top-Speed',
+        primary: 0x1e293b,
+        accent: 0x38bdf8,
+        cellHex: 0xf97316,
+        hex: '#3b82f6',
+        unlockHint: 'Earn Silver/Gold Cup or win 3 stages',
+        stats: { topSpeed: 55.2, accel: 0.92, turnRate: 0.92, driftChargeMult: 0.94, boostMult: 1.14, mass: 1.25 },
+        bars: 'SPD ★★★★★ · DRF ★★★☆☆ · HND ★★★★☆',
+      },
     ];
+
+    const PILOT_POOL = [
+      { id: 'kaelo', name: 'Vanguard Kaelo', short: 'KAELO', primary: 0xdc2626, accent: 0xf5c542, hex: '#ef4444', basePace: 51.0 },
+      { id: 'zuri', name: 'Zuri', short: 'ZURI', primary: 0x10b981, accent: 0xf5c542, hex: '#10b981', basePace: 51.5 },
+      { id: 'kwame', name: 'Kwame', short: 'KWAME', primary: 0x2563eb, accent: 0xe2e8f0, hex: '#3b82f6', basePace: 50.2 },
+      { id: 'nia', name: 'Nia', short: 'NIA', primary: 0x9333ea, accent: 0xf59e0b, hex: '#a855f7', basePace: 49.0 },
+    ];
+
+    function getDefaultSaveData() {
+      return {
+        unlockedStage: 0,
+        unlockedSkiffs: ['kaelo'],
+        selectedSkiff: 'kaelo',
+        bestCupPoints: 0,
+        bestCupTrophy: 'None',
+        cupsCompleted: 0,
+        stagesWon: [],
+      };
+    }
+
+    function loadSaveData() {
+      const def = getDefaultSaveData();
+      try {
+        const raw = window.localStorage?.getItem(SAVE_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        const unlockedSkiffs = Array.isArray(parsed.unlockedSkiffs) ? parsed.unlockedSkiffs.filter((id) => PLAYABLE_SKIFFS.some((s) => s.id === id)) : ['kaelo'];
+        if (!unlockedSkiffs.includes('kaelo')) unlockedSkiffs.unshift('kaelo');
+        const selectedSkiff = PLAYABLE_SKIFFS.some((s) => s.id === parsed.selectedSkiff) ? parsed.selectedSkiff : 'kaelo';
+        return {
+          unlockedStage: clamp(Number(parsed.unlockedStage) || 0, 0, 4),
+          unlockedSkiffs,
+          selectedSkiff,
+          bestCupPoints: Math.max(0, Number(parsed.bestCupPoints) || 0),
+          bestCupTrophy: typeof parsed.bestCupTrophy === 'string' ? parsed.bestCupTrophy : 'None',
+          cupsCompleted: Math.max(0, Number(parsed.cupsCompleted) || 0),
+          stagesWon: Array.isArray(parsed.stagesWon) ? parsed.stagesWon : [],
+        };
+      } catch {
+        return def;
+      }
+    }
+
+    const saveData = loadSaveData();
+
+    function persistSaveData() {
+      try {
+        window.localStorage?.setItem(SAVE_KEY, JSON.stringify(saveData));
+      } catch {
+        // Ignore storage quota / private mode failures gracefully
+      }
+    }
+
+    function getSkiffById(id) {
+      return PLAYABLE_SKIFFS.find((s) => s.id === id) || PLAYABLE_SKIFFS[0];
+    }
+
+    function getSelectedSkiff() {
+      return getSkiffById(saveData.selectedSkiff);
+    }
+
+    function isSkiffUnlocked(id) {
+      return gpState.debugUnlockAll || saveData.unlockedSkiffs.includes(id);
+    }
+
+    function getActivePilotDefs(selectedId) {
+      const playerSkiff = getSkiffById(selectedId);
+      const playerDef = {
+        id: playerSkiff.id,
+        name: playerSkiff.name,
+        short: playerSkiff.short,
+        isPlayer: true,
+        primary: playerSkiff.primary,
+        accent: playerSkiff.accent,
+        hex: playerSkiff.hex,
+        stats: playerSkiff.stats,
+      };
+      const aiDefs = PILOT_POOL.filter((p) => p.id !== playerSkiff.id).map((p) => ({
+        ...p,
+        isPlayer: false,
+      }));
+      return [playerDef, ...aiDefs];
+    }
+
+    let RACER_DEFS = getActivePilotDefs(saveData.selectedSkiff);
 
     const WEAPON_DEFS = {
       orb: { id: 'orb', name: 'SONIC ORB', color: '#10b981', hex: 0x10b981, hint: 'BOUNCING SHOT' },
@@ -601,7 +844,11 @@
         ],
         specialZones: [
           { start: 0.22, end: 0.26, type: 'boost' },
+          { start: 0.40, end: 0.43, type: 'gliderRamp' },
           { start: 0.68, end: 0.72, type: 'boost' },
+        ],
+        aerialShortcuts: [
+          { start: 0.44, end: 0.54, height: 8.2, lateralShift: 0, width: 8.8, cubeU: [0.47, 0.51], style: 'solar' },
         ],
       },
       {
@@ -634,7 +881,11 @@
         ],
         specialZones: [
           { start: 0.16, end: 0.23, type: 'shortcut' },
+          { start: 0.30, end: 0.33, type: 'gliderRamp' },
           { start: 0.56, end: 0.63, type: 'shortcut' },
+        ],
+        aerialShortcuts: [
+          { start: 0.34, end: 0.43, height: 7.8, lateralShift: -3.2, width: 8.8, cubeU: [0.37, 0.41], style: 'solar' },
         ],
       },
       {
@@ -668,7 +919,11 @@
         specialZones: [
           { start: 0.18, end: 0.29, type: 'ice' },
           { start: 0.46, end: 0.57, type: 'ice' },
+          { start: 0.64, end: 0.67, type: 'gliderRamp' },
           { start: 0.74, end: 0.83, type: 'ice' },
+        ],
+        aerialShortcuts: [
+          { start: 0.68, end: 0.77, height: 8.2, lateralShift: 2.8, width: 8.6, cubeU: [0.71, 0.75], style: 'solar' },
         ],
       },
       {
@@ -700,8 +955,13 @@
           [45, 13, 190], [-35, 11, 155], [-60, 12, 80], [-18, 12, 42],
         ],
         specialZones: [
-          { start: 0.30, end: 0.33, type: 'ramp' },
+          { start: 0.30, end: 0.33, type: 'gliderRamp' },
           { start: 0.62, end: 0.66, type: 'boost' },
+        ],
+        aerialShortcuts: [
+          { start: 0.17, end: 0.27, height: 7.2, lateralShift: 0, width: 8.8, cubeU: [0.20, 0.24], style: 'canopy' },
+          { start: 0.34, end: 0.44, height: 8.2, lateralShift: 0, width: 8.8, cubeU: [0.37, 0.41], style: 'solar' },
+          { start: 0.50, end: 0.60, height: 7.2, lateralShift: 0, width: 8.8, cubeU: [0.53, 0.57], style: 'canopy' },
         ],
       },
       {
@@ -734,10 +994,14 @@
         ],
         specialZones: [
           { start: 0.13, end: 0.17, type: 'boost' },
-          { start: 0.17, end: 0.20, type: 'ramp' },
+          { start: 0.17, end: 0.20, type: 'gliderRamp' },
           { start: 0.52, end: 0.56, type: 'boost' },
-          { start: 0.56, end: 0.59, type: 'ramp' },
+          { start: 0.56, end: 0.59, type: 'gliderRamp' },
           { start: 0.80, end: 0.84, type: 'boost' },
+        ],
+        aerialShortcuts: [
+          { start: 0.21, end: 0.31, height: 8.6, lateralShift: 0, width: 8.8, cubeU: [0.24, 0.28], style: 'solar' },
+          { start: 0.60, end: 0.70, height: 8.6, lateralShift: 0, width: 8.8, cubeU: [0.63, 0.67], style: 'solar' },
         ],
       },
     ];
@@ -1448,6 +1712,17 @@
         shimmerLfo.start(t);
       }
 
+      detachRivalAudio() {
+        for (const { pa } of this.rivalEmitters.values()) {
+          try {
+            if (pa.isPlaying) pa.stop();
+            pa.parent?.remove(pa);
+            pa.disconnect();
+          } catch {}
+        }
+        this.rivalEmitters.clear();
+      }
+
       attachRivalAudio(racers) {
         if (!this.ctx || this.ctx.state !== 'running' || !this.listener || !this.rivalEngineBuf) return;
         for (const r of racers) {
@@ -2009,6 +2284,57 @@
         this.triggerMusicDuck(0.35, 0.38);
       }
 
+      playGliderDeploy() {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        [440, 659.25, 880].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f * 0.85, t + i * 0.04);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.15, t + i * 0.04 + 0.32);
+          g.gain.setValueAtTime(0.09, t + i * 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.04 + 0.36);
+          osc.connect(g);
+          g.connect(this.sfxBus);
+          osc.start(t + i * 0.04);
+          osc.stop(t + i * 0.04 + 0.38);
+        });
+      }
+
+      playGeyserLaunch() {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        if (this.noiseBuf) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(280, t);
+          bp.frequency.exponentialRampToValueAtTime(1600, t + 0.42);
+          bp.Q.value = 1.6;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.26, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(this.sfxBus);
+          src.start(t);
+          src.stop(t + 0.56);
+        }
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(130, t);
+        osc.frequency.exponentialRampToValueAtTime(520, t + 0.38);
+        og.gain.setValueAtTime(0.18, t);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+        osc.connect(og);
+        og.connect(this.sfxBus);
+        osc.start(t);
+        osc.stop(t + 0.44);
+      }
+
       playLapFanfare(isVictory = false) {
         if (!this.ctx || this.ctx.state !== 'running') return;
         const t = this.ctx.currentTime;
@@ -2206,6 +2532,53 @@
       ctx.fillRect(8, 0, 12, h);
       ctx.fillRect(w - 20, 0, 12, h);
     }, { repeatX: 1, repeatY: 3, srgb: true });
+
+    const gliderRampTex = makeCanvasTexture(512, (ctx, w, h) => {
+      ctx.fillStyle = '#082032';
+      ctx.fillRect(0, 0, w, h);
+      const bands = 4;
+      const bandH = h / bands;
+      for (let b = 0; b < bands; b++) {
+        const y0 = b * bandH;
+        const g = ctx.createLinearGradient(0, y0, 0, y0 + bandH);
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(0.55, '#fef08a');
+        g.addColorStop(1, '#06b6d4');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, y0 + 8);
+        ctx.lineTo(w * 0.9, y0 + bandH * 0.7);
+        ctx.lineTo(w * 0.9, y0 + bandH - 6);
+        ctx.lineTo(w * 0.5, y0 + bandH * 0.34);
+        ctx.lineTo(w * 0.1, y0 + bandH - 6);
+        ctx.lineTo(w * 0.1, y0 + bandH * 0.7);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(6, 0, 14, h);
+      ctx.fillRect(w - 20, 0, 14, h);
+    }, { repeatX: 1, repeatY: 3, srgb: true });
+
+    const hazardStripeTex = makeCanvasTexture(256, (ctx, w, h) => {
+      ctx.fillStyle = '#180c12';
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.fillStyle = '#f5c542';
+      for (let x = -w; x < w * 2; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 24, 0);
+        ctx.lineTo(x - h + 24, h);
+        ctx.lineTo(x - h, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.38)';
+      ctx.fillRect(0, 0, w, 14);
+      ctx.fillRect(0, h - 14, w, 14);
+    }, { repeatX: 2, repeatY: 1, height: 128, srgb: true });
 
     const icePatchTex = makeCanvasTexture(512, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, w, h);
@@ -2478,6 +2851,8 @@
         bumpMap: vehiclePanelBumpTex,
         bumpScale: 0.03,
       });
+      const skiffTrimMat = goldMat.clone();
+      const wingCellMat = new THREE.MeshBasicMaterial({ color: 0xc084fc });
 
       // Sculpted Lathe aerodynamic prow nose cone
       const nosePts = [
@@ -2537,12 +2912,12 @@
         railTrim.rotation.x = Math.PI / 2;
         railTrim.position.set(side * 0.56, 0.51, -0.82);
 
-        const wingMesh = new THREE.Mesh(wingGeo, goldMat);
+        const wingMesh = new THREE.Mesh(wingGeo, skiffTrimMat);
         wingMesh.scale.x = side;
         wingMesh.position.set(side * 0.52, 0.38, -0.45);
         wingMesh.rotation.z = side * 0.14;
 
-        const wingCell = new THREE.Mesh(wingCoreGeo, violetGlowMat);
+        const wingCell = new THREE.Mesh(wingCoreGeo, wingCellMat);
         wingCell.scale.x = side;
         wingCell.position.set(side * 0.62, 0.44, -0.58);
         wingCell.rotation.z = side * 0.14;
@@ -2650,6 +3025,33 @@
       aegisGroup.add(aegisBubble, aegisHalo);
       body.add(aegisGroup);
 
+      // Translucent Hard-Light Glider Wings (deployed smoothly off Solar Glider Ramps / Geysers)
+      const gliderWingsGroup = new THREE.Group();
+      gliderWingsGroup.position.set(0, 0.52, -0.35);
+      gliderWingsGroup.visible = false;
+      gliderWingsGroup.scale.set(0.01, 1, 1);
+      const gliderMembraneGeo = createWingGeometry(2.15, 1.35, 0.55, 0.65, 0.02);
+      const gliderMembraneMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      for (const side of [-1, 1]) {
+        const gWing = new THREE.Mesh(gliderMembraneGeo, gliderMembraneMat);
+        gWing.scale.x = side;
+        gWing.position.set(side * 0.62, 0.02, 0.1);
+        gWing.rotation.z = side * -0.06;
+        const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 2.25, 8), goldGlowMat);
+        spar.rotation.z = Math.PI / 2;
+        spar.rotation.y = side * 0.28;
+        spar.position.set(side * 1.65, 0.05, -0.22);
+        gliderWingsGroup.add(gWing, spar);
+      }
+      body.add(gliderWingsGroup);
+
       // Grounded Contact Shadow Plane (placed under playerSkiffRoot)
       const shadowMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(3.2, 4.5),
@@ -2660,6 +3062,9 @@
       playerSkiffRoot.add(shadowMesh);
 
       body.userData = {
+        hullMat: crimsonPaint,
+        trimMat: skiffTrimMat,
+        wingCellMat,
         turretGroup,
         hudCanvas,
         hudCtx: hudCanvas.getContext('2d'),
@@ -2668,6 +3073,7 @@
         thrusters,
         aegisRing: aegisGroup,
         aegisHalo,
+        gliderWingsGroup,
         shadowMesh,
       };
       return body;
@@ -2675,6 +3081,88 @@
 
     const playerSkiffBody = buildOpenCockpitMesh();
     playerSkiffRoot.add(playerSkiffBody);
+
+    function applyPlayerSkiffStyle(skiffDef) {
+      const ud = playerSkiffBody.userData;
+      ud.hullMat.color.setHex(skiffDef.primary);
+      ud.trimMat.color.setHex(skiffDef.accent);
+      ud.wingCellMat.color.setHex(skiffDef.cellHex);
+    }
+
+    // Floating 3D Standings & Podium Holo-Board (visible in VR & Desktop post-race)
+    const holoCanvas = document.createElement('canvas');
+    holoCanvas.width = 1024;
+    holoCanvas.height = 512;
+    const holoCtx = holoCanvas.getContext('2d');
+    const holoTex = new THREE.CanvasTexture(holoCanvas);
+    holoTex.colorSpace = THREE.SRGBColorSpace;
+    const cupHoloBoard = new THREE.Group();
+    cupHoloBoard.position.set(0, 1.38, -2.55);
+    cupHoloBoard.visible = false;
+    const cupHoloPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.95, 0.98),
+      new THREE.MeshBasicMaterial({ map: holoTex, transparent: true, side: THREE.DoubleSide })
+    );
+    const cupHoloFrame = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.02, 1.04),
+      new THREE.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+    );
+    cupHoloFrame.position.z = -0.01;
+    cupHoloBoard.add(cupHoloFrame, cupHoloPlane);
+    cockpitRig.add(cupHoloBoard);
+
+    function renderCupHoloBoard(title, subtitle, rows, footer) {
+      const ctx = holoCtx;
+      const w = 1024;
+      const h = 512;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(10, 7, 24, 0.92)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#f5c542';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(10, 10, 334, 10);
+      ctx.fillStyle = '#f5c542';
+      ctx.fillRect(344, 10, 336, 10);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(680, 10, 334, 10);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f5c542';
+      ctx.font = '900 40px system-ui, sans-serif';
+      ctx.fillText(title, w / 2, 74);
+
+      ctx.fillStyle = '#d8cef0';
+      ctx.font = '600 23px system-ui, sans-serif';
+      ctx.fillText(subtitle, w / 2, 114);
+
+      rows.slice(0, 4).forEach((row, idx) => {
+        const y = 148 + idx * 68;
+        ctx.fillStyle = row.isPlayer ? 'rgba(245, 197, 66, 0.22)' : 'rgba(255, 255, 255, 0.05)';
+        ctx.fillRect(46, y, w - 92, 56);
+        ctx.strokeStyle = row.isPlayer ? '#f5c542' : 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(46, y, w - 92, 56);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = row.isPlayer ? '#fff8df' : '#e2e8f0';
+        ctx.font = row.isPlayer ? '800 26px system-ui, sans-serif' : '700 24px system-ui, sans-serif';
+        ctx.fillText(row.left, 68, y + 37);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#f5c542';
+        ctx.fillText(row.right, w - 68, y + 37);
+      });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '800 24px system-ui, sans-serif';
+      ctx.fillText(footer, w / 2, 472);
+      holoTex.needsUpdate = true;
+      cupHoloBoard.visible = true;
+    }
 
     // Sculpted Obsidian-and-Gold Touch Controller Gauntlets synced to getController(0) & (1)
     function buildControllerGauntlet(isLeft) {
@@ -2855,8 +3343,31 @@
         metalness: 0.88,
       });
 
-      // Distinct aerodynamic chassis per rival
-      if (def.id === 'zuri') {
+      // Distinct aerodynamic chassis per rival (also supports AI Kaelo when player picks Zuri or Kwame)
+      if (def.id === 'kaelo') {
+        const nosePts = [
+          new THREE.Vector2(0.01, 0),
+          new THREE.Vector2(0.18, 0.35),
+          new THREE.Vector2(0.42, 1.4),
+          new THREE.Vector2(0.45, 2.5),
+          new THREE.Vector2(0.32, 3.0),
+        ];
+        const bodyGeo = new THREE.LatheGeometry(nosePts, 16);
+        bodyGeo.rotateX(Math.PI / 2);
+        bodyGeo.scale(1.05, 0.45, 1.0);
+        const fuselage = new THREE.Mesh(bodyGeo, hullMat);
+        fuselage.position.set(0, 0.44, -1.5);
+        g.add(fuselage);
+
+        const vanWingGeo = createWingGeometry(0.95, 1.4, 0.65, 0.45, 0.06);
+        for (const side of [-1, 1]) {
+          const w = new THREE.Mesh(vanWingGeo, accMat);
+          w.scale.x = side;
+          w.position.set(side * 0.48, 0.40, 0.15);
+          w.rotation.z = side * 0.14;
+          g.add(w);
+        }
+      } else if (def.id === 'zuri') {
         // Zuri: Swept forward-crescent gull-wing skiff + twin canards
         const lathePts = [
           new THREE.Vector2(0.01, 0),
@@ -2996,18 +3507,39 @@
       tagSprite.position.set(0, 2.05, 0);
       tagSprite.scale.set(2.5, 0.62, 1);
 
+      // Compact translucent glider wings for rivals when hitting Glider Ramps / Geysers
+      const rivalGlider = new THREE.Group();
+      rivalGlider.position.set(0, 0.56, 0.05);
+      rivalGlider.visible = false;
+      const rGliderGeo = createWingGeometry(1.75, 1.05, 0.42, 0.45, 0.02);
+      const rGliderMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.38,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      for (const side of [-1, 1]) {
+        const rw = new THREE.Mesh(rGliderGeo, rGliderMat);
+        rw.scale.x = side;
+        rw.position.set(side * 0.45, 0, 0);
+        rivalGlider.add(rw);
+      }
+
       // Refractive Fresnel Aegis Bubble Shield
       const aegis = createAegisBubbleMesh(1.75, false);
       aegis.position.y = 0.55;
       aegis.visible = false;
 
-      g.add(tagSprite, aegis);
+      g.add(tagSprite, rivalGlider, aegis);
       g.userData = {
         tagCanvas,
         tagCtx: tagCanvas.getContext('2d'),
         tagTex,
         lastTagText: '',
         aegis,
+        gliderWings: rivalGlider,
         pilotGroup,
         thrL,
         thrR,
@@ -3033,10 +3565,32 @@
     let trackZoneLocalT = [];
     let currentStage = STAGES[0];
     let itemCubes = [];
+    let stageHazards = [];
+    let activeAerialShortcuts = [];
+    let podiumGroup = null;
+    let podiumTrophyMesh = null;
+    let podiumFireworkTimer = 0;
     let waterfallParticles = null;
     let solarCollectorRings = null;
     let stageTextures = [];
     let stageMaterials = [];
+
+    function disposePodiumGroup() {
+      if (!podiumGroup) return;
+      scene.remove(podiumGroup);
+      podiumGroup.traverse((obj) => {
+        obj.geometry?.dispose?.();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            m.map?.dispose?.();
+            m.dispose?.();
+          });
+        }
+      });
+      podiumGroup = null;
+      podiumTrophyMesh = null;
+    }
 
     function disposeStageGroup() {
       while (stageGroup.children.length > 0) {
@@ -3051,6 +3605,8 @@
       stageTextures = [];
       stageMaterials = [];
       itemCubes = [];
+      stageHazards = [];
+      activeAerialShortcuts = [];
       waterfallParticles = null;
       solarCollectorRings = null;
     }
@@ -3265,11 +3821,12 @@
         const u = i / TRACK_SAMPLES;
         const pt = trackCurve.getPointAt(u);
         const zInfo = getZoneInfoAtProgress(currentStage, u);
-        if (zInfo.type === 'ramp') {
+        if (zInfo.type === 'ramp' || zInfo.type === 'gliderRamp') {
           const lt = zInfo.localT;
+          const peak = zInfo.type === 'gliderRamp' ? 4.2 : 3.8;
           const lift = lt <= 0.78
-            ? Math.pow(lt / 0.78, 1.45) * 3.8
-            : (1 - (lt - 0.78) / 0.22) * 3.8;
+            ? Math.pow(lt / 0.78, 1.45) * peak
+            : (1 - (lt - 0.78) / 0.22) * peak;
           pt.y += lift;
         }
         trackPts.push(pt);
@@ -3352,15 +3909,32 @@
         const latShift = z.type === 'shortcut' ? -hw * 0.46 : 0;
         const zoneGeo = buildZoneRibbonGeometry(z.start, z.end, w, latShift, 0.07);
         let zoneMat;
-        if (z.type === 'boost' || z.type === 'ramp') {
+        if (z.type === 'boost' || z.type === 'ramp' || z.type === 'gliderRamp') {
+          const isGlider = z.type === 'gliderRamp';
           zoneMat = new THREE.MeshStandardMaterial({
-            map: boostPadTex,
-            emissiveMap: boostPadTex,
-            emissive: new THREE.Color(0xffc83d),
-            emissiveIntensity: 1.45,
-            roughness: 0.22,
+            map: isGlider ? gliderRampTex : boostPadTex,
+            emissiveMap: isGlider ? gliderRampTex : boostPadTex,
+            emissive: new THREE.Color(isGlider ? 0x38bdf8 : 0xffc83d),
+            emissiveIntensity: isGlider ? 1.6 : 1.45,
+            roughness: 0.2,
             metalness: 0.45,
           });
+          if (isGlider) {
+            const lipU = z.start + (z.end - z.start) * 0.76;
+            const lipIdx = Math.floor(lipU * TRACK_SAMPLES) % TRACK_SAMPLES;
+            const lp = trackPts[lipIdx];
+            const lt = trackTangents[lipIdx];
+            const lb = trackBinormals[lipIdx];
+            const ln = trackNormals[lipIdx];
+            const gliderGate = new THREE.Mesh(
+              new THREE.TorusGeometry(4.8, 0.22, 8, 24, Math.PI),
+              cyanGlowMat
+            );
+            _m4.makeBasis(lb, ln, lt);
+            gliderGate.quaternion.setFromRotationMatrix(_m4);
+            gliderGate.position.copy(lp).addScaledVector(ln, 0.15);
+            stageGroup.add(gliderGate);
+          }
         } else if (z.type === 'ice') {
           zoneMat = new THREE.MeshStandardMaterial({
             map: icePatchTex,
@@ -3535,7 +4109,637 @@
           const pos = gp.clone().addScaledVector(gb, lane * hw).addScaledVector(gn, 1.65);
           holder.position.copy(pos);
           stageGroup.add(holder);
-          itemCubes.push({ mesh: holder, inner, basePos: pos.clone(), cooldown: 0 });
+          itemCubes.push({ mesh: holder, inner, basePos: pos.clone(), cooldown: 0, isDouble: false });
+        }
+      }
+
+      // 10. High-Altitude Aerial Shortcut Decks & Guaranteed Double Item Cubes
+      buildAerialShortcuts(currentStage, outerGeo, innerGeo, outerMat, innerMat);
+
+      // 11. Stage-Specific Dynamic Telegraph-Warned Track Hazards
+      buildStageHazards(currentStage, hw);
+    }
+
+    function buildAerialShortcuts(stage, outerGeo, innerGeo, outerMat, innerMat) {
+      if (!stage.aerialShortcuts || stage.aerialShortcuts.length === 0) return;
+      const doubleRingGeo = new THREE.TorusGeometry(1.55, 0.08, 8, 22);
+      const railGeoMatCyan = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+      const railGeoMatGold = new THREE.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0.9 });
+      stageMaterials.push(railGeoMatCyan, railGeoMatGold);
+
+      for (const sc of stage.aerialShortcuts) {
+        const isCanopy = sc.style === 'canopy';
+        const deckGeo = buildZoneRibbonGeometry(sc.start, sc.end, sc.width, sc.lateralShift, sc.height);
+        const deckMat = new THREE.MeshStandardMaterial({
+          map: isCanopy ? boostPadTex : gliderRampTex,
+          emissive: new THREE.Color(isCanopy ? 0x10b981 : 0x0ea5e9),
+          emissiveIntensity: 0.55,
+          roughness: 0.25,
+          metalness: 0.65,
+          transparent: true,
+          opacity: 0.92,
+          side: THREE.DoubleSide,
+        });
+        stageMaterials.push(deckMat);
+        stageGroup.add(new THREE.Mesh(deckGeo, deckMat));
+
+        // Left/Right glowing guard rails along aerial shortcut edges
+        for (const side of [-1, 1]) {
+          const railGeo = buildZoneRibbonGeometry(
+            sc.start,
+            sc.end,
+            0.35,
+            sc.lateralShift + side * (sc.width * 0.5 - 0.15),
+            sc.height + 0.22
+          );
+          stageGroup.add(new THREE.Mesh(railGeo, isCanopy ? railGeoMatGold : railGeoMatCyan));
+        }
+
+        // Support holo-pylons at entry and exit
+        for (const endU of [sc.start, sc.end]) {
+          const sIdx = Math.floor(endU * TRACK_SAMPLES) % TRACK_SAMPLES;
+          const gate = new THREE.Mesh(new THREE.TorusGeometry(sc.width * 0.52, 0.16, 6, 20, Math.PI), isCanopy ? goldGlowMat : cyanGlowMat);
+          _m4.makeBasis(trackBinormals[sIdx], trackNormals[sIdx], trackTangents[sIdx]);
+          gate.quaternion.setFromRotationMatrix(_m4);
+          gate.position.copy(trackPts[sIdx]).addScaledVector(trackBinormals[sIdx], sc.lateralShift).addScaledVector(trackNormals[sIdx], sc.height + 0.1);
+          stageGroup.add(gate);
+        }
+
+        activeAerialShortcuts.push({ ...sc });
+
+        // Guaranteed Double Item Cubes stocked along the aerial shortcut
+        for (const cu of sc.cubeU) {
+          const sIdx = Math.floor(cu * TRACK_SAMPLES) % TRACK_SAMPLES;
+          const gp = trackPts[sIdx];
+          const gb = trackBinormals[sIdx];
+          const gn = trackNormals[sIdx];
+          for (const laneLat of [-2.0, 2.0]) {
+            const holder = new THREE.Group();
+            const o1 = new THREE.Mesh(outerGeo, outerMat);
+            o1.position.x = -0.45;
+            const o2 = new THREE.Mesh(outerGeo, outerMat);
+            o2.position.x = 0.45;
+            const inner = new THREE.Mesh(innerGeo, cyanGlowMat);
+            const halo = new THREE.Mesh(doubleRingGeo, goldGlowMat);
+            halo.rotation.x = Math.PI / 2;
+            holder.add(o1, o2, inner, halo);
+            const pos = gp
+              .clone()
+              .addScaledVector(gb, sc.lateralShift + laneLat)
+              .addScaledVector(gn, sc.height + 1.65);
+            holder.position.copy(pos);
+            stageGroup.add(holder);
+            itemCubes.push({ mesh: holder, inner, basePos: pos.clone(), cooldown: 0, isDouble: true });
+          }
+        }
+      }
+    }
+
+    function buildStageHazards(stage, hw) {
+      stageHazards = [];
+      const theme = stage.theme;
+
+      if (theme === 'meroe') {
+        // Stage 1: Alternating Hard-Light Laser Barriers across wide straights with clear floor warning strips
+        const beamGeo = new THREE.CylinderGeometry(0.18, 0.18, hw * 0.94, 10);
+        beamGeo.rotateZ(Math.PI / 2);
+        const stripGeo = new THREE.PlaneGeometry(hw * 0.96, 1.5);
+        stripGeo.rotateX(-Math.PI / 2);
+        const emitterGeo = new THREE.CylinderGeometry(0.32, 0.48, 2.2, 8);
+        const beamMatActive = new THREE.MeshBasicMaterial({
+          color: 0xff3b30,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+        });
+        const warnMat = new THREE.MeshBasicMaterial({
+          map: hazardStripeTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.85,
+          side: THREE.DoubleSide,
+        });
+        stageMaterials.push(beamMatActive, warnMat);
+
+        const laserFractions = [0.11, 0.34, 0.56, 0.80];
+        laserFractions.forEach((uf, i) => {
+          const sIdx = Math.floor(uf * TRACK_SAMPLES) % TRACK_SAMPLES;
+          const p = trackPts[sIdx];
+          const b = trackBinormals[sIdx];
+          const n = trackNormals[sIdx];
+          const t = trackTangents[sIdx];
+
+          const grp = new THREE.Group();
+          grp.position.copy(p);
+          _m4.makeBasis(b, n, t);
+          grp.quaternion.setFromRotationMatrix(_m4);
+
+          const emL = new THREE.Mesh(emitterGeo, obsidianMat);
+          emL.position.set(-hw * 0.96, 1.1, 0);
+          const emC = new THREE.Mesh(emitterGeo, goldMat);
+          emC.position.set(0, 1.1, 0);
+          const emR = new THREE.Mesh(emitterGeo, obsidianMat);
+          emR.position.set(hw * 0.96, 1.1, 0);
+
+          const stripL = new THREE.Mesh(stripGeo, warnMat.clone());
+          stripL.position.set(-hw * 0.48, 0.09, 0);
+          const stripR = new THREE.Mesh(stripGeo, warnMat.clone());
+          stripR.position.set(hw * 0.48, 0.09, 0);
+          stageMaterials.push(stripL.material, stripR.material);
+
+          const beamsL = new THREE.Group();
+          const beamsR = new THREE.Group();
+          for (const hOff of [0.65, 1.35]) {
+            const bl = new THREE.Mesh(beamGeo, beamMatActive);
+            bl.position.set(-hw * 0.48, hOff, 0);
+            const br = new THREE.Mesh(beamGeo, beamMatActive);
+            br.position.set(hw * 0.48, hOff, 0);
+            beamsL.add(bl);
+            beamsR.add(br);
+          }
+
+          grp.add(emL, emC, emR, stripL, stripR, beamsL, beamsR);
+          stageGroup.add(grp);
+
+          stageHazards.push({
+            type: 'laser',
+            segIdx: sIdx,
+            halfWidth: hw,
+            phase: i * 1.4,
+            cyclePeriod: 5.8,
+            beamsL,
+            beamsR,
+            stripLMat: stripL.material,
+            stripRMat: stripR.material,
+            activeSide: -1, // -1 left, +1 right, 0 telegraph transition
+          });
+        });
+      } else if (theme === 'serengeti') {
+        // Stage 2: Swirl-Animated Golden Dust Devils patrolling curved sections
+        const funnelGeo = new THREE.CylinderGeometry(2.6, 0.45, 7.5, 14, 1, true);
+        const swirlRingGeo = new THREE.TorusGeometry(1.75, 0.14, 6, 18);
+        swirlRingGeo.rotateX(Math.PI / 2);
+        const baseWarnGeo = new THREE.RingGeometry(1.6, 2.5, 24);
+        baseWarnGeo.rotateX(-Math.PI / 2);
+        const funnelMat = new THREE.MeshBasicMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.36,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.78 });
+        const warnRingMat = new THREE.MeshBasicMaterial({ color: 0xf5c542, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+        stageMaterials.push(funnelMat, ringMat, warnRingMat);
+
+        const devilFractions = [0.24, 0.46, 0.68, 0.88];
+        devilFractions.forEach((uf, i) => {
+          const sIdx = Math.floor(uf * TRACK_SAMPLES) % TRACK_SAMPLES;
+          const grp = new THREE.Group();
+          const spinCore = new THREE.Group();
+          const funnel = new THREE.Mesh(funnelGeo, funnelMat);
+          funnel.position.y = 3.85;
+          spinCore.add(funnel);
+          for (let r = 0; r < 3; r++) {
+            const sr = new THREE.Mesh(swirlRingGeo, ringMat);
+            sr.position.y = 1.1 + r * 2.1;
+            sr.scale.setScalar(0.55 + r * 0.32);
+            sr.rotation.z = (r - 1) * 0.16;
+            spinCore.add(sr);
+          }
+          const warnRing = new THREE.Mesh(baseWarnGeo, warnRingMat);
+          warnRing.position.y = 0.12;
+          grp.add(spinCore, warnRing);
+          stageGroup.add(grp);
+
+          stageHazards.push({
+            type: 'dustDevil',
+            segIdx: sIdx,
+            group: grp,
+            spinCore,
+            phase: i * 1.7,
+            patrolSpeed: 1.35 + i * 0.12,
+            latRange: hw * 0.68,
+            currentLat: 0,
+            pos: new THREE.Vector3(),
+          });
+        });
+      } else if (theme === 'kilimanjaro') {
+        // Stage 3: Rolling Snow/Ice Boulders bouncing down slopes with ground shadow indicators
+        const boulderGeo = new THREE.DodecahedronGeometry(1.42, 1);
+        const warnGeo = new THREE.RingGeometry(1.4, 2.1, 22);
+        warnGeo.rotateX(-Math.PI / 2);
+        const boulderMat = new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.35,
+          roughness: 0.18,
+          metalness: 0.22,
+        });
+        const shadowGeo = new THREE.PlaneGeometry(3.4, 3.4);
+        shadowGeo.rotateX(-Math.PI / 2);
+        const boulderShadowMat = new THREE.MeshBasicMaterial({
+          map: contactShadowTex,
+          transparent: true,
+          opacity: 0.78,
+          depthWrite: false,
+        });
+        const iceWarnMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.75,
+          side: THREE.DoubleSide,
+        });
+        stageMaterials.push(boulderMat, boulderShadowMat, iceWarnMat);
+
+        const boulderStarts = [0.16, 0.37, 0.59, 0.85];
+        boulderStarts.forEach((uf, i) => {
+          const mesh = new THREE.Mesh(boulderGeo, boulderMat);
+          const shadow = new THREE.Mesh(shadowGeo, boulderShadowMat);
+          const warnRing = new THREE.Mesh(warnGeo, iceWarnMat);
+          stageGroup.add(mesh, shadow, warnRing);
+          stageHazards.push({
+            type: 'iceBoulder',
+            baseU: uf,
+            spanU: 0.065,
+            latBase: (i % 2 === 0 ? -0.45 : 0.45) * hw,
+            phase: i * 0.85,
+            speed: 0.42,
+            mesh,
+            shadow,
+            warnRing,
+            pos: new THREE.Vector3(),
+          });
+        });
+      } else if (theme === 'victoria') {
+        // Stage 4: Rhythmic Geyser Vents that erupt with mist particles -> launch onto Upper Canopy Shortcut Bridges
+        const rimGeo = new THREE.TorusGeometry(2.3, 0.42, 8, 20);
+        rimGeo.rotateX(Math.PI / 2);
+        const plumeGeo = new THREE.CylinderGeometry(1.65, 0.95, 13.5, 14, 1, true);
+        const geyserWarnGeo = new THREE.RingGeometry(2.2, 3.2, 24);
+        geyserWarnGeo.rotateX(-Math.PI / 2);
+        const plumeMat = new THREE.MeshBasicMaterial({
+          map: waterfallTex,
+          color: 0xa7f3d0,
+          transparent: true,
+          opacity: 0.82,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const warnMat = new THREE.MeshBasicMaterial({
+          color: 0x2dd4bf,
+          transparent: true,
+          opacity: 0.75,
+          side: THREE.DoubleSide,
+        });
+        stageMaterials.push(plumeMat, warnMat);
+
+        const geyserPoints = [
+          { u: 0.155, phase: 0.0, canopy: true },
+          { u: 0.485, phase: 1.6, canopy: true },
+          { u: 0.76, phase: 0.8, canopy: false },
+        ];
+        geyserPoints.forEach((gp) => {
+          const sIdx = Math.floor(gp.u * TRACK_SAMPLES) % TRACK_SAMPLES;
+          const p = trackPts[sIdx];
+          const grp = new THREE.Group();
+          grp.position.copy(p);
+          const rim = new THREE.Mesh(rimGeo, obsidianMat);
+          rim.position.y = 0.2;
+          const warnRing = new THREE.Mesh(geyserWarnGeo, warnMat.clone());
+          warnRing.position.y = 0.12;
+          stageMaterials.push(warnRing.material);
+          const plume = new THREE.Mesh(plumeGeo, plumeMat);
+          plume.position.y = 6.75;
+          plume.visible = false;
+          grp.add(rim, warnRing, plume);
+          stageGroup.add(grp);
+
+          stageHazards.push({
+            type: 'geyser',
+            segIdx: sIdx,
+            pos: p.clone(),
+            phase: gp.phase,
+            cyclePeriod: 5.2,
+            plume,
+            warnRing,
+            warnMat: warnRing.material,
+            isActive: false,
+            isCanopy: gp.canopy,
+          });
+        });
+      } else if (theme === 'caldera') {
+        // Stage 5: Pulsing Molten Magma Fissures + Falling Volcanic Embers with glowing impact rings
+        const fissureGeo = new THREE.PlaneGeometry(hw * 1.9, 2.4);
+        fissureGeo.rotateX(-Math.PI / 2);
+        const wallGeo = new THREE.CylinderGeometry(1.1, 1.35, 6.2, 12, 1, true);
+        wallGeo.rotateZ(Math.PI / 2);
+        const wallMat = new THREE.MeshBasicMaterial({
+          color: 0xff6b1a,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        stageMaterials.push(wallMat);
+
+        [0.28, 0.67, 0.90].forEach((uf, i) => {
+          const sIdx = Math.floor(uf * TRACK_SAMPLES) % TRACK_SAMPLES;
+          const p = trackPts[sIdx];
+          const grp = new THREE.Group();
+          grp.position.copy(p);
+          _m4.makeBasis(trackBinormals[sIdx], trackNormals[sIdx], trackTangents[sIdx]);
+          grp.quaternion.setFromRotationMatrix(_m4);
+
+          const fisMat = new THREE.MeshBasicMaterial({
+            map: hazardStripeTex,
+            color: 0xff9f43,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide,
+          });
+          stageMaterials.push(fisMat);
+          const floorStrip = new THREE.Mesh(fissureGeo, fisMat);
+          floorStrip.position.y = 0.09;
+          const lavaJet = new THREE.Mesh(wallGeo, wallMat);
+          lavaJet.scale.y = (hw * 1.85) / 6.2;
+          lavaJet.position.y = 1.1;
+          lavaJet.visible = false;
+          grp.add(floorStrip, lavaJet);
+          stageGroup.add(grp);
+
+          stageHazards.push({
+            type: 'fissure',
+            segIdx: sIdx,
+            pos: p.clone(),
+            halfWidth: hw,
+            phase: i * 1.5,
+            cyclePeriod: 5.0,
+            lavaJet,
+            fisMat,
+            isActive: false,
+          });
+        });
+
+        // Falling Volcanic Embers with glowing ground impact rings
+        const emberGeo = new THREE.DodecahedronGeometry(1.1, 0);
+        const impactGeo = new THREE.RingGeometry(1.6, 2.8, 24);
+        impactGeo.rotateX(-Math.PI / 2);
+        const emberMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        stageMaterials.push(emberMat);
+
+        [
+          { u: 0.10, lat: -0.35, phase: 0.2 },
+          { u: 0.42, lat: 0.35, phase: 1.4 },
+          { u: 0.76, lat: 0.0, phase: 2.3 },
+          { u: 0.94, lat: -0.25, phase: 3.1 },
+        ].forEach((em) => {
+          const sIdx = Math.floor(em.u * TRACK_SAMPLES) % TRACK_SAMPLES;
+          const tp = trackPts[sIdx];
+          const groundPos = tp.clone().addScaledVector(trackBinormals[sIdx], em.lat * hw);
+          const impactMat = new THREE.MeshBasicMaterial({
+            color: 0xff4500,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide,
+          });
+          stageMaterials.push(impactMat);
+          const impactRing = new THREE.Mesh(impactGeo, impactMat);
+          impactRing.position.copy(groundPos).addScaledVector(trackNormals[sIdx], 0.11);
+          const meteor = new THREE.Mesh(emberGeo, emberMat);
+          meteor.position.copy(groundPos);
+          stageGroup.add(impactRing, meteor);
+
+          stageHazards.push({
+            type: 'ember',
+            segIdx: sIdx,
+            groundPos,
+            phase: em.phase,
+            cyclePeriod: 4.2,
+            meteor,
+            impactRing,
+            impactMat,
+            impactTriggered: false,
+            isHazardWindow: false,
+          });
+        });
+      }
+    }
+
+    function handleHazardStrike(r, hazardLabel, burstHex, tossY = 0) {
+      if (r.hazardHitCooldown > 0) return;
+      r.hazardHitCooldown = 1.05;
+      if (r.aegisTimer > 0) {
+        spawnVoxelBurst(r.pos, 0xf5c542, 14);
+        spawnShockwave(r.pos, 0xf5c542, 4.8);
+        if (r.def.isPlayer) showBanner('AEGIS DEFLECTED HAZARD!', 1.0);
+        return;
+      }
+      triggerSpinOut(r);
+      spawnVoxelBurst(r.pos, burstHex, 20);
+      if (tossY > 0) {
+        r.velY = tossY;
+        r.grounded = false;
+      }
+      if (r.def.isPlayer) {
+        showBanner(hazardLabel, 1.25);
+        haptics.pulse('both', 0.88, 240, true);
+      }
+    }
+
+    function updateStageHazards(dt, nowMs) {
+      const tSec = nowMs * 0.001;
+      const racingActive = gpState.phase === 'racing';
+
+      for (const h of stageHazards) {
+        if (h.type === 'laser') {
+          const cycle = (tSec + h.phase) % h.cyclePeriod;
+          const halfP = h.cyclePeriod * 0.5;
+          const sub = cycle % halfP;
+          const isLeftPhase = cycle < halfP;
+          const isTelegraph = sub > halfP - 0.85;
+
+          if (isTelegraph) {
+            h.activeSide = 0;
+            h.beamsL.visible = false;
+            h.beamsR.visible = false;
+            const pulse = Math.sin(tSec * 22) > 0 ? 1.0 : 0.25;
+            h.stripLMat.opacity = isLeftPhase ? 0.18 : pulse;
+            h.stripRMat.opacity = isLeftPhase ? pulse : 0.18;
+          } else {
+            h.activeSide = isLeftPhase ? -1 : 1;
+            h.beamsL.visible = isLeftPhase;
+            h.beamsR.visible = !isLeftPhase;
+            h.stripLMat.opacity = isLeftPhase ? 0.92 : 0.16;
+            h.stripRMat.opacity = isLeftPhase ? 0.16 : 0.92;
+          }
+
+          if (racingActive && h.activeSide !== 0) {
+            for (const r of racers) {
+              if (r.onAerialShortcut || r.pos.y > trackPts[h.segIdx].y + 3.2) continue;
+              const ds = Math.abs(r.segIdx - h.segIdx);
+              if (ds <= 2 || ds >= TRACK_SAMPLES - 2) {
+                if ((h.activeSide === -1 && r.lateral < -0.5) || (h.activeSide === 1 && r.lateral > 0.5)) {
+                  handleHazardStrike(r, 'LASER BARRIER HIT!', 0xef4444);
+                }
+              }
+            }
+          }
+        } else if (h.type === 'dustDevil') {
+          const lat = Math.sin(tSec * h.patrolSpeed + h.phase) * h.latRange;
+          h.currentLat = lat;
+          h.pos.copy(trackPts[h.segIdx]).addScaledVector(trackBinormals[h.segIdx], lat);
+          h.group.position.copy(h.pos);
+          h.spinCore.rotation.y += dt * 7.5;
+          if (Math.random() < 0.22) {
+            _v4.set((Math.random() - 0.5) * 4, 4.5, (Math.random() - 0.5) * 4);
+            spawnSpark(h.pos, _v4, 0xfbbf24, 0.38, 1.05, -2);
+          }
+
+          if (racingActive) {
+            for (const r of racers) {
+              if (r.onAerialShortcut) continue;
+              if (r.pos.distanceTo(h.pos) < 3.1 && Math.abs(r.pos.y - h.pos.y) < 5.5) {
+                handleHazardStrike(r, 'DUST DEVIL TOSS!', 0xfbbf24, 14.5);
+              }
+            }
+          }
+        } else if (h.type === 'iceBoulder') {
+          const rollT = (tSec * h.speed + h.phase) % 1.0;
+          const u = (h.baseU + rollT * h.spanU) % 1.0;
+          const idxFloat = u * TRACK_SAMPLES;
+          const idx0 = Math.floor(idxFloat) % TRACK_SAMPLES;
+          const idx1 = (idx0 + 1) % TRACK_SAMPLES;
+          const frac = idxFloat - Math.floor(idxFloat);
+          const latOffset = h.latBase + Math.sin(rollT * Math.PI * 2 + h.phase) * 2.2;
+          _v1.lerpVectors(trackPts[idx0], trackPts[idx1], frac).addScaledVector(trackBinormals[idx0], latOffset);
+          const bounceH = Math.abs(Math.sin(tSec * 4.5 + h.phase)) * 2.8;
+          h.pos.copy(_v1);
+          h.pos.y += 1.42 + bounceH;
+          h.mesh.position.copy(h.pos);
+          h.mesh.rotation.x += dt * 5.2;
+          h.mesh.rotation.z += dt * 2.4;
+
+          h.shadow.position.set(_v1.x, _v1.y + 0.08, _v1.z);
+          h.shadow.material.opacity = clamp(0.82 - bounceH * 0.16, 0.25, 0.82);
+          h.warnRing.position.set(_v1.x, _v1.y + 0.10, _v1.z);
+          h.warnRing.scale.setScalar(0.85 + Math.sin(tSec * 8 + h.phase) * 0.15);
+
+          if (racingActive) {
+            for (const r of racers) {
+              if (r.onAerialShortcut) continue;
+              if (r.pos.distanceTo(h.pos) < 2.65) {
+                handleHazardStrike(r, 'ICE BOULDER IMPACT!', 0x7dd3fc);
+              }
+            }
+          }
+        } else if (h.type === 'geyser') {
+          const cyc = (tSec + h.phase) % h.cyclePeriod;
+          const telegraphPhase = cyc < 1.3;
+          const eruptPhase = cyc >= 1.3 && cyc < 4.2;
+          h.isActive = eruptPhase;
+
+          if (eruptPhase) {
+            h.plume.visible = true;
+            h.plume.rotation.y += dt * 5.5;
+            const pulseScale = 0.9 + Math.sin(tSec * 18) * 0.1;
+            h.plume.scale.set(pulseScale, 1, pulseScale);
+            h.warnRing.scale.setScalar(1.18);
+            h.warnMat.opacity = 0.9;
+            if (Math.random() < 0.35) {
+              _v3.copy(h.pos).setY(h.pos.y + 1.5);
+              _v4.set((Math.random() - 0.5) * 4, 15, (Math.random() - 0.5) * 4);
+              spawnSpark(_v3, _v4, 0x99f6e4, 0.45, 1.3, 6);
+            }
+          } else {
+            h.plume.visible = false;
+            h.warnRing.scale.setScalar(telegraphPhase ? 0.75 + Math.sin(tSec * 16) * 0.25 : 0.65);
+            h.warnMat.opacity = telegraphPhase ? 0.95 : 0.35;
+          }
+
+          if (racingActive && h.isActive) {
+            for (const r of racers) {
+              if (r.hazardHitCooldown > 0) continue;
+              const horizDistSq = (r.pos.x - h.pos.x) ** 2 + (r.pos.z - h.pos.z) ** 2;
+              if (horizDistSq < 12.25 && Math.abs(r.pos.y - h.pos.y) < 3.6) {
+                r.hazardHitCooldown = 1.25;
+                r.velY = 16.5;
+                r.grounded = false;
+                r.gliding = true;
+                r.boostTimer = Math.max(r.boostTimer, 1.25);
+                r.boostBonus = Math.max(r.boostBonus, 14);
+                spawnVoxelBurst(r.pos, 0x2dd4bf, 18);
+                spawnShockwave(r.pos, 0x99f6e4, 5.5);
+                if (r.def.isPlayer) {
+                  sound.playGeyserLaunch();
+                  haptics.pulse('both', 0.72, 180, true);
+                  showBanner(h.isCanopy ? 'GEYSER LAUNCH — CANOPY SHORTCUT!' : 'GEYSER BOOST LAUNCH!', 1.4);
+                }
+              }
+            }
+          }
+        } else if (h.type === 'fissure') {
+          const cyc = (tSec + h.phase) % h.cyclePeriod;
+          const isDormant = cyc < 1.9;
+          const isTelegraph = cyc >= 1.9 && cyc < 3.1;
+          h.isActive = cyc >= 3.1;
+
+          h.lavaJet.visible = h.isActive;
+          if (h.isActive) {
+            h.lavaJet.scale.x = 0.88 + Math.sin(tSec * 20) * 0.14;
+            h.fisMat.opacity = 1.0;
+          } else if (isTelegraph) {
+            h.fisMat.opacity = Math.sin(tSec * 20) > 0 ? 0.95 : 0.25;
+          } else {
+            h.fisMat.opacity = 0.3;
+          }
+
+          if (racingActive && h.isActive) {
+            for (const r of racers) {
+              if (r.onAerialShortcut || r.pos.y > h.pos.y + 3.4) continue;
+              const ds = Math.abs(r.segIdx - h.segIdx);
+              if (ds <= 2 || ds >= TRACK_SAMPLES - 2) {
+                handleHazardStrike(r, 'MAGMA FISSURE ERUPTION!', 0xf97316);
+              }
+            }
+          }
+        } else if (h.type === 'ember') {
+          const cyc = (tSec + h.phase) % h.cyclePeriod;
+          const fallDuration = 2.6;
+          if (cyc < fallDuration) {
+            h.impactTriggered = false;
+            h.isHazardWindow = false;
+            const prog = cyc / fallDuration;
+            const altitude = (1 - prog * prog) * 34;
+            h.meteor.visible = true;
+            h.meteor.position.set(h.groundPos.x, h.groundPos.y + altitude + 0.9, h.groundPos.z);
+            h.meteor.rotation.y += dt * 7;
+            h.meteor.rotation.x += dt * 5;
+            h.impactRing.scale.setScalar(0.35 + prog * 0.72);
+            h.impactMat.opacity = 0.25 + prog * 0.7;
+          } else {
+            h.meteor.visible = false;
+            h.isHazardWindow = cyc < fallDuration + 0.55;
+            h.impactRing.scale.setScalar(1.1);
+            h.impactMat.opacity = h.isHazardWindow ? 0.95 : 0.15;
+            if (!h.impactTriggered) {
+              h.impactTriggered = true;
+              spawnVoxelBurst(h.groundPos, 0xff6b1a, 16);
+              spawnShockwave(h.groundPos, 0xff4500, 5.2);
+            }
+          }
+
+          if (racingActive && h.isHazardWindow) {
+            for (const r of racers) {
+              if (r.onAerialShortcut || r.pos.y > h.groundPos.y + 3.2) continue;
+              if (r.pos.distanceTo(h.groundPos) < 3.2) {
+                handleHazardStrike(r, 'VOLCANIC EMBER STRIKE!', 0xff4500);
+              }
+            }
+          }
         }
       }
     }
@@ -3943,6 +5147,11 @@
         pos: new THREE.Vector3(),
         velY: 0,
         grounded: true,
+        gliding: false,
+        gliderDeploy: 0,
+        gliderPitch: 0,
+        onAerialShortcut: false,
+        hazardHitCooldown: 0,
         heading: Math.PI,
         speed: 0,
         bank: 0,
@@ -3982,6 +5191,29 @@
     });
 
     const player = racers[0];
+    applyPlayerSkiffStyle(getSelectedSkiff());
+
+    function rebuildRacersForSkiff(skiffId) {
+      saveData.selectedSkiff = skiffId;
+      persistSaveData();
+      RACER_DEFS = getActivePilotDefs(skiffId);
+      sound.detachRivalAudio();
+      applyPlayerSkiffStyle(getSelectedSkiff());
+
+      for (let i = 0; i < racers.length; i++) {
+        const def = RACER_DEFS[i];
+        racers[i].def = def;
+        if (!def.isPlayer) {
+          if (racers[i].mesh) scene.remove(racers[i].mesh);
+          racers[i].mesh = buildRivalSkiffMesh(def);
+          scene.add(racers[i].mesh);
+        }
+      }
+      if (sound.ctx && sound.ctx.state === 'running') {
+        sound.attachRivalAudio(racers);
+      }
+      placeRacersOnGrid();
+    }
 
     const activeProjectiles = [];
     const activeEmps = [];
@@ -4114,6 +5346,11 @@
         r.pos.y = p.y + b.y * lane + 0.05;
         r.velY = 0;
         r.grounded = true;
+        r.gliding = false;
+        r.gliderDeploy = 0;
+        r.gliderPitch = 0;
+        r.onAerialShortcut = false;
+        r.hazardHitCooldown = 0;
         r.heading = Math.atan2(t.x, t.z);
         r.speed = 0;
         r.bank = 0;
@@ -4151,20 +5388,29 @@
       if (r.def.isPlayer) {
         r.mesh.rotation.set(0, r.heading + Math.PI, 0);
         const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
-        playerSkiffBody.rotation.set(0, spinYaw, r.bank + trackRoll * 0.55);
+        playerSkiffBody.rotation.set(r.gliderPitch * 0.45, spinYaw, r.bank + trackRoll * 0.55);
         playerSkiffBody.visible = r.invulnTimer <= 0 || Math.floor(r.invulnTimer * 16) % 2 === 0;
+        const gw = playerSkiffBody.userData.gliderWingsGroup;
+        if (gw) {
+          gw.visible = r.gliderDeploy > 0.03;
+          if (gw.visible) gw.scale.set(r.gliderDeploy, 1, 1);
+        }
         const tp = trackPts[r.segIdx];
         const tb = trackBinormals[r.segIdx];
         const surfY = tp ? tp.y + tb.y * r.lateral : r.pos.y;
         const heightGap = Math.max(0, r.pos.y - surfY);
         const shadowMesh = playerSkiffBody.userData.shadowMesh;
         shadowMesh.position.y = Math.min(-0.02, -heightGap + 0.04);
-        shadowMesh.material.opacity = clamp(0.85 - heightGap * 0.14, 0.15, 0.85);
+        shadowMesh.material.opacity = clamp(0.85 - heightGap * 0.12, 0.15, 0.85);
       } else {
         const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
-        r.mesh.rotation.set(0, r.heading + Math.PI + spinYaw, r.bank + trackRoll * 0.75);
+        r.mesh.rotation.set(r.gliderPitch * 0.4, r.heading + Math.PI + spinYaw, r.bank + trackRoll * 0.75);
         r.mesh.visible = r.invulnTimer <= 0 || Math.floor(r.invulnTimer * 16) % 2 === 0;
         const ud = r.mesh.userData;
+        if (ud.gliderWings) {
+          ud.gliderWings.visible = r.gliderDeploy > 0.05;
+          if (ud.gliderWings.visible) ud.gliderWings.scale.set(r.gliderDeploy, 1, 1);
+        }
         if (ud.pilotGroup) {
           ud.pilotGroup.rotation.z = clamp(r.bank * 1.45, -0.42, 0.42);
           ud.pilotGroup.rotation.y = clamp(r.bank * 0.55, -0.25, 0.25);
@@ -4459,8 +5705,9 @@
         }
       }
 
-      // Crystalline Adinkra Holo-Pickups & Respawns
-      for (const ic of itemCubes) {
+      // Crystalline Adinkra Holo-Pickups & Respawns (active during races only)
+      if (gpState.phase === 'racing' || gpState.phase === 'finished') {
+        for (const ic of itemCubes) {
         if (ic.cooldown > 0) {
           ic.cooldown -= dt;
           if (ic.cooldown <= 0) ic.mesh.visible = true;
@@ -4471,12 +5718,26 @@
         ic.mesh.position.y = ic.basePos.y + Math.sin(performance.now() * 0.004 + ic.basePos.x) * 0.25;
 
         for (const r of racers) {
-          if (r.pos.distanceTo(ic.mesh.position) < 2.6) {
+          if (r.pos.distanceTo(ic.mesh.position) < 2.8) {
             ic.cooldown = 5.0;
             ic.mesh.visible = false;
-            spawnVoxelBurst(ic.mesh.position, 0xf5c542, 12);
-            spawnShockwave(ic.mesh.position, 0xe879f9, 3.6);
-            if (!r.item && r.rouletteTimer <= 0) {
+            spawnVoxelBurst(ic.mesh.position, ic.isDouble ? 0x38bdf8 : 0xf5c542, ic.isDouble ? 18 : 12);
+            spawnShockwave(ic.mesh.position, ic.isDouble ? 0x38bdf8 : 0xe879f9, ic.isDouble ? 4.8 : 3.6);
+            if (ic.isDouble) {
+              // Aerial Shortcut Double Item Cube: guaranteed power boost + high-tier weapon
+              r.boostTimer = Math.max(r.boostTimer, 1.35);
+              r.boostBonus = Math.max(r.boostBonus, 16);
+              const hiPool = ['flare', 'aegis', 'spear'];
+              if (!r.item || r.item === 'orb' || r.item === 'emp') {
+                r.item = hiPool[Math.floor(Math.random() * hiPool.length)];
+                r.rouletteTimer = 0.55;
+              }
+              if (r.def.isPlayer) {
+                sound.playBoostWhoosh();
+                haptics.pulseDoublePop('both', 0.75, 65, 95);
+                showBanner('DOUBLE ITEM CUBE — OVERCHARGE!', 1.15);
+              }
+            } else if (!r.item && r.rouletteTimer <= 0) {
               r.item = choosePowerUpForRank(r.rank);
               r.rouletteTimer = 1.05;
               if (r.def.isPlayer) {
@@ -4487,36 +5748,42 @@
             break;
           }
         }
+        }
       }
 
       // Skiff-to-Skiff Bumper & Aegis Contact
-      for (const r of racers) {
-        if (r.bumperSfxCooldown > 0) r.bumperSfxCooldown -= dt;
-      }
-      for (let i = 0; i < racers.length; i++) {
-        for (let j = i + 1; j < racers.length; j++) {
-          const a = racers[i];
-          const b = racers[j];
-          _v1.subVectors(b.pos, a.pos);
-          _v1.y = 0;
-          const dist = _v1.length();
-          if (dist > 0.01 && dist < 2.45) {
-            if (a.aegisTimer > 0 && b.aegisTimer <= 0) triggerSpinOut(b);
-            else if (b.aegisTimer > 0 && a.aegisTimer <= 0) triggerSpinOut(a);
+      if (gpState.phase === 'racing' || gpState.phase === 'finished') {
+        for (const r of racers) {
+          if (r.bumperSfxCooldown > 0) r.bumperSfxCooldown -= dt;
+        }
+        for (let i = 0; i < racers.length; i++) {
+          for (let j = i + 1; j < racers.length; j++) {
+            const a = racers[i];
+            const b = racers[j];
+            _v1.subVectors(b.pos, a.pos);
+            _v1.y = 0;
+            const dist = _v1.length();
+            if (dist > 0.01 && dist < 2.45) {
+              if (a.aegisTimer > 0 && b.aegisTimer <= 0) triggerSpinOut(b);
+              else if (b.aegisTimer > 0 && a.aegisTimer <= 0) triggerSpinOut(a);
 
-            if (a.bumperSfxCooldown <= 0 && b.bumperSfxCooldown <= 0) {
-              const relImp = Math.max(16, Math.abs(a.speed - b.speed) + 18);
-              _v3.addVectors(a.pos, b.pos).multiplyScalar(0.5);
-              sound.playImpactFoley(_v3, relImp, false);
-              a.bumperSfxCooldown = 0.28;
-              b.bumperSfxCooldown = 0.28;
+              if (a.bumperSfxCooldown <= 0 && b.bumperSfxCooldown <= 0) {
+                const relImp = Math.max(16, Math.abs(a.speed - b.speed) + 18);
+                _v3.addVectors(a.pos, b.pos).multiplyScalar(0.5);
+                sound.playImpactFoley(_v3, relImp, false);
+                a.bumperSfxCooldown = 0.28;
+                b.bumperSfxCooldown = 0.28;
+              }
+
+              const massA = a.def.stats?.mass || (a.def.id === 'kwame' ? 1.25 : a.def.id === 'zuri' ? 0.90 : 1.0);
+              const massB = b.def.stats?.mass || (b.def.id === 'kwame' ? 1.25 : b.def.id === 'zuri' ? 0.90 : 1.0);
+              const totalMass = massA + massB;
+              const push = 2.45 - dist;
+              _v1.normalize();
+              a.pos.addScaledVector(_v1, -push * (massB / totalMass));
+              b.pos.addScaledVector(_v1, push * (massA / totalMass));
+              if (a === player || b === player) pulseAllHaptics(0.3, 30);
             }
-
-            const push = (2.45 - dist) * 0.5;
-            _v1.normalize();
-            a.pos.addScaledVector(_v1, -push);
-            b.pos.addScaledVector(_v1, push);
-            if (a === player || b === player) pulseAllHaptics(0.3, 30);
           }
         }
       }
@@ -4564,9 +5831,13 @@
     // =========================================================================
     const gpState = {
       stageIndex: 0,
-      unlockedStage: 0,
+      unlockedStage: saveData.unlockedStage,
       debugUnlockAll: true,
-      phase: 'menu', // 'menu' | 'countdown' | 'racing' | 'finished'
+      mode: 'cup', // 'cup' | 'single'
+      cupPoints: {},
+      cupLastDelta: {},
+      newlyUnlockedSkiffs: [],
+      phase: 'menu', // 'menu' | 'countdown' | 'racing' | 'finished' | 'podium'
       countdown: 3.4,
       lastBeepWhole: 4,
       raceClock: 0,
@@ -4579,6 +5850,10 @@
 
     // DOM Elements
     const titleOverlay = document.getElementById('title-overlay');
+    const modeCupBtn = document.getElementById('mode-cup-btn');
+    const modeSingleBtn = document.getElementById('mode-single-btn');
+    const cupTrophyBanner = document.getElementById('cup-trophy-banner');
+    const skiffSelectorContainer = document.getElementById('skiff-selector-container');
     const stageBtnContainer = document.getElementById('stage-btn-container');
     const debugUnlockToggle = document.getElementById('debug-unlock-toggle');
     const playDesktopBtn = document.getElementById('play-desktop-btn');
@@ -4592,10 +5867,58 @@
     const standingsList = document.getElementById('standings-list');
     const btnRetryStage = document.getElementById('btn-retry-stage');
     const btnNextStage = document.getElementById('btn-next-stage');
+    const btnReturnMenu = document.getElementById('btn-return-menu');
     const btnOpenMenu = document.getElementById('btn-open-menu');
     const btnRecenter = document.getElementById('btn-recenter');
     const btnAudio = document.getElementById('btn-audio');
     const audioBalanceInput = document.getElementById('audio-balance');
+
+    function renderCupTrophyBanner() {
+      const skiffName = getSelectedSkiff().fullTitle;
+      const unlockedCount = PLAYABLE_SKIFFS.filter((s) => saveData.unlockedSkiffs.includes(s.id)).length;
+      cupTrophyBanner.innerHTML = `
+        <span>🏆 Best Cup Trophy: <strong>${saveData.bestCupTrophy}</strong> (${saveData.bestCupPoints} pts · ${saveData.cupsCompleted} Cups)</span>
+        <span>Skiff: <strong>${skiffName}</strong> (${unlockedCount}/3 Unlocked)</span>
+      `;
+    }
+
+    function renderSkiffSelector() {
+      skiffSelectorContainer.innerHTML = '';
+      PLAYABLE_SKIFFS.forEach((sk) => {
+        const unlocked = isSkiffUnlocked(sk.id);
+        const selected = saveData.selectedSkiff === sk.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `skiff-card${selected ? ' selected' : ''}`;
+        card.disabled = !unlocked;
+        card.setAttribute('aria-pressed', String(selected));
+        card.innerHTML = `
+          <div class="skiff-title">
+            <span class="skiff-swatch" style="background:${sk.hex};"></span>
+            <span>${sk.name}</span>
+          </div>
+          <div class="skiff-role">${unlocked ? sk.role : `🔒 ${sk.unlockHint}`}</div>
+          <div class="skiff-bars">${sk.bars}</div>
+        `;
+        card.addEventListener('click', () => {
+          if (!unlocked) return;
+          sound.unlock();
+          rebuildRacersForSkiff(sk.id);
+          renderSkiffSelector();
+          renderCupTrophyBanner();
+        });
+        skiffSelectorContainer.appendChild(card);
+      });
+    }
+
+    function setRaceMode(mode) {
+      gpState.mode = mode === 'single' ? 'single' : 'cup';
+      modeCupBtn.setAttribute('aria-pressed', String(gpState.mode === 'cup'));
+      modeSingleBtn.setAttribute('aria-pressed', String(gpState.mode === 'single'));
+      playDesktopBtn.textContent =
+        gpState.mode === 'cup' ? 'Start 5-Stage Grand Prix Cup' : `Start Stage ${gpState.stageIndex + 1} (${STAGES[gpState.stageIndex].short})`;
+      renderStageButtons();
+    }
 
     function renderStageButtons() {
       stageBtnContainer.innerHTML = '';
@@ -4604,27 +5927,56 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `stage-btn${idx === gpState.stageIndex ? ' selected' : ''}`;
-        btn.disabled = !unlocked;
-        btn.innerHTML = `Stage ${idx + 1}<span>${st.short}</span>`;
+        btn.disabled = gpState.mode === 'cup' ? idx !== 0 && !unlocked : !unlocked;
+        const wonStar = saveData.stagesWon.includes(idx) ? '★ ' : '';
+        btn.innerHTML = `${wonStar}Stage ${idx + 1}<span>${st.short}</span>`;
         btn.addEventListener('click', () => {
           sound.unlock();
+          if (gpState.mode === 'cup') {
+            setRaceMode('single');
+          }
           gpState.stageIndex = idx;
+          disposePodiumGroup();
           buildStageEnvironment(idx);
           placeRacersOnGrid();
           domStageName.textContent = `Stage ${idx + 1}: ${st.name}`;
-          renderStageButtons();
+          setRaceMode('single');
         });
         stageBtnContainer.appendChild(btn);
       });
     }
 
+    modeCupBtn.addEventListener('click', () => {
+      sound.unlock();
+      setRaceMode('cup');
+    });
+    modeSingleBtn.addEventListener('click', () => {
+      sound.unlock();
+      setRaceMode('single');
+    });
+
     debugUnlockToggle.addEventListener('change', () => {
       gpState.debugUnlockAll = debugUnlockToggle.checked;
+      renderSkiffSelector();
       renderStageButtons();
     });
 
+    function startGrandPrixCup() {
+      gpState.mode = 'cup';
+      gpState.cupPoints = {};
+      gpState.cupLastDelta = {};
+      gpState.newlyUnlockedSkiffs = [];
+      for (const r of racers) {
+        gpState.cupPoints[r.def.id] = 0;
+        gpState.cupLastDelta[r.def.id] = 0;
+      }
+      startStageRace(0);
+    }
+
     function startStageRace(stageIndex) {
       sound.unlock();
+      disposePodiumGroup();
+      cupHoloBoard.visible = false;
       gpState.stageIndex = stageIndex;
       buildStageEnvironment(stageIndex);
       placeRacersOnGrid();
@@ -4632,7 +5984,8 @@
 
       titleOverlay.classList.add('hidden');
       resultModal.classList.add('hidden');
-      domStageName.textContent = `Stage ${stageIndex + 1}: ${STAGES[stageIndex].name}`;
+      const modeTag = gpState.mode === 'cup' ? ' · CUP' : '';
+      domStageName.textContent = `Stage ${stageIndex + 1}/5: ${STAGES[stageIndex].name}${modeTag}`;
 
       gpState.phase = 'countdown';
       gpState.countdown = 3.2;
@@ -4640,14 +5993,27 @@
       gpState.raceClock = 0;
     }
 
-    playDesktopBtn.addEventListener('click', () => startStageRace(gpState.stageIndex));
-    btnOpenMenu.addEventListener('click', () => {
+    function returnToMenu() {
+      disposePodiumGroup();
+      cupHoloBoard.visible = false;
+      btnRetryStage.textContent = 'Retry Stage';
       gpState.phase = 'menu';
       resultModal.classList.add('hidden');
       titleOverlay.classList.remove('hidden');
       centerAnnounce.textContent = '';
+      buildStageEnvironment(gpState.stageIndex);
+      placeRacersOnGrid();
+      renderSkiffSelector();
+      renderCupTrophyBanner();
       renderStageButtons();
+    }
+
+    playDesktopBtn.addEventListener('click', () => {
+      if (gpState.mode === 'cup') startGrandPrixCup();
+      else startStageRace(gpState.stageIndex);
     });
+    btnOpenMenu.addEventListener('click', returnToMenu);
+    btnReturnMenu.addEventListener('click', returnToMenu);
     btnRecenter.addEventListener('click', () => {
       mouseLook.yaw = 0;
       mouseLook.pitch = 0;
@@ -4662,11 +6028,11 @@
       sound.unlock();
       sound.setMixBalance(Number(audioBalanceInput.value) / 100);
     });
-    btnRetryStage.addEventListener('click', () => startStageRace(gpState.stageIndex));
-    btnNextStage.addEventListener('click', () => {
-      const nextIdx = (gpState.stageIndex + 1) % STAGES.length;
-      startStageRace(nextIdx);
+    btnRetryStage.addEventListener('click', () => {
+      if (gpState.phase === 'podium') startGrandPrixCup();
+      else startStageRace(gpState.stageIndex);
     });
+    btnNextStage.addEventListener('click', handlePostRaceTrigger);
 
     // Desktop Keyboard & Drag Mouse Look
     window.addEventListener('keydown', (e) => {
@@ -4679,7 +6045,7 @@
         if (gpState.phase === 'racing') {
           const rear = keys.has('KeyX');
           useEquippedWeapon(player, rear);
-        } else if (gpState.phase === 'finished') {
+        } else if (gpState.phase === 'finished' || gpState.phase === 'podium') {
           handlePostRaceTrigger();
         }
       }
@@ -4709,7 +6075,8 @@
       desktopGauntletR.visible = false;
       gpState.xrCalibrated = false;
       if (gpState.phase === 'menu') {
-        startStageRace(gpState.stageIndex);
+        if (gpState.mode === 'cup') startGrandPrixCup();
+        else startStageRace(gpState.stageIndex);
       }
     });
 
@@ -4731,6 +6098,7 @@
       let steer = 0;
       let throttle = 0;
       let brakeOrDrift = 0;
+      let gliderPitch = 0;
       let firePressed = false;
       let rearAim = false;
 
@@ -4741,6 +6109,8 @@
       if (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyS') || keys.has('ArrowDown')) {
         brakeOrDrift = 1;
       }
+      if (keys.has('KeyF') || keys.has('KeyQ')) gliderPitch += 1;
+      if (keys.has('KeyR') || keys.has('KeyE')) gliderPitch -= 1;
       if (keys.has('KeyX')) rearAim = true;
 
       // Meta Quest Touch Plus Gamepads
@@ -4753,6 +6123,7 @@
             const sx = gp.axes.length >= 3 ? gp.axes[2] : gp.axes[0] || 0;
             const sy = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0;
             if (Math.abs(sx) > 0.08) steer = -sx;
+            if (Math.abs(sy) > 0.08) gliderPitch = clamp(sy, -1, 1);
             if (sy > 0.55) rearAim = true;
             const lTrig = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
             if (lTrig > 0.1) brakeOrDrift = Math.max(brakeOrDrift, lTrig);
@@ -4771,19 +6142,273 @@
         gpState.fireLatch = true;
         if (gpState.phase === 'racing') {
           useEquippedWeapon(player, rearAim);
-        } else if (gpState.phase === 'finished') {
+        } else if (gpState.phase === 'finished' || gpState.phase === 'podium') {
           handlePostRaceTrigger();
         }
       } else if (!firePressed) {
         gpState.fireLatch = false;
       }
 
-      return { steer: clamp(steer, -1, 1), throttle, brakeOrDrift, rearAim };
+      return { steer: clamp(steer, -1, 1), throttle, brakeOrDrift, gliderPitch: clamp(gliderPitch, -1, 1), rearAim };
+    }
+
+    function unlockSkiffIfNeeded(id) {
+      if (!saveData.unlockedSkiffs.includes(id)) {
+        saveData.unlockedSkiffs.push(id);
+        gpState.newlyUnlockedSkiffs.push(getSkiffById(id).fullTitle);
+      }
+    }
+
+    function checkProgressionUnlocks(playerRank, playerCupTotal = 0, cupRank = 4) {
+      if (playerRank <= 2) {
+        if (gpState.stageIndex + 1 > gpState.unlockedStage) {
+          gpState.unlockedStage = Math.min(STAGES.length - 1, gpState.stageIndex + 1);
+          saveData.unlockedStage = Math.max(saveData.unlockedStage, gpState.unlockedStage);
+        }
+        unlockSkiffIfNeeded('zuri');
+      }
+      if (playerRank === 1 && !saveData.stagesWon.includes(gpState.stageIndex)) {
+        saveData.stagesWon.push(gpState.stageIndex);
+      }
+      if (saveData.stagesWon.length >= 3 || (cupRank <= 2 && playerCupTotal >= 50)) {
+        unlockSkiffIfNeeded('kwame');
+      }
+      persistSaveData();
+    }
+
+    function enterSovereignPodium() {
+      disposeStageGroup();
+      disposePodiumGroup();
+      clearCombatEntities();
+      gpState.phase = 'podium';
+      gpState.xrCalibrated = false;
+      resultModal.classList.add('hidden');
+      centerAnnounce.textContent = '';
+
+      // Compute final Cup standings sorted by cumulative points (tie-break by last race rank)
+      const cupSorted = [...racers].sort((a, b) => {
+        const diff = (gpState.cupPoints[b.def.id] || 0) - (gpState.cupPoints[a.def.id] || 0);
+        return diff !== 0 ? diff : a.rank - b.rank;
+      });
+      const playerCupIdx = cupSorted.findIndex((r) => r.def.isPlayer);
+      const playerCupRank = playerCupIdx + 1;
+      const playerPts = gpState.cupPoints[player.def.id] || 0;
+
+      const trophyName =
+        playerCupRank === 1
+          ? 'Gold Sovereign Trophy'
+          : playerCupRank === 2
+          ? 'Silver Sovereign Trophy'
+          : playerCupRank === 3
+          ? 'Bronze Sovereign Trophy'
+          : 'Grand Prix Finisher Ribbon';
+
+      const trophyRankScore = { 'Gold Sovereign Trophy': 4, 'Silver Sovereign Trophy': 3, 'Bronze Sovereign Trophy': 2, 'Grand Prix Finisher Ribbon': 1, None: 0 };
+      if ((trophyRankScore[trophyName] || 0) >= (trophyRankScore[saveData.bestCupTrophy] || 0)) {
+        saveData.bestCupTrophy = trophyName;
+      }
+      if (playerPts > saveData.bestCupPoints) {
+        saveData.bestCupPoints = playerPts;
+      }
+      saveData.cupsCompleted += 1;
+      checkProgressionUnlocks(player.rank, playerPts, playerCupRank);
+
+      // Ceremonial Sky & Lighting
+      skyUniforms.uTop.value.setHex(0x0b0524);
+      skyUniforms.uMid.value.setHex(0x4c1d95);
+      skyUniforms.uBot.value.setHex(0xf59e0b);
+      skyUniforms.uSunDir.value.set(0, 0.35, -0.92).normalize();
+      skyUniforms.uSunColor.value.setHex(0xfde047);
+      hemiLight.color.setHex(0xe9d5ff);
+      hemiLight.groundColor.setHex(0x451a03);
+      dirLight.color.setHex(0xfef08a);
+      dirLight.intensity = 1.9;
+      fog.color.setHex(0x1e0e38);
+      fog.density = 0.004;
+
+      // Build 3D Sovereign Podium Ceremonial Arena at World Origin
+      podiumGroup = new THREE.Group();
+      scene.add(podiumGroup);
+
+      const plazaMat = new THREE.MeshStandardMaterial({ color: 0x130d24, roughness: 0.28, metalness: 0.65 });
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(28, 30, 1.2, 36), plazaMat);
+      plaza.position.set(0, -0.6, -12);
+      const plazaRing = new THREE.Mesh(
+        new THREE.TorusGeometry(24, 0.28, 10, 48),
+        new THREE.MeshBasicMaterial({ color: 0xf5c542 })
+      );
+      plazaRing.rotation.x = Math.PI / 2;
+      plazaRing.position.set(0, 0.06, -12);
+      podiumGroup.add(plaza, plazaRing);
+
+      // 6 Ceremonial Obelisk Pillars surrounding the Podium Plaza
+      const obGeo = new THREE.CylinderGeometry(0.45, 0.95, 11, 6);
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + 0.3;
+        const ob = new THREE.Mesh(obGeo, obsidianMat);
+        ob.position.set(Math.cos(ang) * 19, 5.5, -12 + Math.sin(ang) * 19);
+        const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0), goldGlowMat);
+        cap.position.set(ob.position.x, 11.8, ob.position.z);
+        podiumGroup.add(ob, cap);
+      }
+
+      // 3-Tier Stepped Sovereign Podium (1st Center, 2nd Left, 3rd Right)
+      const tierSpecs = [
+        { idx: 0, rankLabel: '1ST', x: 0, z: -13.5, h: 2.6, col: 0xf5c542 },
+        { idx: 1, rankLabel: '2ND', x: -5.2, z: -14.2, h: 1.85, col: 0xe2e8f0 },
+        { idx: 2, rankLabel: '3RD', x: 5.2, z: -14.2, h: 1.25, col: 0xd97706 },
+      ];
+      podiumGroup.userData = { skiffDisplays: [] };
+
+      tierSpecs.forEach((tier) => {
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.3, 2.65, tier.h, 8),
+          obsidianMat
+        );
+        base.position.set(tier.x, tier.h * 0.5, tier.z);
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(2.34, 0.12, 8, 24),
+          new THREE.MeshStandardMaterial({ color: tier.col, emissive: tier.col, emissiveIntensity: 0.4, metalness: 0.9, roughness: 0.18 })
+        );
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(tier.x, tier.h, tier.z);
+        podiumGroup.add(base, rim);
+
+        const finalist = cupSorted[tier.idx];
+        if (finalist) {
+          const dispDef = finalist.def.isPlayer ? getSelectedSkiff() : finalist.def;
+          const dispMesh = buildRivalSkiffMesh({ ...dispDef, isPlayer: false });
+          dispMesh.position.set(tier.x, tier.h + 0.15, tier.z);
+          dispMesh.rotation.y = Math.PI + (tier.idx === 1 ? 0.25 : tier.idx === 2 ? -0.25 : 0);
+          if (dispMesh.userData.tagSprite) dispMesh.userData.tagSprite.visible = true;
+          podiumGroup.add(dispMesh);
+          podiumGroup.userData.skiffDisplays.push({ mesh: dispMesh, baseY: tier.h + 0.15, phase: tier.idx * 1.4 });
+        }
+      });
+
+      // Sculpted Rotating 3D Sovereign Cup Trophy above Center Stage
+      const trophyHex =
+        playerCupRank === 1 ? 0xf5c542 : playerCupRank === 2 ? 0xe2e8f0 : playerCupRank === 3 ? 0xd97706 : 0x38bdf8;
+      const trophyMat = new THREE.MeshStandardMaterial({
+        color: trophyHex,
+        emissive: trophyHex,
+        emissiveIntensity: 0.35,
+        metalness: 0.94,
+        roughness: 0.12,
+      });
+      const cupPts = [
+        new THREE.Vector2(0.01, 0),
+        new THREE.Vector2(0.75, 0.08),
+        new THREE.Vector2(0.24, 0.45),
+        new THREE.Vector2(0.22, 1.05),
+        new THREE.Vector2(0.95, 1.65),
+        new THREE.Vector2(1.08, 2.35),
+        new THREE.Vector2(0.88, 2.35),
+      ];
+      podiumTrophyMesh = new THREE.Group();
+      const cupBody = new THREE.Mesh(new THREE.LatheGeometry(cupPts, 24), trophyMat);
+      const handleGeo = new THREE.TorusGeometry(0.45, 0.08, 8, 20, Math.PI);
+      const hL = new THREE.Mesh(handleGeo, trophyMat);
+      hL.rotation.z = Math.PI * 0.5;
+      hL.position.set(-0.92, 1.82, 0);
+      const hR = new THREE.Mesh(handleGeo, trophyMat);
+      hR.rotation.z = -Math.PI * 0.5;
+      hR.position.set(0.92, 1.82, 0);
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, 0.06, 8, 32),
+        new THREE.MeshBasicMaterial({ color: trophyHex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+      );
+      halo.position.y = 1.4;
+      podiumTrophyMesh.add(cupBody, hL, hR, halo);
+      podiumTrophyMesh.position.set(0, 5.4, -13.5);
+      podiumGroup.add(podiumTrophyMesh);
+
+      // Position Player Viewing Platform Facing Sovereign Podium
+      playerSkiffRoot.position.set(0, 1.2, -1.5);
+      playerSkiffRoot.rotation.set(0, 0, 0);
+      playerSkiffBody.rotation.set(0, 0, 0);
+      playerSkiffBody.visible = true;
+      for (const r of racers) {
+        if (!r.def.isPlayer && r.mesh) r.mesh.visible = false;
+      }
+
+      sound.playLapFanfare(playerCupRank <= 2);
+      podiumFireworkTimer = 0.2;
+
+      const rows = cupSorted.map((r, i) => ({
+        isPlayer: r.def.isPlayer,
+        left: `${ordinal(i + 1)} · ${r.def.name}`,
+        right: `${gpState.cupPoints[r.def.id] || 0} PTS`,
+      }));
+      const unlockText = gpState.newlyUnlockedSkiffs.length > 0
+        ? `UNLOCKED: ${gpState.newlyUnlockedSkiffs.join(', ')}!`
+        : `${trophyName.toUpperCase()} EARNED!`;
+      renderCupHoloBoard(
+        `SOVEREIGN PODIUM — ${ordinal(playerCupRank)} OVERALL`,
+        unlockText,
+        rows,
+        'PRESS GRIP / A / SPACE TO RETURN TO HANGAR MENU'
+      );
+
+      // Show Final Podium Summary in Desktop Modal too
+      resultTitle.textContent = `SOVEREIGN PODIUM — ${trophyName.toUpperCase()}`;
+      resultSub.textContent = `Finished ${ordinal(playerCupRank)} Overall (${playerPts} pts)! ${unlockText}`;
+      standingsList.innerHTML = cupSorted
+        .map(
+          (r, i) => `
+          <div class="standing-row${r.def.isPlayer ? ' player' : ''}">
+            <span>${ordinal(i + 1)} · ${r.def.name}</span>
+            <span class="cup-points-badge">${gpState.cupPoints[r.def.id] || 0} CUP PTS</span>
+          </div>`
+        )
+        .join('');
+      btnRetryStage.textContent = 'New Grand Prix Cup';
+      btnNextStage.textContent = 'Back to Hangar Menu';
+      btnNextStage.style.display = '';
+      if (!renderer.xr.isPresenting) {
+        resultModal.classList.remove('hidden');
+      }
+      domStageName.textContent = 'Grand Prix Sovereign Podium';
+    }
+
+    function updatePodiumCelebration(dt, nowMs) {
+      if (!podiumGroup) return;
+      const tSec = nowMs * 0.001;
+      if (podiumTrophyMesh) {
+        podiumTrophyMesh.rotation.y += dt * 1.1;
+        podiumTrophyMesh.position.y = 5.5 + Math.sin(tSec * 2.2) * 0.28;
+      }
+      const displays = podiumGroup.userData?.skiffDisplays || [];
+      for (const sd of displays) {
+        sd.mesh.position.y = sd.baseY + Math.sin(tSec * 2.4 + sd.phase) * 0.14;
+      }
+      podiumFireworkTimer -= dt;
+      if (podiumFireworkTimer <= 0) {
+        podiumFireworkTimer = 0.85;
+        const colors = [0xf5c542, 0x10b981, 0xef4444, 0x38bdf8];
+        const c = colors[Math.floor(Math.random() * colors.length)];
+        _v3.set((Math.random() - 0.5) * 18, 7 + Math.random() * 6, -15 + (Math.random() - 0.5) * 8);
+        spawnVoxelBurst(_v3, c, 24);
+        spawnShockwave(_v3, c, 6.2);
+      }
     }
 
     function handlePostRaceTrigger() {
+      if (gpState.phase === 'podium') {
+        returnToMenu();
+        return;
+      }
+      if (gpState.mode === 'cup') {
+        const isFinalStage = gpState.stageIndex === STAGES.length - 1;
+        if (isFinalStage) {
+          enterSovereignPodium();
+        } else {
+          startStageRace(gpState.stageIndex + 1);
+        }
+        return;
+      }
       const qualified = player.rank <= 2;
-      if (qualified) {
+      if (qualified || gpState.debugUnlockAll) {
         const nextIdx = (gpState.stageIndex + 1) % STAGES.length;
         startStageRace(nextIdx);
       } else {
@@ -4793,40 +6418,93 @@
 
     function finishPlayerRace() {
       gpState.phase = 'finished';
+      gpState.newlyUnlockedSkiffs = [];
       const qualified = player.rank <= 2;
-      if (qualified && gpState.stageIndex + 1 > gpState.unlockedStage) {
-        gpState.unlockedStage = Math.min(STAGES.length - 1, gpState.stageIndex + 1);
-      }
       sound.playLapFanfare(qualified);
 
-      const isFinalStage = gpState.stageIndex === STAGES.length - 1;
-      if (qualified && isFinalStage) {
-        resultTitle.textContent = `${ordinal(player.rank)} PLACE — GRAND PRIX CHAMPION!`;
-        resultSub.textContent = 'You conquered all 5 Solar Skiff circuits of Sankofa Drift!';
-        btnNextStage.textContent = 'Race Again (Stage 1)';
-        btnNextStage.style.display = '';
-      } else if (qualified) {
-        resultTitle.textContent = `${ordinal(player.rank)} PLACE — STAGE UNLOCKED!`;
-        resultSub.textContent = `Top 2 finish achieved! Ready for Stage ${gpState.stageIndex + 2}: ${STAGES[gpState.stageIndex + 1].name}.`;
-        btnNextStage.textContent = `Next: ${STAGES[gpState.stageIndex + 1].short}`;
-        btnNextStage.style.display = '';
-      } else {
-        resultTitle.textContent = `${ordinal(player.rank)} PLACE — FINISH TOP 2`;
-        resultSub.textContent = 'Place 1st or 2nd to advance to the next Grand Prix circuit!';
-        btnNextStage.style.display = gpState.debugUnlockAll ? '' : 'none';
-        btnNextStage.textContent = 'Skip Stage (Debug)';
-      }
-
       const sorted = [...racers].sort((a, b) => a.rank - b.rank);
-      standingsList.innerHTML = sorted
-        .map(
-          (r) => `
-          <div class="standing-row${r.def.isPlayer ? ' player' : ''}">
-            <span>${ordinal(r.rank)} · ${r.def.name}</span>
-            <span>${r.finished ? `${r.finishTime.toFixed(1)}s` : `Lap ${Math.min(TOTAL_LAPS, r.lap)}/${TOTAL_LAPS}`}</span>
-          </div>`
-        )
-        .join('');
+      if (gpState.mode === 'cup') {
+        sorted.forEach((r, idx) => {
+          const pts = CUP_POINTS[idx] || 6;
+          gpState.cupLastDelta[r.def.id] = pts;
+          gpState.cupPoints[r.def.id] = (gpState.cupPoints[r.def.id] || 0) + pts;
+        });
+      }
+      checkProgressionUnlocks(player.rank, gpState.cupPoints[player.def.id] || 0, player.rank);
+
+      const isFinalStage = gpState.stageIndex === STAGES.length - 1;
+      if (gpState.mode === 'cup') {
+        const cupSorted = [...racers].sort((a, b) => (gpState.cupPoints[b.def.id] || 0) - (gpState.cupPoints[a.def.id] || 0));
+        const cupRank = cupSorted.findIndex((r) => r.def.isPlayer) + 1;
+        resultTitle.textContent = `STAGE ${gpState.stageIndex + 1}/5 COMPLETE · ${ordinal(player.rank)} (+${gpState.cupLastDelta[player.def.id]} PTS)`;
+        resultSub.textContent = isFinalStage
+          ? `Final Circuit Finished! Currently ${ordinal(cupRank)} Overall (${gpState.cupPoints[player.def.id]} pts). Advance to Sovereign Podium!`
+          : `Cup Standing: ${ordinal(cupRank)} Overall (${gpState.cupPoints[player.def.id]} pts). Next: Stage ${gpState.stageIndex + 2} (${STAGES[gpState.stageIndex + 1].short}).`;
+        btnNextStage.textContent = isFinalStage ? 'Enter Sovereign Podium' : `Next: ${STAGES[gpState.stageIndex + 1].short}`;
+        btnNextStage.style.display = '';
+        btnRetryStage.textContent = 'Retry Stage';
+
+        standingsList.innerHTML = cupSorted
+          .map((r, idx) => {
+            const delta = gpState.cupLastDelta[r.def.id] || 0;
+            const tot = gpState.cupPoints[r.def.id] || 0;
+            return `
+              <div class="standing-row${r.def.isPlayer ? ' player' : ''}">
+                <span>${ordinal(idx + 1)} · ${r.def.name}</span>
+                <span>+${delta} pts <span class="cup-points-badge">${tot} PTS</span></span>
+              </div>`;
+          })
+          .join('');
+
+        renderCupHoloBoard(
+          `STAGE ${gpState.stageIndex + 1}/5 — ${ordinal(player.rank)} (+${gpState.cupLastDelta[player.def.id]} PTS)`,
+          `OVERALL CUP STANDINGS · NEXT: ${isFinalStage ? 'SOVEREIGN PODIUM' : STAGES[gpState.stageIndex + 1].name.toUpperCase()}`,
+          cupSorted.map((r, i) => ({
+            isPlayer: r.def.isPlayer,
+            left: `${ordinal(i + 1)} · ${r.def.name}`,
+            right: `+${gpState.cupLastDelta[r.def.id]} | ${gpState.cupPoints[r.def.id]} PTS`,
+          })),
+          isFinalStage ? 'PRESS GRIP / A / SPACE FOR SOVEREIGN PODIUM' : 'PRESS GRIP / A / SPACE FOR NEXT STAGE'
+        );
+      } else {
+        if (qualified && isFinalStage) {
+          resultTitle.textContent = `${ordinal(player.rank)} PLACE — STAGE MASTERED!`;
+          resultSub.textContent = 'You conquered Obsidian Caldera Speedway!';
+          btnNextStage.textContent = 'Race Stage 1';
+          btnNextStage.style.display = '';
+        } else if (qualified) {
+          resultTitle.textContent = `${ordinal(player.rank)} PLACE — STAGE UNLOCKED!`;
+          resultSub.textContent = `Top 2 finish achieved! Ready for Stage ${gpState.stageIndex + 2}: ${STAGES[gpState.stageIndex + 1].name}.`;
+          btnNextStage.textContent = `Next: ${STAGES[gpState.stageIndex + 1].short}`;
+          btnNextStage.style.display = '';
+        } else {
+          resultTitle.textContent = `${ordinal(player.rank)} PLACE — FINISH TOP 2`;
+          resultSub.textContent = 'Place 1st or 2nd to advance to the next Grand Prix circuit!';
+          btnNextStage.style.display = gpState.debugUnlockAll ? '' : 'none';
+          btnNextStage.textContent = 'Skip Stage (Debug)';
+        }
+
+        standingsList.innerHTML = sorted
+          .map(
+            (r) => `
+            <div class="standing-row${r.def.isPlayer ? ' player' : ''}">
+              <span>${ordinal(r.rank)} · ${r.def.name}</span>
+              <span>${r.finished ? `${r.finishTime.toFixed(1)}s` : `Lap ${Math.min(TOTAL_LAPS, r.lap)}/${TOTAL_LAPS}`}</span>
+            </div>`
+          )
+          .join('');
+
+        renderCupHoloBoard(
+          `STAGE ${gpState.stageIndex + 1} FINISH — ${ordinal(player.rank)} PLACE`,
+          currentStage.name.toUpperCase(),
+          sorted.map((r) => ({
+            isPlayer: r.def.isPlayer,
+            left: `${ordinal(r.rank)} · ${r.def.name}`,
+            right: r.finished ? `${r.finishTime.toFixed(1)}s` : `LAP ${Math.min(TOTAL_LAPS, r.lap)}/${TOTAL_LAPS}`,
+          })),
+          qualified ? 'PRESS GRIP / A / SPACE FOR NEXT STAGE' : 'PRESS GRIP / A / SPACE TO RETRY STAGE'
+        );
+      }
 
       if (!renderer.xr.isPresenting) {
         resultModal.classList.remove('hidden');
@@ -4847,6 +6525,7 @@
       if (r.aegisTimer > 0) r.aegisTimer -= dt;
       if (r.invulnTimer > 0) r.invulnTimer -= dt;
       if (r.spinTimer > 0) r.spinTimer -= dt;
+      if (r.hazardHitCooldown > 0) r.hazardHitCooldown -= dt;
 
       // Item Roulette spin
       if (r.rouletteTimer > 0) {
@@ -4913,22 +6592,23 @@
         return;
       }
 
-      // Compute Top Speed & Acceleration
-      let maxSpeed = r.def.isPlayer ? 52.0 : r.def.basePace;
+      // Compute Top Speed, Acceleration, Drift Charge & Handling from Selected Skiff Stats
+      const skiffStats = r.def.isPlayer ? getSelectedSkiff().stats : { topSpeed: r.def.basePace, accel: 1.0, turnRate: 1.0, driftChargeMult: 1.0, boostMult: 1.0 };
+      let maxSpeed = r.def.isPlayer ? skiffStats.topSpeed : r.def.basePace;
       if (!r.def.isPlayer) {
         // Rubber-band relative to player totalProgress
         const gap = player.totalProgress - r.totalProgress;
         maxSpeed += clamp(gap * 46, -6.5, 9.5);
       }
       if (r.aegisTimer > 0) maxSpeed += 12;
-      if (r.boostTimer > 0) maxSpeed += r.boostBonus;
+      if (r.boostTimer > 0) maxSpeed += r.boostBonus * skiffStats.boostMult;
       if (isOffShortcut && r.boostTimer <= 0 && r.aegisTimer <= 0) maxSpeed *= 0.92;
 
       if (r.spinTimer > 0) {
         r.speed = lerp(r.speed, 8, dt * 3.5);
       } else {
         // Power-Drift Mechanic (hold Left Trigger / Shift while steering at speed)
-        const canDrift = brakeOrDrift > 0.25 && r.speed > 20 && (Math.abs(steer) > 0.2 || r.drifting);
+        const canDrift = r.grounded && brakeOrDrift > 0.25 && r.speed > 20 && (Math.abs(steer) > 0.2 || r.drifting);
         if (canDrift && r.def.isPlayer) {
           if (!r.drifting) {
             r.drifting = true;
@@ -4936,7 +6616,7 @@
             r.driftCharge = 0;
             r.driftStageNotified = 0;
           }
-          r.driftCharge += dt;
+          r.driftCharge += dt * skiffStats.driftChargeMult;
           if (r.driftCharge >= 1.6 && r.driftStageNotified < 2) {
             r.driftStageNotified = 2;
             haptics.pulseDoublePop('both', 0.80, 70, 105);
@@ -4946,19 +6626,19 @@
           }
           // Maintain momentum during power-drift while carving tighter
           const targetSpeed = throttle > 0.1 ? maxSpeed * 0.96 : r.speed * 0.985;
-          r.speed = lerp(r.speed, targetSpeed, dt * 2.6);
+          r.speed = lerp(r.speed, targetSpeed, dt * 2.6 * skiffStats.accel);
         } else {
           if (r.drifting) {
             // Release drift -> unleash Stage 1 or Stage 2 mini-turbo!
             if (r.driftCharge >= 1.6) {
               r.boostTimer = 1.75;
-              r.boostBonus = 22;
+              r.boostBonus = 22 * skiffStats.boostMult;
               sound.playBoostWhoosh();
               haptics.pulse('both', 0.65, 220, true);
               spawnVoxelBurst(r.pos, 0xf5c542, 16);
             } else if (r.driftCharge >= 0.7) {
               r.boostTimer = 1.0;
-              r.boostBonus = 14;
+              r.boostBonus = 14 * skiffStats.boostMult;
               sound.playBoostWhoosh();
               haptics.pulse('both', 0.55, 140, true);
               spawnVoxelBurst(r.pos, 0xc084fc, 10);
@@ -4968,8 +6648,13 @@
             r.driftStageNotified = 0;
           }
 
-          if (throttle > 0.05) {
-            r.speed = lerp(r.speed, maxSpeed * throttle, dt * (isIce ? 1.5 : 2.8));
+          if (r.gliding) {
+            const pitchTarget = r.def.isPlayer ? ctrlInput.gliderPitch : 0.25;
+            r.gliderPitch = lerp(r.gliderPitch, pitchTarget * 0.3, clamp(dt * 6, 0, 1));
+            const glideTargetSpeed = maxSpeed * (1.06 - r.gliderPitch * 0.45);
+            r.speed = lerp(r.speed, glideTargetSpeed, dt * 1.45);
+          } else if (throttle > 0.05) {
+            r.speed = lerp(r.speed, maxSpeed * throttle, dt * (isIce ? 1.5 : 2.8) * skiffStats.accel);
           } else if (brakeOrDrift > 0.1) {
             r.speed = lerp(r.speed, -14 * brakeOrDrift, dt * 3.2);
           } else {
@@ -4979,7 +6664,8 @@
       }
 
       // Steering & Subtle Skiff Banking (±14° = ±0.244 rad)
-      const turnRate = r.drifting ? 1.85 : isIce ? 1.05 : 1.48;
+      const baseTurnRate = r.drifting ? 1.85 : isIce ? 1.05 : 1.48;
+      const turnRate = baseTurnRate * skiffStats.turnRate;
       const effectiveSteer = r.drifting ? r.driftDir * 0.55 + steer * 0.65 : steer;
       r.heading += effectiveSteer * turnRate * dt * clamp(Math.abs(r.speed) / 18 + 0.25, 0.3, 1.15);
 
@@ -5031,23 +6717,67 @@
         r.isWallScraping = false;
       }
 
-      // Vertical Hover & Smooth Ramp Jump Physics on Banked Surface
+      // Vertical Hover, Solar Glider Ramp Flight & Elevated Aerial Shortcut Physics
       const surfaceY = tp.y + tb.y * r.lateral;
       const zLocalT = trackZoneLocalT[r.segIdx] || 0;
-      if (zone === 'ramp' && zLocalT >= 0.68 && r.grounded && r.speed > 30) {
-        r.velY = 12.2;
+      if ((zone === 'ramp' || zone === 'gliderRamp') && zLocalT >= 0.68 && r.grounded && r.speed > 24) {
+        const isGliderZone = zone === 'gliderRamp';
+        r.velY = isGliderZone ? 13.6 : 12.2;
         r.grounded = false;
+        if (isGliderZone) {
+          r.gliding = true;
+          r.boostTimer = Math.max(r.boostTimer, 1.15);
+          r.boostBonus = Math.max(r.boostBonus, 12);
+          if (r.def.isPlayer) {
+            sound.playGliderDeploy();
+            haptics.pulse('both', 0.62, 160, true);
+            showBanner('SOLAR GLIDER DEPLOYED! STICK Y PITCH', 1.25);
+          }
+        }
       }
+
+      // Check if racer aligns with an elevated Aerial Shortcut Deck
+      const wasOnAerial = r.onAerialShortcut;
+      let effectiveSurfaceY = surfaceY;
+      let matchedDeck = false;
+      const uProg = r.segIdx / TRACK_SAMPLES;
+      for (const sc of activeAerialShortcuts) {
+        if (uProg >= sc.start && uProg <= sc.end && Math.abs(r.lateral - sc.lateralShift) <= sc.width * 0.5 + 0.7) {
+          const deckY = surfaceY + sc.height;
+          if (r.pos.y >= deckY - 1.45) {
+            effectiveSurfaceY = deckY;
+            matchedDeck = true;
+          }
+          break;
+        }
+      }
+      r.onAerialShortcut = matchedDeck;
+      if (wasOnAerial && !matchedDeck && r.pos.y > surfaceY + 1.4) {
+        r.grounded = false;
+        r.gliding = true;
+        r.velY = Math.max(r.velY, 1.8);
+      }
+
       if (!r.grounded) {
-        r.velY -= 25 * dt;
+        if (r.gliding) {
+          r.velY = clamp(r.velY + (-7.2 + r.gliderPitch * 24.0) * dt, -11.5, 16.5);
+          r.gliderDeploy = lerp(r.gliderDeploy, 1.0, clamp(dt * 10, 0, 1));
+        } else {
+          r.velY -= 25 * dt;
+          r.gliderDeploy = lerp(r.gliderDeploy, 0.0, clamp(dt * 10, 0, 1));
+        }
         r.pos.y += r.velY * dt;
-        if (r.pos.y <= surfaceY + 0.05) {
-          r.pos.y = surfaceY + 0.05;
+        if (r.pos.y <= effectiveSurfaceY + 0.05) {
+          r.pos.y = effectiveSurfaceY + 0.05;
           r.velY = 0;
           r.grounded = true;
+          r.gliding = false;
+          r.gliderPitch = 0;
         }
       } else {
-        r.pos.y = lerp(r.pos.y, surfaceY + 0.05, clamp(dt * 14, 0, 1));
+        r.gliderDeploy = lerp(r.gliderDeploy, 0.0, clamp(dt * 10, 0, 1));
+        r.gliderPitch = lerp(r.gliderPitch, 0.0, clamp(dt * 10, 0, 1));
+        r.pos.y = lerp(r.pos.y, effectiveSurfaceY + 0.05, clamp(dt * 14, 0, 1));
       }
 
       // Checkpoint-Validated Lap Progression
@@ -5110,7 +6840,7 @@
           _v4.set((Math.random() - 0.5) * 4, 1.5, (Math.random() - 0.5) * 4);
           spawnSpark(_v3, _v4, r.aegisTimer > 0 ? 0xf5c542 : 0xf97316, 0.25, 1.15, 6);
         }
-        windLinesGroup.visible = r.boostTimer > 0 || r.aegisTimer > 0;
+        windLinesGroup.visible = r.boostTimer > 0 || r.aegisTimer > 0 || r.gliding;
       } else {
         r.mesh.userData.aegis.visible = r.aegisTimer > 0;
       }
@@ -5282,25 +7012,32 @@
         ctx.fillText('EMPTY', 872, 154);
       }
 
-      // Countdown Banner on Diegetic HUD inside VR too
+      // Countdown Banner or Glider / Cup status on Diegetic HUD inside VR too
       if (gpState.phase === 'countdown') {
         const cNum = Math.ceil(gpState.countdown);
         ctx.fillStyle = '#f5c542';
         ctx.font = '900 30px system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(`LAUNCH IN ${cNum}...`, 32, 214);
+      } else if (player.gliding) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '900 24px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('GLIDER ACTIVE — LEFT STICK Y: PITCH', 32, 214);
       } else {
         ctx.fillStyle = '#d1c4e9';
         ctx.font = '600 21px system-ui, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(currentStage.name.toUpperCase(), 32, 214);
+        const cupHud = gpState.mode === 'cup' ? ` · CUP: ${gpState.cupPoints[player.def.id] || 0} PTS` : '';
+        ctx.fillText(`${currentStage.name.toUpperCase()} · ${getSelectedSkiff().short}${cupHud}`, 32, 214);
       }
 
       hudTex.needsUpdate = true;
 
+      const cupDom = gpState.mode === 'cup' ? ` · Cup: ${gpState.cupPoints[player.def.id] || 0} pts` : '';
       domTelemetry.textContent = `Rank: ${ordinal(player.rank)}/4 · Lap: ${dispLap}/${TOTAL_LAPS} · Speed: ${kmh} km/h · Weapon: ${
         player.item ? WEAPON_DEFS[player.item].name : 'None'
-      } · FPS: ${fps}`;
+      }${cupDom} · FPS: ${fps}`;
     }
 
     // =========================================================================
@@ -5308,6 +7045,9 @@
     // =========================================================================
     buildStageEnvironment(0);
     placeRacersOnGrid();
+    renderSkiffSelector();
+    renderCupTrophyBanner();
+    setRaceMode('cup');
     renderStageButtons();
 
     let lastTime = performance.now();
@@ -5359,19 +7099,26 @@
 
       const playerInput = readPlayerInputs();
 
-      for (const r of racers) {
-        updateRacerPhysics(r, dt, r.def.isPlayer ? playerInput : null);
-      }
-
-      if (gpState.phase === 'racing' || gpState.phase === 'finished') {
+      if (gpState.phase === 'podium') {
+        updatePodiumCelebration(dt, now);
         updateCombatEntities(dt);
-      }
+      } else {
+        for (const r of racers) {
+          updateRacerPhysics(r, dt, r.def.isPlayer ? playerInput : null);
+        }
 
-      updateRankingsAndTags();
+        if (gpState.phase === 'racing' || gpState.phase === 'finished') {
+          updateCombatEntities(dt);
+        }
+
+        updateStageHazards(dt, now);
+        updateRankingsAndTags();
+      }
 
       // Animate UV-scrolling PBR maps, solar collector rings, Aegis shader & speed streaks
       aegisUniforms.uTime.value = now * 0.001;
       boostPadTex.offset.y = (boostPadTex.offset.y - dt * 2.4) % 1;
+      gliderRampTex.offset.y = (gliderRampTex.offset.y - dt * 2.8) % 1;
       holoGateTex.offset.x = (holoGateTex.offset.x + dt * 0.35) % 1;
       if (currentStage.theme === 'victoria') {
         waterfallTex.offset.y = (waterfallTex.offset.y + dt * 1.45) % 1;
@@ -5482,6 +7229,11 @@
       triangles: renderer.info.render.triangles,
       stage: currentStage.short,
       phase: gpState.phase,
+      mode: gpState.mode,
+      selectedSkiff: saveData.selectedSkiff,
+      hazards: stageHazards.length,
+      aerialShortcuts: activeAerialShortcuts.length,
+      gliding: player.gliding,
     });
 
     renderer.setAnimationLoop(animate);
