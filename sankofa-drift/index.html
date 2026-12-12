@@ -586,13 +586,18 @@
 
       <div class="controls-grid">
         <div class="ctrl-box">
-          <strong>Meta Quest 3S Touch Plus</strong>
-          Left Stick X: Steer · Left Stick Y: Glider Pitch / Rear Aim · R-Trigger: Thrust · L-Trigger + Turn: Power-Drift · R-Grip / A: Fire Weapon
+          <strong>Tactile VR Cockpit Mode (Meta Quest 3S)</strong>
+          Grip Yoke to Steer &amp; Pitch · L-Grip Throttle Lever (+ R-Trigger Boost) · L-Trigger Power-Drift · Off-Hand Wrist-Cannon Trigger Aim · Poke Console Buttons
         </div>
         <div class="ctrl-box">
-          <strong>Desktop Chrome Controls</strong>
-          W/↑: Thrust · A/D: Steer · Shift: Power-Drift · R/F: Glider Pitch · Space: Fire (X = Rear) · Drag Mouse: Free Look
+          <strong>Arcade Stick &amp; Desktop Fallback</strong>
+          Stick X / A-D: Steer · R-Trigger / W: Thrust · L-Trigger / Shift: Drift · Stick Y / R-F: Glider Pitch · Space: Fire (X Rear) · H: Horn · C: Toggle Mode
         </div>
+      </div>
+
+      <div class="mode-toggle-row" role="group" aria-label="VR Control Mode">
+        <button id="ctrl-tactile-btn" class="mode-btn" type="button" aria-pressed="true">Tactile VR Cockpit (Hands-On)</button>
+        <button id="ctrl-arcade-btn" class="mode-btn" type="button" aria-pressed="false">Arcade Thumbstick (Classic)</button>
       </div>
 
       <div class="mode-toggle-row" role="group" aria-label="Race Mode">
@@ -632,6 +637,7 @@
       </div>
       <div class="hud-actions">
         <button id="btn-open-menu" class="mini-btn" type="button">Stages / Menu</button>
+        <button id="btn-ctrl-mode" class="mini-btn" type="button">Mode: Tactile VR</button>
         <button id="btn-recenter" class="mini-btn" type="button">Reset View</button>
         <button id="btn-audio" class="mini-btn" type="button">Audio: On</button>
         <label class="audio-mix-pill" for="audio-balance" title="Balance Music vs SFX">
@@ -645,7 +651,7 @@
     <div id="center-announce" aria-live="assertive"></div>
 
     <div id="bottom-hint">
-      W/↑ Thrust · A/D Steer · Shift Power-Drift · R/F Glider Pitch · Space Fire (X Rear) · M Mute
+      W/↑ Thrust · A/D Steer · Shift Power-Drift · R/F Glider Pitch · Space Fire (X Rear) · H Horn · C Control Mode · M Mute
     </div>
   </div>
 
@@ -730,6 +736,7 @@
         unlockedStage: 0,
         unlockedSkiffs: ['kaelo'],
         selectedSkiff: 'kaelo',
+        controlMode: 'tactile',
         bestCupPoints: 0,
         bestCupTrophy: 'None',
         cupsCompleted: 0,
@@ -750,6 +757,7 @@
           unlockedStage: clamp(Number(parsed.unlockedStage) || 0, 0, 4),
           unlockedSkiffs,
           selectedSkiff,
+          controlMode: parsed.controlMode === 'arcade' ? 'arcade' : 'tactile',
           bestCupPoints: Math.max(0, Number(parsed.bestCupPoints) || 0),
           bestCupTrophy: typeof parsed.bestCupTrophy === 'string' ? parsed.bestCupTrophy : 'None',
           cupsCompleted: Math.max(0, Number(parsed.cupsCompleted) || 0),
@@ -2335,6 +2343,97 @@
         osc.stop(t + 0.44);
       }
 
+      playYokeLock(locked = true) {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(locked ? 520 : 420, t);
+        osc.frequency.exponentialRampToValueAtTime(locked ? 840 : 250, t + 0.055);
+        g.gain.setValueAtTime(0.15, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+        osc.connect(g);
+        g.connect(this.sfxBus);
+        osc.start(t);
+        osc.stop(t + 0.07);
+      }
+
+      playThrottleDetent(level = 1) {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(level >= 2 ? 1180 : level === 1 ? 880 : 620, t);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+        osc.connect(g);
+        g.connect(this.sfxBus);
+        osc.start(t);
+        osc.stop(t + 0.035);
+      }
+
+      playTargetLockChime() {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        [987.77, 1318.51].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t + i * 0.045);
+          g.gain.setValueAtTime(0.11, t + i * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.045 + 0.11);
+          osc.connect(g);
+          g.connect(this.sfxBus);
+          osc.start(t + i * 0.045);
+          osc.stop(t + i * 0.045 + 0.12);
+        });
+      }
+
+      playButtonChime(freq = 660) {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, t + 0.09);
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+        osc.connect(g);
+        g.connect(this.sfxBus);
+        osc.start(t);
+        osc.stop(t + 0.12);
+      }
+
+      playAdinkraHorn() {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        this.triggerMusicDuck(0.55, 0.45);
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(320, t);
+        lp.frequency.exponentialRampToValueAtTime(1150, t + 0.16);
+        lp.frequency.exponentialRampToValueAtTime(620, t + 0.65);
+        const masterG = this.ctx.createGain();
+        masterG.gain.setValueAtTime(0.001, t);
+        masterG.gain.linearRampToValueAtTime(0.32, t + 0.04);
+        masterG.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
+        lp.connect(masterG);
+        masterG.connect(this.sfxBus);
+
+        [49.0, 98.0, 146.83, 196.0].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = idx === 0 ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.detune.setValueAtTime((idx - 1.5) * 6, t);
+          osc.connect(lp);
+          osc.start(t);
+          osc.stop(t + 0.7);
+        });
+      }
+
       playLapFanfare(isVictory = false) {
         if (!this.ctx || this.ctx.state !== 'running') return;
         const t = this.ctx.currentTime;
@@ -3012,6 +3111,146 @@
       hudPanel.rotation.x = -0.24;
       body.add(hudPanel);
 
+      // Tactile Afrofuturist Flight Yoke (low-profile below y = 0.62m so forward VR sightline stays open)
+      const yokeColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.048, 0.28, 12), obsidianMat);
+      yokeColumn.position.set(0, 0.44, -0.63);
+      yokeColumn.rotation.x = 0.42;
+      const yokeBaseCollar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.012, 8, 16), goldMat);
+      yokeBaseCollar.position.set(0, 0.50, -0.57);
+      yokeBaseCollar.rotation.x = Math.PI / 2 - 0.42;
+      body.add(yokeColumn, yokeBaseCollar);
+
+      const yokePivot = new THREE.Group();
+      yokePivot.position.set(0, 0.54, -0.52);
+      const yokeHub = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.055, 14), obsidianMat);
+      yokeHub.rotation.x = Math.PI / 2;
+      const yokeHubGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 0), goldGlowMat);
+      yokeHubGem.position.z = 0.025;
+      const yokeCrossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.44, 10), goldMat);
+      yokeCrossBar.rotation.z = Math.PI / 2;
+      yokeCrossBar.position.y = -0.04;
+      yokePivot.add(yokeHub, yokeHubGem, yokeCrossBar);
+
+      const yokeHandleGeo = new THREE.CapsuleGeometry(0.024, 0.125, 6, 10);
+      const yokeGlowL = new THREE.Mesh(
+        new THREE.TorusGeometry(0.032, 0.006, 6, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
+      );
+      const yokeGlowR = new THREE.Mesh(
+        new THREE.TorusGeometry(0.032, 0.006, 6, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
+      );
+      const handleL = new THREE.Mesh(yokeHandleGeo, obsidianMat);
+      handleL.position.set(-0.22, 0.01, 0.0);
+      handleL.rotation.z = 0.14;
+      yokeGlowL.rotation.x = Math.PI / 2;
+      yokeGlowL.position.set(-0.22, -0.05, 0.0);
+
+      const handleR = new THREE.Mesh(yokeHandleGeo, obsidianMat);
+      handleR.position.set(0.22, 0.01, 0.0);
+      handleR.rotation.z = -0.14;
+      yokeGlowR.rotation.x = Math.PI / 2;
+      yokeGlowR.position.set(0.22, -0.05, 0.0);
+
+      const yokeGripAnchorL = new THREE.Object3D();
+      yokeGripAnchorL.position.set(-0.22, 0.01, 0.02);
+      const yokeGripAnchorR = new THREE.Object3D();
+      yokeGripAnchorR.position.set(0.22, 0.01, 0.02);
+      yokePivot.add(handleL, handleR, yokeGlowL, yokeGlowR, yokeGripAnchorL, yokeGripAnchorR);
+      body.add(yokePivot);
+
+      // Left-Side Physical Throttle Lever with Amber-Gold Detents (0% / 50% / 100%)
+      const throttleGroup = new THREE.Group();
+      throttleGroup.position.set(-0.44, 0.48, -0.46);
+      const throttleRail = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.055, 0.29), obsidianMat);
+      const detentStrip = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.008, 0.23), goldGlowMat);
+      detentStrip.position.set(0.032, 0.03, 0);
+      throttleGroup.add(throttleRail, detentStrip);
+
+      const throttleLeverPivot = new THREE.Group();
+      throttleLeverPivot.position.set(0, 0.02, 0);
+      throttleLeverPivot.rotation.x = -0.55;
+      const leverArm = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.16, 8), chromeMat);
+      leverArm.position.y = 0.08;
+      const throttleHandleMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.8,
+      });
+      const leverTBar = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.075, 6, 10), throttleHandleMat);
+      leverTBar.rotation.z = Math.PI / 2;
+      leverTBar.position.y = 0.155;
+      const throttleGripAnchor = new THREE.Object3D();
+      throttleGripAnchor.position.set(0, 0.155, 0.01);
+      throttleLeverPivot.add(leverArm, leverTBar, throttleGripAnchor);
+      throttleGroup.add(throttleLeverPivot);
+      body.add(throttleGroup);
+
+      // Three Interactive Tactile Console Buttons: Adinkra Horn, Instant VR Recenter, Control Mode Toggle
+      const btnPlaqueCanvas = document.createElement('canvas');
+      btnPlaqueCanvas.width = 512;
+      btnPlaqueCanvas.height = 128;
+      const bpCtx = btnPlaqueCanvas.getContext('2d');
+      bpCtx.fillStyle = 'rgba(10, 8, 22, 0.9)';
+      bpCtx.fillRect(0, 0, 512, 128);
+      bpCtx.strokeStyle = '#f5c542';
+      bpCtx.lineWidth = 4;
+      bpCtx.strokeRect(3, 3, 506, 122);
+      bpCtx.textAlign = 'center';
+      bpCtx.font = '800 22px system-ui, sans-serif';
+      bpCtx.fillStyle = '#f5c542';
+      bpCtx.fillText('HORN', 96, 106);
+      bpCtx.fillStyle = '#10b981';
+      bpCtx.fillText('RECENTER', 256, 106);
+      bpCtx.fillStyle = '#38bdf8';
+      bpCtx.fillText('TACTILE / STICK', 416, 106);
+      const btnPlaqueTex = new THREE.CanvasTexture(btnPlaqueCanvas);
+      btnPlaqueTex.colorSpace = THREE.SRGBColorSpace;
+
+      const consoleBtnCluster = new THREE.Group();
+      consoleBtnCluster.position.set(0, 0.562, -0.665);
+      consoleBtnCluster.rotation.x = -0.35;
+      const btnPlaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.115),
+        new THREE.MeshBasicMaterial({ map: btnPlaqueTex, transparent: true })
+      );
+      btnPlaque.rotation.x = -Math.PI / 2;
+      btnPlaque.position.y = 0.002;
+      consoleBtnCluster.add(btnPlaque);
+
+      const btnBaseGeo = new THREE.CylinderGeometry(0.036, 0.042, 0.016, 16);
+      const btnCapGeo = new THREE.CylinderGeometry(0.028, 0.03, 0.02, 16);
+      const consoleButtonSpecs = [
+        { id: 'horn', x: -0.145, color: 0xf5c542 },
+        { id: 'recenter', x: 0.0, color: 0x10b981 },
+        { id: 'modeToggle', x: 0.145, color: 0x38bdf8 },
+      ];
+      const consoleButtons = [];
+      for (const spec of consoleButtonSpecs) {
+        const bMat = new THREE.MeshStandardMaterial({
+          color: spec.color,
+          emissive: spec.color,
+          emissiveIntensity: 0.5,
+          roughness: 0.25,
+          metalness: 0.4,
+        });
+        const bezel = new THREE.Mesh(btnBaseGeo, obsidianMat);
+        bezel.position.set(spec.x, 0.01, -0.012);
+        const cap = new THREE.Mesh(btnCapGeo, bMat);
+        cap.position.set(spec.x, 0.022, -0.012);
+        let toggleTab = null;
+        if (spec.id === 'modeToggle') {
+          toggleTab = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.026, 0.012), goldGlowMat);
+          toggleTab.position.set(spec.x, 0.034, -0.012);
+          consoleBtnCluster.add(toggleTab);
+        }
+        consoleBtnCluster.add(bezel, cap);
+        consoleButtons.push({ id: spec.id, capMesh: cap, baseY: 0.022, pressDepth: 0, cooldown: 0, mat: bMat, toggleTab });
+      }
+      body.add(consoleBtnCluster);
+
       // Refractive Fresnel Adinkra Aegis Bubble Shield + Spinning Gold Halo
       const aegisGroup = new THREE.Group();
       aegisGroup.position.set(0, 0.55, -0.85);
@@ -3075,6 +3314,15 @@
         aegisHalo,
         gliderWingsGroup,
         shadowMesh,
+        yokePivot,
+        yokeGripAnchorL,
+        yokeGripAnchorR,
+        yokeGlowL,
+        yokeGlowR,
+        throttleLeverPivot,
+        throttleGripAnchor,
+        throttleHandleMat,
+        consoleButtons,
       };
       return body;
     }
@@ -3167,22 +3415,120 @@
     // Sculpted Obsidian-and-Gold Touch Controller Gauntlets synced to getController(0) & (1)
     function buildControllerGauntlet(isLeft) {
       const g = new THREE.Group();
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.16, 14), obsidianMat);
+      const side = isLeft ? -1 : 1;
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 12), obsidianMat);
       cuff.rotation.x = Math.PI / 2;
       cuff.scale.set(1.0, 1.0, 0.72);
-      cuff.position.set(0, -0.01, 0.03);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.008, 8, 18), goldMat);
+      cuff.position.set(0, -0.01, 0.035);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.008, 8, 16), goldMat);
       ring.scale.set(1.0, 0.75, 1.0);
-      ring.position.set(0, -0.005, -0.02);
+      ring.position.set(0, -0.005, -0.015);
       const gem = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.011, 0.09, 6, 10),
+        new THREE.CapsuleGeometry(0.01, 0.085, 6, 8),
         isLeft ? violetGlowMat : goldGlowMat
       );
       gem.rotation.x = Math.PI / 2;
-      gem.position.set(0, 0.028, 0.01);
-      g.add(cuff, ring, gem);
+      gem.position.set(0, 0.026, 0.015);
+      const palmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.026, 0.068), obsidianMat);
+      palmMesh.position.set(0, -0.01, -0.06);
+
+      // Articulated Index Finger + Tip Marker (extends when pointing near console buttons)
+      const indexPivot = new THREE.Group();
+      indexPivot.position.set(-side * 0.024, -0.002, -0.092);
+      const indexDigit = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.048, 4, 6), goldMat);
+      indexDigit.rotation.x = Math.PI / 2;
+      indexDigit.position.z = -0.028;
+      const fingerTipMarker = new THREE.Object3D();
+      fingerTipMarker.position.set(0, 0, -0.062);
+      indexPivot.add(indexDigit, fingerTipMarker);
+
+      // Articulated Curled Grip Fingers (middle/ring/pinky cluster) + Opposable Thumb
+      const fingersPivot = new THREE.Group();
+      fingersPivot.position.set(side * 0.014, -0.005, -0.092);
+      const fingerCluster = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.018, 0.052), obsidianMat);
+      fingerCluster.position.z = -0.024;
+      fingersPivot.add(fingerCluster);
+
+      const thumbPivot = new THREE.Group();
+      thumbPivot.position.set(-side * 0.038, -0.012, -0.065);
+      const thumbDigit = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.036, 4, 6), goldMat);
+      thumbDigit.rotation.x = Math.PI / 2;
+      thumbDigit.rotation.z = side * 0.55;
+      thumbDigit.position.set(-side * 0.012, 0, -0.02);
+      thumbPivot.add(thumbDigit);
+
+      // Adinkra Wrist-Cannon Emitter & Projected Holographic Laser Sight (active on off-hand when holding a weapon)
+      const cannonGroup = new THREE.Group();
+      cannonGroup.position.set(0, 0.036, -0.03);
+      cannonGroup.visible = false;
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 0.13), goldMat);
+      railL.position.set(-0.02, 0, -0.02);
+      const railR = railL.clone();
+      railR.position.x = 0.02;
+      const emitterCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.018, 0), cyanGlowMat);
+      emitterCore.position.set(0, 0.004, -0.075);
+      const laserGeo = new THREE.CylinderGeometry(0.004, 0.008, 1.0, 6);
+      laserGeo.rotateX(Math.PI / 2);
+      laserGeo.translate(0, 0, -0.5);
+      const laserMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const laserBeam = new THREE.Mesh(laserGeo, laserMat);
+      laserBeam.position.set(0, 0.004, -0.085);
+      cannonGroup.add(railL, railR, emitterCore, laserBeam);
+
+      g.add(cuff, ring, gem, palmMesh, indexPivot, fingersPivot, thumbPivot, cannonGroup);
+      g.userData = {
+        isLeft,
+        indexPivot,
+        fingersPivot,
+        thumbPivot,
+        fingerTipMarker,
+        cannonGroup,
+        laserBeam,
+        laserMat,
+        gripBlend: 0,
+        pointBlend: 0,
+      };
       return g;
     }
+
+    function updateGauntletPose(gauntlet, dt, gripTarget, pointTarget) {
+      const ud = gauntlet?.userData;
+      if (!ud) return;
+      ud.gripBlend = lerp(ud.gripBlend, gripTarget, clamp(dt * 14, 0, 1));
+      ud.pointBlend = lerp(ud.pointBlend, pointTarget, clamp(dt * 14, 0, 1));
+      const g = ud.gripBlend;
+      const p = ud.pointBlend;
+      const side = ud.isLeft ? -1 : 1;
+
+      // Curl fingers tight around yoke/throttle when gripping; extend index finger cleanly when pointing
+      ud.indexPivot.rotation.x = lerp(-0.22 - g * 1.15, 0.06, p);
+      ud.fingersPivot.rotation.x = -0.32 - Math.max(g * 1.15, p * 0.95);
+      ud.thumbPivot.rotation.y = side * (0.25 + g * 0.65);
+      ud.thumbPivot.rotation.x = -0.15 - g * 0.45;
+    }
+
+    // 3D World-Space Wrist-Cannon Target-Lock Reticle
+    const wristReticleGroup = new THREE.Group();
+    wristReticleGroup.visible = false;
+    const reticleOuterMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const reticleOuter = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.16, 4), reticleOuterMat);
+    const reticleInner = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.58, 4), reticleOuterMat);
+    wristReticleGroup.add(reticleOuter, reticleInner);
+    scene.add(wristReticleGroup);
 
     const xrControllers = [0, 1].map((idx) => {
       const ctrl = renderer.xr.getController(idx);
@@ -3205,6 +3551,7 @@
         slot.inputSource = e.data;
         if (e.data?.handedness === 'left' || e.data?.handedness === 'right') {
           slot.handedness = e.data.handedness;
+          slot.gauntlet.userData.isLeft = slot.handedness === 'left';
         }
       });
       slot.ctrl.addEventListener('disconnected', () => {
@@ -4555,6 +4902,11 @@
       const racingActive = gpState.phase === 'racing';
 
       for (const h of stageHazards) {
+        if (h.disruptedTimer > 0) {
+          h.disruptedTimer = Math.max(0, h.disruptedTimer - dt);
+        }
+        const isDisrupted = h.disruptedTimer > 0;
+
         if (h.type === 'laser') {
           const cycle = (tSec + h.phase) % h.cyclePeriod;
           const halfP = h.cyclePeriod * 0.5;
@@ -4562,7 +4914,13 @@
           const isLeftPhase = cycle < halfP;
           const isTelegraph = sub > halfP - 0.85;
 
-          if (isTelegraph) {
+          if (isDisrupted) {
+            h.activeSide = 0;
+            h.beamsL.visible = false;
+            h.beamsR.visible = false;
+            h.stripLMat.opacity = 0.14;
+            h.stripRMat.opacity = 0.14;
+          } else if (isTelegraph) {
             h.activeSide = 0;
             h.beamsL.visible = false;
             h.beamsR.visible = false;
@@ -4577,7 +4935,7 @@
             h.stripRMat.opacity = isLeftPhase ? 0.16 : 0.92;
           }
 
-          if (racingActive && h.activeSide !== 0) {
+          if (racingActive && !isDisrupted && h.activeSide !== 0) {
             for (const r of racers) {
               if (r.onAerialShortcut || r.pos.y > trackPts[h.segIdx].y + 3.2) continue;
               const ds = Math.abs(r.segIdx - h.segIdx);
@@ -4593,13 +4951,14 @@
           h.currentLat = lat;
           h.pos.copy(trackPts[h.segIdx]).addScaledVector(trackBinormals[h.segIdx], lat);
           h.group.position.copy(h.pos);
+          h.group.visible = !isDisrupted;
           h.spinCore.rotation.y += dt * 7.5;
-          if (Math.random() < 0.22) {
+          if (!isDisrupted && Math.random() < 0.22) {
             _v4.set((Math.random() - 0.5) * 4, 4.5, (Math.random() - 0.5) * 4);
             spawnSpark(h.pos, _v4, 0xfbbf24, 0.38, 1.05, -2);
           }
 
-          if (racingActive) {
+          if (racingActive && !isDisrupted) {
             for (const r of racers) {
               if (r.onAerialShortcut) continue;
               if (r.pos.distanceTo(h.pos) < 3.1 && Math.abs(r.pos.y - h.pos.y) < 5.5) {
@@ -4619,6 +4978,9 @@
           const bounceH = Math.abs(Math.sin(tSec * 4.5 + h.phase)) * 2.8;
           h.pos.copy(_v1);
           h.pos.y += 1.42 + bounceH;
+          h.mesh.visible = !isDisrupted;
+          h.shadow.visible = !isDisrupted;
+          h.warnRing.visible = !isDisrupted;
           h.mesh.position.copy(h.pos);
           h.mesh.rotation.x += dt * 5.2;
           h.mesh.rotation.z += dt * 2.4;
@@ -4628,7 +4990,7 @@
           h.warnRing.position.set(_v1.x, _v1.y + 0.10, _v1.z);
           h.warnRing.scale.setScalar(0.85 + Math.sin(tSec * 8 + h.phase) * 0.15);
 
-          if (racingActive) {
+          if (racingActive && !isDisrupted) {
             for (const r of racers) {
               if (r.onAerialShortcut) continue;
               if (r.pos.distanceTo(h.pos) < 2.65) {
@@ -4683,18 +5045,17 @@
           }
         } else if (h.type === 'fissure') {
           const cyc = (tSec + h.phase) % h.cyclePeriod;
-          const isDormant = cyc < 1.9;
           const isTelegraph = cyc >= 1.9 && cyc < 3.1;
-          h.isActive = cyc >= 3.1;
+          h.isActive = !isDisrupted && cyc >= 3.1;
 
           h.lavaJet.visible = h.isActive;
           if (h.isActive) {
             h.lavaJet.scale.x = 0.88 + Math.sin(tSec * 20) * 0.14;
             h.fisMat.opacity = 1.0;
-          } else if (isTelegraph) {
+          } else if (!isDisrupted && isTelegraph) {
             h.fisMat.opacity = Math.sin(tSec * 20) > 0 ? 0.95 : 0.25;
           } else {
-            h.fisMat.opacity = 0.3;
+            h.fisMat.opacity = 0.22;
           }
 
           if (racingActive && h.isActive) {
@@ -4714,18 +5075,18 @@
             h.isHazardWindow = false;
             const prog = cyc / fallDuration;
             const altitude = (1 - prog * prog) * 34;
-            h.meteor.visible = true;
+            h.meteor.visible = !isDisrupted;
             h.meteor.position.set(h.groundPos.x, h.groundPos.y + altitude + 0.9, h.groundPos.z);
             h.meteor.rotation.y += dt * 7;
             h.meteor.rotation.x += dt * 5;
             h.impactRing.scale.setScalar(0.35 + prog * 0.72);
-            h.impactMat.opacity = 0.25 + prog * 0.7;
+            h.impactMat.opacity = isDisrupted ? 0.15 : 0.25 + prog * 0.7;
           } else {
             h.meteor.visible = false;
-            h.isHazardWindow = cyc < fallDuration + 0.55;
+            h.isHazardWindow = !isDisrupted && cyc < fallDuration + 0.55;
             h.impactRing.scale.setScalar(1.1);
             h.impactMat.opacity = h.isHazardWindow ? 0.95 : 0.15;
-            if (!h.impactTriggered) {
+            if (!isDisrupted && !h.impactTriggered) {
               h.impactTriggered = true;
               spawnVoxelBurst(h.groundPos, 0xff6b1a, 16);
               spawnShockwave(h.groundPos, 0xff4500, 5.2);
@@ -5461,24 +5822,32 @@
       }
     }
 
-    function useEquippedWeapon(racer, fireBackward = false) {
+    function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
       if (!racer.item || racer.rouletteTimer > 0 || racer.spinTimer > 0 || racer.finished) return;
       const itemKey = racer.item;
       racer.item = null;
 
       if (racer.def.isPlayer) {
         playerSkiffBody.userData.turretGroup.position.z = -2.06;
+        const recoilHand = aimOpts?.fireHand || 'right';
         if (itemKey === 'orb' || itemKey === 'spear') {
-          haptics.pulse('right', 0.70, 85, true);
+          haptics.pulse(recoilHand, 0.72, 90, true);
         } else if (itemKey === 'flare') {
           haptics.pulse('both', 0.65, 220, true);
         } else {
-          haptics.pulse('both', 0.45, 70, true);
+          haptics.pulse(recoilHand, 0.45, 70, true);
         }
       }
 
-      const forwardX = Math.sin(racer.heading) * (fireBackward ? -1 : 1);
-      const forwardZ = Math.cos(racer.heading) * (fireBackward ? -1 : 1);
+      let forwardX = Math.sin(racer.heading) * (fireBackward ? -1 : 1);
+      let forwardZ = Math.cos(racer.heading) * (fireBackward ? -1 : 1);
+      if (aimOpts?.aimDir) {
+        const horizLen = Math.hypot(aimOpts.aimDir.x, aimOpts.aimDir.z);
+        if (horizLen > 0.08) {
+          forwardX = aimOpts.aimDir.x / horizLen;
+          forwardZ = aimOpts.aimDir.z / horizLen;
+        }
+      }
 
       if (itemKey === 'flare') {
         racer.boostTimer = 2.2;
@@ -5508,11 +5877,11 @@
         empRing2.rotation.x = Math.PI / 2;
         empGroup.add(empCore, empRing1, empRing2);
 
-        const dropDist = fireBackward ? -3.4 : -3.2;
+        const dropDist = fireBackward ? -3.4 : aimOpts?.aimDir ? 4.2 : -3.2;
         empGroup.position.set(
-          racer.pos.x + Math.sin(racer.heading) * dropDist,
+          racer.pos.x + (aimOpts?.aimDir ? forwardX * 4.2 : Math.sin(racer.heading) * dropDist),
           racer.pos.y + 0.75,
-          racer.pos.z + Math.cos(racer.heading) * dropDist
+          racer.pos.z + (aimOpts?.aimDir ? forwardZ * 4.2 : Math.cos(racer.heading) * dropDist)
         );
         scene.add(empGroup);
         activeEmps.push({ mesh: empGroup, owner: racer, life: 22 });
@@ -5548,7 +5917,7 @@
         if (racer.def.isPlayer) sound.playSonicOrbPew();
       } else if (itemKey === 'spear') {
         const targetRank = racer.rank > 1 ? racer.rank - 1 : 2;
-        const target = racers.find((r) => r.rank === targetRank && r !== racer) || null;
+        const target = aimOpts?.lockedRival || racers.find((r) => r.rank === targetRank && r !== racer) || null;
         const spearGroup = new THREE.Group();
         const spearTip = new THREE.Mesh(
           new THREE.ConeGeometry(0.24, 1.35, 10),
@@ -5574,6 +5943,7 @@
           mesh: spearGroup,
           owner: racer,
           target,
+          targetHazard: aimOpts?.lockedHazard || null,
           vel: new THREE.Vector3(forwardX * 82, 0, forwardZ * 82),
           segIdx: racer.segIdx,
           life: 7.0,
@@ -5597,7 +5967,15 @@
           continue;
         }
 
-        if (pr.kind === 'spear' && pr.target && !pr.target.finished) {
+        if (pr.kind === 'spear' && pr.targetHazard && !pr.targetHazard.disruptedTimer) {
+          const hPos = pr.targetHazard.pos || pr.targetHazard.groundPos;
+          if (hPos) {
+            _v1.subVectors(hPos, pr.mesh.position);
+            _v1.y = 0;
+            _v1.normalize().multiplyScalar(84);
+            pr.vel.lerp(_v1, clamp(dt * 9.0, 0, 1));
+          }
+        } else if (pr.kind === 'spear' && pr.target && !pr.target.finished) {
           _v1.subVectors(pr.target.pos, pr.mesh.position);
           const distToTarget = _v1.length();
           if (distToTarget < 34) {
@@ -5676,6 +6054,27 @@
           }
         }
         if (hit) continue;
+
+        // Player projectiles can also disrupt targeted/struck dynamic stage hazards!
+        if (pr.owner === player) {
+          for (const h of stageHazards) {
+            if (h.disruptedTimer > 0) continue;
+            const hPos = h.pos || h.groundPos || (h.segIdx !== undefined ? trackPts[h.segIdx] : null);
+            if (!hPos) continue;
+            if (pr.mesh.position.distanceTo(hPos) < 3.5) {
+              h.disruptedTimer = 4.5;
+              spawnVoxelBurst(hPos, 0x38bdf8, 16);
+              spawnShockwave(hPos, 0xf5c542, 5.2);
+              sound.playImpactFoley(hPos, 38, false);
+              showBanner('HAZARD DISRUPTED!', 1.0);
+              scene.remove(pr.mesh);
+              activeProjectiles.splice(i, 1);
+              hit = true;
+              break;
+            }
+          }
+          if (hit) continue;
+        }
       }
 
       // Update Kinetic EMP Gravity Traps
@@ -5834,6 +6233,7 @@
       unlockedStage: saveData.unlockedStage,
       debugUnlockAll: true,
       mode: 'cup', // 'cup' | 'single'
+      controlMode: saveData.controlMode, // 'tactile' | 'arcade'
       cupPoints: {},
       cupLastDelta: {},
       newlyUnlockedSkiffs: [],
@@ -5850,6 +6250,9 @@
 
     // DOM Elements
     const titleOverlay = document.getElementById('title-overlay');
+    const ctrlTactileBtn = document.getElementById('ctrl-tactile-btn');
+    const ctrlArcadeBtn = document.getElementById('ctrl-arcade-btn');
+    const btnCtrlMode = document.getElementById('btn-ctrl-mode');
     const modeCupBtn = document.getElementById('mode-cup-btn');
     const modeSingleBtn = document.getElementById('mode-single-btn');
     const cupTrophyBanner = document.getElementById('cup-trophy-banner');
@@ -5946,6 +6349,46 @@
       });
     }
 
+    function setControlMode(mode) {
+      gpState.controlMode = mode === 'arcade' ? 'arcade' : 'tactile';
+      saveData.controlMode = gpState.controlMode;
+      persistSaveData();
+      const isTactile = gpState.controlMode === 'tactile';
+      ctrlTactileBtn.setAttribute('aria-pressed', String(isTactile));
+      ctrlArcadeBtn.setAttribute('aria-pressed', String(!isTactile));
+      btnCtrlMode.textContent = isTactile ? 'Mode: Tactile VR' : 'Mode: Arcade Stick';
+      if (gpState.phase === 'racing') {
+        showBanner(isTactile ? 'TACTILE VR COCKPIT MODE' : 'ARCADE THUMBSTICK MODE', 1.15);
+      }
+    }
+
+    function triggerAdinkraHorn() {
+      sound.playAdinkraHorn();
+      haptics.pulse('both', 0.42, 110, true);
+      spawnShockwave(player.pos, 0xf5c542, 7.0);
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        _v4.set(Math.cos(a) * 14, 2.2, Math.sin(a) * 14);
+        spawnSpark(player.pos, _v4, i % 2 === 0 ? 0xf5c542 : 0x38bdf8, 0.35, 1.1, 4);
+      }
+      if (gpState.phase === 'racing') {
+        showBanner('ADINKRA PULSE HORN!', 0.85);
+      }
+    }
+
+    ctrlTactileBtn.addEventListener('click', () => {
+      sound.unlock();
+      setControlMode('tactile');
+    });
+    ctrlArcadeBtn.addEventListener('click', () => {
+      sound.unlock();
+      setControlMode('arcade');
+    });
+    btnCtrlMode.addEventListener('click', () => {
+      sound.unlock();
+      setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
+    });
+
     modeCupBtn.addEventListener('click', () => {
       sound.unlock();
       setRaceMode('cup');
@@ -6041,6 +6484,10 @@
       if (e.code === 'KeyM') {
         sound.setMuted(!sound.muted);
         btnAudio.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
+      } else if (e.code === 'KeyH' && !e.repeat) {
+        triggerAdinkraHorn();
+      } else if (e.code === 'KeyC' && !e.repeat) {
+        setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
       } else if (e.code === 'Space' && !e.repeat) {
         if (gpState.phase === 'racing') {
           const rear = keys.has('KeyX');
@@ -6094,13 +6541,433 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    function readPlayerInputs() {
+    // Scratch state & vectors for Tactile Cockpit & Off-Hand Wrist-Cannon (zero GC in loop)
+    const tactileState = {
+      yokeAngle: 0,
+      yokePitch: 0,
+      yokeGrabL: false,
+      yokeGrabR: false,
+      grabRef: {
+        left: { startRoll: 0, startYokeAngle: 0 },
+        right: { startRoll: 0, startYokeAngle: 0 },
+      },
+      throttleValue: 0,
+      throttleGrabbed: false,
+      lastThrottleDetent: 0,
+      aimHand: null,
+      aimDir: new THREE.Vector3(0, 0, -1),
+      aimOrigin: new THREE.Vector3(),
+      isRearAim: false,
+      lockedRival: null,
+      lockedHazard: null,
+      lockStrength: 0,
+      prevLockId: null,
+      aimTriggerLatch: false,
+      prevGrip: { left: false, right: false },
+    };
+    const _tV1 = new THREE.Vector3();
+    const _tV2 = new THREE.Vector3();
+    const _tV3 = new THREE.Vector3();
+    const _tV4 = new THREE.Vector3();
+    const _tM4 = new THREE.Matrix4();
+    const _tInvBody = new THREE.Matrix4();
+    const _tQ1 = new THREE.Quaternion();
+    const _tQ2 = new THREE.Quaternion();
+
+    function releaseTactileGrabs(dt) {
+      tactileState.yokeGrabL = false;
+      tactileState.yokeGrabR = false;
+      tactileState.throttleGrabbed = false;
+      tactileState.aimHand = null;
+      tactileState.lockedRival = null;
+      tactileState.lockedHazard = null;
+      tactileState.lockStrength = 0;
+      tactileState.prevLockId = null;
+      wristReticleGroup.visible = false;
+      for (const slot of xrControllers) {
+        if (slot.gauntlet.userData.cannonGroup) slot.gauntlet.userData.cannonGroup.visible = false;
+        slot.gauntlet.position.lerp(_tV4.set(0, 0, 0), clamp(dt * 16, 0, 1));
+        slot.gauntlet.quaternion.slerp(_tQ2.identity(), clamp(dt * 16, 0, 1));
+      }
+    }
+
+    function snapGauntletToAnchor(slot, anchorObj) {
+      anchorObj.getWorldPosition(_tV1);
+      anchorObj.getWorldQuaternion(_tQ1);
+      _tM4.copy(slot.ctrl.matrixWorld).invert();
+      _tV1.applyMatrix4(_tM4);
+      _tQ2.setFromRotationMatrix(_tM4).multiply(_tQ1);
+      slot.gauntlet.position.copy(_tV1);
+      slot.gauntlet.quaternion.copy(_tQ2);
+    }
+
+    function updateTactileCockpit(dt, nowMs, rawInputs) {
+      const ud = playerSkiffBody.userData;
+      const session = renderer.xr.getSession?.();
+      const inXR = Boolean(renderer.xr.isPresenting && session);
+
+      cockpitRig.updateMatrixWorld(true);
+      playerSkiffBody.updateMatrixWorld(true);
+      _tInvBody.copy(playerSkiffBody.matrixWorld).invert();
+
+      // Animate console buttons returning & toggle tab position regardless of XR
+      for (const btn of ud.consoleButtons) {
+        btn.cooldown = Math.max(0, btn.cooldown - dt);
+        btn.pressDepth = Math.max(0, btn.pressDepth - dt * 5.5);
+        btn.capMesh.position.y = btn.baseY - btn.pressDepth * 0.01;
+        if (btn.toggleTab) {
+          btn.toggleTab.rotation.z = lerp(btn.toggleTab.rotation.z, gpState.controlMode === 'tactile' ? -0.45 : 0.45, clamp(dt * 12, 0, 1));
+        }
+      }
+
+      if (!inXR) {
+        releaseTactileGrabs(dt);
+        tactileState.yokeAngle = lerp(tactileState.yokeAngle, rawInputs.steer * 0.785, clamp(dt * 12, 0, 1));
+        tactileState.yokePitch = lerp(tactileState.yokePitch, rawInputs.gliderPitch, clamp(dt * 10, 0, 1));
+        tactileState.throttleValue = lerp(tactileState.throttleValue, rawInputs.throttle, clamp(dt * 10, 0, 1));
+        ud.yokePivot.rotation.z = tactileState.yokeAngle;
+        ud.yokePivot.rotation.x = -tactileState.yokePitch * 0.25;
+        ud.throttleLeverPivot.rotation.x = lerp(-0.55, 0.55, tactileState.throttleValue);
+
+        // Pose desktop gauntlets cleanly on left/right yoke grips
+        ud.yokeGripAnchorL.getWorldPosition(_tV1);
+        desktopGauntletL.position.copy(_tV1.applyMatrix4(_tInvBody));
+        desktopGauntletL.rotation.set(0.18, -0.08, tactileState.yokeAngle + 0.14);
+        ud.yokeGripAnchorR.getWorldPosition(_tV2);
+        desktopGauntletR.position.copy(_tV2.applyMatrix4(_tInvBody));
+        desktopGauntletR.rotation.set(0.18, 0.08, tactileState.yokeAngle - 0.14);
+        updateGauntletPose(desktopGauntletL, dt, 0.85, 0);
+        updateGauntletPose(desktopGauntletR, dt, 0.85, 0);
+        return;
+      }
+
+      // Resolve connected Left & Right XR controller slots and local poses
+      const slotsByHand = { left: null, right: null };
+      for (const slot of xrControllers) {
+        const hand = slot.inputSource?.handedness || slot.handedness;
+        if (hand === 'left' || hand === 'right') slotsByHand[hand] = slot;
+      }
+
+      const handInfo = {
+        left: { slot: slotsByHand.left, grip: false, trigger: 0, pos: new THREE.Vector3(), roll: 0, pointing: false },
+        right: { slot: slotsByHand.right, grip: false, trigger: 0, pos: new THREE.Vector3(), roll: 0, pointing: false },
+      };
+
+      for (const hand of ['left', 'right']) {
+        const info = handInfo[hand];
+        const slot = info.slot;
+        const gp = slot?.inputSource?.gamepad;
+        if (!slot || !gp) continue;
+        info.grip = Boolean(gp.buttons[1]?.pressed || (gp.buttons[1]?.value ?? 0) > 0.6);
+        info.trigger = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
+
+        slot.ctrl.getWorldPosition(info.pos).applyMatrix4(_tInvBody);
+        slot.ctrl.getWorldQuaternion(_tQ1);
+        _tQ2.setFromRotationMatrix(_tInvBody).multiply(_tQ1);
+        _tV3.set(1, 0, 0).applyQuaternion(_tQ2);
+        info.roll = Math.atan2(_tV3.y, _tV3.x);
+      }
+
+      // 1. Tactile Cockpit Yoke & Left-Side Throttle Grabbing (when Tactile Mode active)
+      if (gpState.controlMode === 'tactile') {
+        ud.throttleGripAnchor.getWorldPosition(_tV1).applyMatrix4(_tInvBody);
+        ud.yokeGripAnchorL.getWorldPosition(_tV2).applyMatrix4(_tInvBody);
+        ud.yokeGripAnchorR.getWorldPosition(_tV3).applyMatrix4(_tInvBody);
+
+        // Left Grip -> check Throttle Lever first, then Yoke Left Grip
+        const lGripJustPressed = handInfo.left.grip && !tactileState.prevGrip.left;
+        if (lGripJustPressed) {
+          if (handInfo.left.pos.distanceTo(_tV1) < 0.25) {
+            tactileState.throttleGrabbed = true;
+            sound.playYokeLock(true);
+            haptics.pulse('left', 0.45, 35, true);
+          } else if (handInfo.left.pos.distanceTo(_tV2) < 0.28 || handInfo.left.pos.distanceTo(_tV3) < 0.28) {
+            tactileState.yokeGrabL = true;
+            tactileState.grabRef.left.startRoll = handInfo.left.roll;
+            tactileState.grabRef.left.startYokeAngle = tactileState.yokeAngle;
+            sound.playYokeLock(true);
+            haptics.pulse('left', 0.45, 35, true);
+          }
+        } else if (!handInfo.left.grip) {
+          if (tactileState.throttleGrabbed || tactileState.yokeGrabL) sound.playYokeLock(false);
+          tactileState.throttleGrabbed = false;
+          tactileState.yokeGrabL = false;
+        }
+
+        // Right Grip -> check Yoke Right Grip (or shared center bar)
+        const rGripJustPressed = handInfo.right.grip && !tactileState.prevGrip.right;
+        if (rGripJustPressed) {
+          if (handInfo.right.pos.distanceTo(_tV3) < 0.28 || handInfo.right.pos.distanceTo(_tV2) < 0.28) {
+            tactileState.yokeGrabR = true;
+            tactileState.grabRef.right.startRoll = handInfo.right.roll;
+            tactileState.grabRef.right.startYokeAngle = tactileState.yokeAngle;
+            sound.playYokeLock(true);
+            haptics.pulse('right', 0.45, 35, true);
+          }
+        } else if (!handInfo.right.grip) {
+          if (tactileState.yokeGrabR) sound.playYokeLock(false);
+          tactileState.yokeGrabR = false;
+        }
+
+        // Apply Throttle Lever movement & detent notches (50% and 100%)
+        if (tactileState.throttleGrabbed && handInfo.left.slot) {
+          const tVal = clamp((-0.34 - handInfo.left.pos.z) / 0.24, 0, 1);
+          tactileState.throttleValue = tVal;
+          const detent = tVal >= 0.96 ? 2 : tVal >= 0.5 ? 1 : 0;
+          if (detent !== tactileState.lastThrottleDetent) {
+            tactileState.lastThrottleDetent = detent;
+            sound.playThrottleDetent(detent);
+            haptics.pulse('left', 0.25, 20, true);
+          }
+        }
+
+        // Apply Yoke Rotation (±45° = ±0.785 rad) & Glider Pitch
+        if (tactileState.yokeGrabL && tactileState.yokeGrabR) {
+          const dx = Math.max(0.08, handInfo.right.pos.x - handInfo.left.pos.x);
+          const dy = handInfo.right.pos.y - handInfo.left.pos.y;
+          tactileState.yokeAngle = clamp(Math.atan2(dy, dx), -0.785, 0.785);
+          const avgZ = (handInfo.left.pos.z + handInfo.right.pos.z) * 0.5;
+          tactileState.yokePitch = clamp((avgZ - -0.52) / 0.14, -1, 1);
+        } else if (tactileState.yokeGrabL) {
+          const dRoll = shortestAngleDiff(tactileState.grabRef.left.startRoll, handInfo.left.roll);
+          tactileState.yokeAngle = clamp(tactileState.grabRef.left.startYokeAngle + dRoll, -0.785, 0.785);
+          tactileState.yokePitch = clamp((handInfo.left.pos.z - -0.52) / 0.14, -1, 1);
+        } else if (tactileState.yokeGrabR) {
+          const dRoll = shortestAngleDiff(tactileState.grabRef.right.startRoll, handInfo.right.roll);
+          tactileState.yokeAngle = clamp(tactileState.grabRef.right.startYokeAngle + dRoll, -0.785, 0.785);
+          tactileState.yokePitch = clamp((handInfo.right.pos.z - -0.52) / 0.14, -1, 1);
+        } else {
+          tactileState.yokeAngle = lerp(tactileState.yokeAngle, 0, clamp(dt * 11, 0, 1));
+          tactileState.yokePitch = lerp(tactileState.yokePitch, 0, clamp(dt * 10, 0, 1));
+        }
+
+        // Snap grabbed gauntlets visually to handles, or smoothly return to tracked wrist
+        if (tactileState.throttleGrabbed && handInfo.left.slot) {
+          snapGauntletToAnchor(handInfo.left.slot, ud.throttleGripAnchor);
+        } else if (tactileState.yokeGrabL && handInfo.left.slot) {
+          snapGauntletToAnchor(handInfo.left.slot, ud.yokeGripAnchorL);
+        } else if (handInfo.left.slot) {
+          handInfo.left.slot.gauntlet.position.lerp(_tV4.set(0, 0, 0), clamp(dt * 16, 0, 1));
+          handInfo.left.slot.gauntlet.quaternion.slerp(_tQ2.identity(), clamp(dt * 16, 0, 1));
+        }
+
+        if (tactileState.yokeGrabR && handInfo.right.slot) {
+          snapGauntletToAnchor(handInfo.right.slot, ud.yokeGripAnchorR);
+        } else if (handInfo.right.slot) {
+          handInfo.right.slot.gauntlet.position.lerp(_tV4.set(0, 0, 0), clamp(dt * 16, 0, 1));
+          handInfo.right.slot.gauntlet.quaternion.slerp(_tQ2.identity(), clamp(dt * 16, 0, 1));
+        }
+      } else {
+        releaseTactileGrabs(dt);
+        tactileState.yokeAngle = lerp(tactileState.yokeAngle, rawInputs.steer * 0.785, clamp(dt * 12, 0, 1));
+        tactileState.yokePitch = lerp(tactileState.yokePitch, rawInputs.gliderPitch, clamp(dt * 10, 0, 1));
+        tactileState.throttleValue = lerp(tactileState.throttleValue, rawInputs.throttle, clamp(dt * 10, 0, 1));
+      }
+
+      tactileState.prevGrip.left = handInfo.left.grip;
+      tactileState.prevGrip.right = handInfo.right.grip;
+
+      // Update Flight Yoke & Throttle Lever transforms + grab highlight glow
+      ud.yokePivot.rotation.z = tactileState.yokeAngle;
+      ud.yokePivot.rotation.x = -tactileState.yokePitch * 0.26;
+      const dispThrottle = Math.max(tactileState.throttleValue, rawInputs.throttle);
+      ud.throttleLeverPivot.rotation.x = lerp(-0.55, 0.55, dispThrottle);
+      ud.yokeGlowL.material.opacity = tactileState.yokeGrabL ? 1.0 : 0.45;
+      ud.yokeGlowR.material.opacity = tactileState.yokeGrabR ? 1.0 : 0.45;
+      ud.throttleHandleMat.emissiveIntensity = tactileState.throttleGrabbed ? 1.15 : 0.45;
+
+      // 2. Interactive Glowing Console Touch-Buttons (works in both Tactile & Arcade VR modes!)
+      for (const hand of ['left', 'right']) {
+        const info = handInfo[hand];
+        const isGrabbing =
+          (hand === 'left' && (tactileState.yokeGrabL || tactileState.throttleGrabbed)) ||
+          (hand === 'right' && tactileState.yokeGrabR);
+        if (!info.slot || isGrabbing) continue;
+
+        info.slot.gauntlet.userData.fingerTipMarker.getWorldPosition(_tV1);
+        for (const btn of ud.consoleButtons) {
+          btn.capMesh.getWorldPosition(_tV2);
+          const d = _tV1.distanceTo(_tV2);
+          if (d < 0.16) info.pointing = true;
+          if (d < 0.055 && btn.cooldown <= 0) {
+            btn.cooldown = 0.52;
+            btn.pressDepth = 1.0;
+            haptics.pulse(hand, 0.38, 40, true);
+            if (btn.id === 'horn') {
+              triggerAdinkraHorn();
+            } else if (btn.id === 'recenter') {
+              sound.playButtonChime(740);
+              gpState.xrCalibrated = false;
+              mouseLook.yaw = 0;
+              mouseLook.pitch = 0;
+              showBanner('VR VIEW RECENTERED!', 1.0);
+            } else if (btn.id === 'modeToggle') {
+              sound.playButtonChime(587);
+              setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
+            }
+          }
+        }
+      }
+
+      // 3. Hand & Finger Pose Animation
+      for (const hand of ['left', 'right']) {
+        const info = handInfo[hand];
+        if (!info.slot) continue;
+        const holding =
+          hand === 'left'
+            ? tactileState.yokeGrabL || tactileState.throttleGrabbed || info.grip
+            : tactileState.yokeGrabR || info.grip;
+        updateGauntletPose(info.slot.gauntlet, dt, holding ? 1 : 0, info.pointing ? 1 : 0);
+      }
+
+      // 4. Off-Hand Aimable Adinkra Wrist-Cannon & 3D Target-Lock Reticle (Tactile VR Mode)
+      const aimableWeapon =
+        gpState.controlMode === 'tactile' &&
+        gpState.phase === 'racing' &&
+        player.rouletteTimer <= 0 &&
+        player.item &&
+        (player.item === 'spear' || player.item === 'orb' || player.item === 'emp');
+
+      let aimHand = null;
+      if (aimableWeapon) {
+        if (!tactileState.yokeGrabR && handInfo.right.slot) aimHand = 'right';
+        else if (!tactileState.yokeGrabL && !tactileState.throttleGrabbed && handInfo.left.slot) aimHand = 'left';
+      }
+      tactileState.aimHand = aimHand;
+
+      for (const hand of ['left', 'right']) {
+        const slot = handInfo[hand].slot;
+        if (slot?.gauntlet.userData.cannonGroup) {
+          slot.gauntlet.userData.cannonGroup.visible = hand === aimHand;
+        }
+      }
+
+      if (!aimHand) {
+        tactileState.lockedRival = null;
+        tactileState.lockedHazard = null;
+        tactileState.lockStrength = 0;
+        tactileState.prevLockId = null;
+        tactileState.aimTriggerLatch = false;
+        wristReticleGroup.visible = false;
+        return;
+      }
+
+      const aimSlot = handInfo[aimHand].slot;
+      const gUd = aimSlot.gauntlet.userData;
+      gUd.cannonGroup.getWorldPosition(tactileState.aimOrigin);
+      aimSlot.ctrl.getWorldQuaternion(_tQ1);
+      tactileState.aimDir.set(0, 0, -1).applyQuaternion(_tQ1).normalize();
+
+      // Check local skiff direction for over-the-shoulder Rear-Fire flip
+      _tQ2.setFromRotationMatrix(_tInvBody).multiply(_tQ1);
+      _tV1.set(0, 0, -1).applyQuaternion(_tQ2);
+      tactileState.isRearAim = _tV1.z > 0.35;
+
+      let bestTarget = null;
+      let bestHazard = null;
+      let bestId = null;
+      let bestDot = 0.92;
+      let bestDist = 16;
+
+      for (const r of racers) {
+        if (r.def.isPlayer || r.finished) continue;
+        _tV2.copy(r.pos);
+        _tV2.y += 0.65;
+        _tV3.subVectors(_tV2, tactileState.aimOrigin);
+        const dist = _tV3.length();
+        if (dist < 2 || dist > 92) continue;
+        _tV3.divideScalar(dist);
+        const d = _tV3.dot(tactileState.aimDir);
+        if (d > bestDot) {
+          bestDot = d;
+          bestTarget = r;
+          bestHazard = null;
+          bestId = `racer:${r.def.id}`;
+          bestDist = dist;
+          _tV4.copy(_tV2);
+        }
+      }
+
+      stageHazards.forEach((h, hIdx) => {
+        if (h.disruptedTimer > 0) return;
+        const hPos = h.pos || h.groundPos || (h.segIdx !== undefined ? trackPts[h.segIdx] : null);
+        if (!hPos) return;
+        _tV2.copy(hPos);
+        _tV2.y += 1.0;
+        _tV3.subVectors(_tV2, tactileState.aimOrigin);
+        const dist = _tV3.length();
+        if (dist < 3 || dist > 86) return;
+        _tV3.divideScalar(dist);
+        const d = _tV3.dot(tactileState.aimDir);
+        if (d > bestDot) {
+          bestDot = d;
+          bestTarget = null;
+          bestHazard = h;
+          bestId = `hazard:${hIdx}`;
+          bestDist = dist;
+          _tV4.copy(_tV2);
+        }
+      });
+
+      tactileState.lockedRival = bestTarget;
+      tactileState.lockedHazard = bestHazard;
+      const hasLock = Boolean(bestTarget || bestHazard);
+      if (hasLock) {
+        if (bestId !== tactileState.prevLockId) {
+          tactileState.prevLockId = bestId;
+          tactileState.lockStrength = 0.25;
+          sound.playTargetLockChime();
+          haptics.pulse(aimHand, 0.36, 45, true);
+        } else {
+          tactileState.lockStrength = clamp(tactileState.lockStrength + dt * 3.2, 0, 1);
+        }
+        wristReticleGroup.position.copy(_tV4);
+        reticleOuterMat.color.setHex(0xf5c542);
+      } else {
+        tactileState.prevLockId = null;
+        tactileState.lockStrength = 0;
+        wristReticleGroup.position.copy(tactileState.aimOrigin).addScaledVector(tactileState.aimDir, 16);
+        reticleOuterMat.color.setHex(tactileState.isRearAim ? 0xc084fc : 0x38bdf8);
+      }
+
+      wristReticleGroup.visible = true;
+      camera.getWorldPosition(_tV2);
+      wristReticleGroup.lookAt(_tV2);
+      const scaleDist = clamp(bestDist * 0.05, 0.55, 2.4);
+      wristReticleGroup.scale.setScalar(scaleDist);
+      reticleOuter.rotation.z = nowMs * 0.0025;
+      reticleInner.scale.setScalar(lerp(1.15, 0.55, tactileState.lockStrength));
+
+      gUd.laserBeam.scale.z = bestDist;
+      gUd.laserMat.color.setHex(hasLock ? 0xf5c542 : tactileState.isRearAim ? 0xc084fc : 0x38bdf8);
+
+      // Fire Wrist-Cannon via aiming hand Trigger
+      const aimTrigPressed = handInfo[aimHand].trigger > 0.65;
+      if (aimTrigPressed && !tactileState.aimTriggerLatch) {
+        tactileState.aimTriggerLatch = true;
+        useEquippedWeapon(player, tactileState.isRearAim, {
+          aimDir: tactileState.aimDir.clone(),
+          aimOrigin: tactileState.aimOrigin.clone(),
+          lockedRival: tactileState.lockedRival,
+          lockedHazard: tactileState.lockedHazard,
+          fireHand: aimHand,
+        });
+      } else if (!aimTrigPressed) {
+        tactileState.aimTriggerLatch = false;
+      }
+    }
+
+    function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
       let steer = 0;
       let throttle = 0;
       let brakeOrDrift = 0;
       let gliderPitch = 0;
       let firePressed = false;
       let rearAim = false;
+      let stickSteer = 0;
+      let stickPitch = 0;
+      let rTrig = 0;
+      let lTrig = 0;
 
       // Keyboard fallback
       if (keys.has('KeyA') || keys.has('ArrowLeft')) steer += 1;
@@ -6122,20 +6989,40 @@
           if (src.handedness === 'left') {
             const sx = gp.axes.length >= 3 ? gp.axes[2] : gp.axes[0] || 0;
             const sy = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0;
-            if (Math.abs(sx) > 0.08) steer = -sx;
-            if (Math.abs(sy) > 0.08) gliderPitch = clamp(sy, -1, 1);
+            if (Math.abs(sx) > 0.08) stickSteer = -sx;
+            if (Math.abs(sy) > 0.08) stickPitch = clamp(sy, -1, 1);
             if (sy > 0.55) rearAim = true;
-            const lTrig = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
-            if (lTrig > 0.1) brakeOrDrift = Math.max(brakeOrDrift, lTrig);
+            lTrig = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
           } else if (src.handedness === 'right') {
-            const rTrig = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
-            if (rTrig > 0.05) throttle = Math.max(throttle, rTrig);
-            // Right Grip (buttons[1]) or A button (buttons[4])
-            if (gp.buttons[1]?.pressed || gp.buttons[4]?.pressed) {
-              firePressed = true;
+            rTrig = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
+            if (gpState.controlMode === 'arcade') {
+              if (gp.buttons[1]?.pressed || gp.buttons[4]?.pressed) firePressed = true;
+            } else {
+              // In Tactile mode, A button fires when not grabbing/aiming with trigger
+              if (gp.buttons[4]?.pressed) firePressed = true;
             }
           }
         }
+      }
+
+      updateTactileCockpit(dt, nowMs, {
+        steer: clamp(steer + stickSteer, -1, 1),
+        throttle: Math.max(throttle, rTrig),
+        gliderPitch: clamp(gliderPitch + stickPitch, -1, 1),
+      });
+
+      if (session && renderer.xr.isPresenting && gpState.controlMode === 'tactile') {
+        const yokeHolding = tactileState.yokeGrabL || tactileState.yokeGrabR;
+        steer = yokeHolding ? clamp(tactileState.yokeAngle / 0.785, -1, 1) : stickSteer;
+        gliderPitch = yokeHolding ? tactileState.yokePitch : stickPitch;
+        const rGas = tactileState.aimHand === 'right' ? 0 : rTrig;
+        throttle = Math.max(tactileState.throttleValue, rGas);
+        if (lTrig > 0.1) brakeOrDrift = Math.max(brakeOrDrift, lTrig);
+      } else {
+        if (Math.abs(stickSteer) > 0.08) steer = stickSteer;
+        if (Math.abs(stickPitch) > 0.08) gliderPitch = stickPitch;
+        if (lTrig > 0.1) brakeOrDrift = Math.max(brakeOrDrift, lTrig);
+        if (rTrig > 0.05) throttle = Math.max(throttle, rTrig);
       }
 
       if (firePressed && !gpState.fireLatch) {
@@ -6993,11 +7880,18 @@
         ctx.fillStyle = wDef.color;
         ctx.font = '900 28px system-ui, sans-serif';
         ctx.fillText(wDef.name, 872, 102);
-        ctx.fillStyle = '#fff8df';
+        ctx.fillStyle = tactileState.lockedRival || tactileState.lockedHazard ? '#f5c542' : '#fff8df';
         ctx.font = '700 20px system-ui, sans-serif';
-        ctx.fillText(wDef.hint, 872, 144);
+        const aimStatus = tactileState.lockedRival
+          ? `LOCK: ${tactileState.lockedRival.def.short}`
+          : tactileState.lockedHazard
+          ? 'LOCK: HAZARD'
+          : tactileState.isRearAim
+          ? 'REAR AIM ACTIVE'
+          : wDef.hint;
+        ctx.fillText(aimStatus, 872, 144);
         ctx.fillStyle = '#f5c542';
-        ctx.fillText('[GRIP / A / SPACE]', 872, 192);
+        ctx.fillText(gpState.controlMode === 'tactile' && tactileState.aimHand ? '[WRIST TRIGGER]' : '[GRIP / A / SPACE]', 872, 192);
       } else if (player.aegisTimer > 0) {
         ctx.fillStyle = '#f5c542';
         ctx.font = '900 28px system-ui, sans-serif';
@@ -7026,10 +7920,11 @@
         ctx.fillText('GLIDER ACTIVE — LEFT STICK Y: PITCH', 32, 214);
       } else {
         ctx.fillStyle = '#d1c4e9';
-        ctx.font = '600 21px system-ui, sans-serif';
+        ctx.font = '600 20px system-ui, sans-serif';
         ctx.textAlign = 'left';
-        const cupHud = gpState.mode === 'cup' ? ` · CUP: ${gpState.cupPoints[player.def.id] || 0} PTS` : '';
-        ctx.fillText(`${currentStage.name.toUpperCase()} · ${getSelectedSkiff().short}${cupHud}`, 32, 214);
+        const cupHud = gpState.mode === 'cup' ? ` · ${gpState.cupPoints[player.def.id] || 0}P` : '';
+        const modeHud = gpState.controlMode === 'tactile' ? 'TACTILE' : 'ARCADE';
+        ctx.fillText(`${currentStage.short.toUpperCase()} · ${modeHud}${cupHud}`, 32, 214);
       }
 
       hudTex.needsUpdate = true;
@@ -7048,6 +7943,7 @@
     renderSkiffSelector();
     renderCupTrophyBanner();
     setRaceMode('cup');
+    setControlMode(saveData.controlMode);
     renderStageButtons();
 
     let lastTime = performance.now();
@@ -7097,7 +7993,7 @@
         if (bannerTimer <= 0) centerAnnounce.textContent = '';
       }
 
-      const playerInput = readPlayerInputs();
+      const playerInput = readPlayerInputs(dt, now);
 
       if (gpState.phase === 'podium') {
         updatePodiumCelebration(dt, now);
@@ -7230,10 +8126,15 @@
       stage: currentStage.short,
       phase: gpState.phase,
       mode: gpState.mode,
+      controlMode: gpState.controlMode,
       selectedSkiff: saveData.selectedSkiff,
       hazards: stageHazards.length,
       aerialShortcuts: activeAerialShortcuts.length,
       gliding: player.gliding,
+      yokeGrabbed: tactileState.yokeGrabL || tactileState.yokeGrabR,
+      throttleValue: tactileState.throttleValue,
+      wristAimHand: tactileState.aimHand,
+      lockedTarget: Boolean(tactileState.lockedRival || tactileState.lockedHazard),
     });
 
     renderer.setAnimationLoop(animate);
