@@ -92,7 +92,7 @@
     }
 
     .title-card {
-      width: min(680px, 100%);
+      width: min(760px, 100%);
       max-height: calc(100vh - 96px);
       overflow-y: auto;
       padding: 26px 28px 24px;
@@ -208,6 +208,243 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 10px;
+    }
+
+    .mode-toggle-row.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .variant-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .variant-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(245, 197, 66, 0.22);
+      text-align: left;
+    }
+
+    .variant-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .pill-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 197, 66, 0.26);
+      background: rgba(12, 9, 24, 0.88);
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.22);
+      color: #fff8df;
+      box-shadow: 0 0 12px rgba(245, 197, 66, 0.2);
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .shard-badge-panel {
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.11), rgba(168, 85, 247, 0.11));
+      border: 1px solid rgba(245, 197, 66, 0.3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      text-align: left;
+    }
+
+    .shard-count {
+      font-weight: 900;
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .badge-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 9, 24, 0.72);
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .badge-pill.earned {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.2);
+      color: #fff8df;
+    }
+
+    .workshop-box {
+      margin-bottom: 14px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(168, 85, 247, 0.06);
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      text-align: left;
+    }
+
+    .telemetry-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-meter {
+      background: rgba(10, 8, 20, 0.78);
+      border: 1px solid rgba(245, 197, 66, 0.18);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .stat-meter-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #e2d9f3;
+      margin-bottom: 4px;
+    }
+
+    .stat-meter-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .stat-meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #facc15, #38bdf8);
+      transition: width 0.2s ease;
+    }
+
+    .parts-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .part-slot-col {
+      background: rgba(10, 8, 20, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      padding: 7px;
+    }
+
+    .part-slot-title {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+
+    .part-item-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7px;
+      margin-bottom: 4px;
+      border-radius: 7px;
+      border: 1px solid rgba(245, 197, 66, 0.2);
+      background: rgba(16, 12, 30, 0.9);
+      color: var(--text);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .part-item-btn.equipped {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.22);
+      color: #fffbeb;
+    }
+
+    .part-cost-tag {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .livery-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .livery-btn {
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(245, 197, 66, 0.22);
+      background: rgba(12, 9, 24, 0.9);
+      color: var(--text);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .livery-btn.equipped {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.2);
+      box-shadow: 0 0 12px rgba(245, 197, 66, 0.24);
+    }
+
+    .livery-swatch-bar {
+      display: block;
+      height: 10px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
     }
 
     .mode-btn {
@@ -553,9 +790,14 @@
       @media (max-width: 680px) {
       .controls-grid,
       .mode-toggle-row,
+      .mode-toggle-row.three-col,
+      .variant-strip,
+      .parts-slots-grid,
       .skiff-grid {
         grid-template-columns: 1fr;
       }
+      .telemetry-bars-grid,
+      .livery-row,
       .stage-buttons {
         grid-template-columns: repeat(2, 1fr);
       }
@@ -605,23 +847,58 @@
         <button id="out-speakers-btn" class="mode-btn" type="button" aria-pressed="false">Audio: Open Speakers (Quest Strap)</button>
       </div>
 
-      <div class="mode-toggle-row" role="group" aria-label="Race Mode">
-        <button id="mode-cup-btn" class="mode-btn" type="button" aria-pressed="true">Grand Prix Cup (5 Stages)</button>
-        <button id="mode-single-btn" class="mode-btn" type="button" aria-pressed="false">Single Stage Select</button>
+      <div class="mode-toggle-row three-col" role="group" aria-label="Race Mode">
+        <button id="mode-cup-btn" class="mode-btn" type="button" aria-pressed="true">Grand Prix Cup</button>
+        <button id="mode-single-btn" class="mode-btn" type="button" aria-pressed="false">Single Stage</button>
+        <button id="mode-tt-btn" class="mode-btn" type="button" aria-pressed="false">Time Trial (Ghost)</button>
+      </div>
+
+      <div class="mode-toggle-row three-col" role="group" aria-label="Grand Prix Speed Class">
+        <button id="class-150-btn" class="pill-btn" type="button" aria-pressed="true">150cc Solar</button>
+        <button id="class-200-btn" class="pill-btn" type="button" aria-pressed="false">200cc Eclipse</button>
+        <button id="class-mirror-btn" class="pill-btn" type="button" aria-pressed="false">200cc Mirror-Reverse</button>
+      </div>
+
+      <div class="variant-strip">
+        <div class="variant-box">
+          <span class="variant-label">Circuit Direction (20 Variations)</span>
+          <div class="pill-btn-row" role="group" aria-label="Circuit Direction">
+            <button id="dir-fwd-btn" class="pill-btn" type="button" aria-pressed="true">Forward Circuit</button>
+            <button id="dir-rev-btn" class="pill-btn" type="button" aria-pressed="false">Reverse (R-Circuit)</button>
+          </div>
+        </div>
+        <div class="variant-box">
+          <span id="weather-variant-label" class="variant-label">Time &amp; Weather Atmosphere</span>
+          <div class="pill-btn-row" role="group" aria-label="Time and Weather">
+            <button id="weather-day-btn" class="pill-btn" type="button" aria-pressed="true">Standard Day/Twilight</button>
+            <button id="weather-storm-btn" class="pill-btn" type="button" aria-pressed="false">Night / Storm</button>
+          </div>
+        </div>
       </div>
 
       <div id="cup-trophy-banner" class="trophy-summary" role="status"></div>
+      <div id="shard-badge-banner" class="shard-badge-panel" role="status"></div>
 
       <div class="stage-debug-box">
         <div class="stage-debug-header">
           <span>Solar Skiff Hangar &amp; Grand Prix Circuits</span>
           <label>
             <input id="debug-unlock-toggle" type="checkbox" checked />
-            Unlock All 5 Tracks &amp; 3 Skiffs (Debug)
+            Unlock All Tracks &amp; Skiffs (Debug)
           </label>
         </div>
         <div id="skiff-selector-container" class="skiff-grid" role="group" aria-label="Select Solar Skiff"></div>
         <div id="stage-btn-container" class="stage-buttons" role="group" aria-label="Select Racing Stage"></div>
+      </div>
+
+      <div class="workshop-box">
+        <div class="stage-debug-header">
+          <span>Skiff Performance Tuning &amp; Afrofuturist Livery Studio</span>
+          <span id="workshop-shard-readout" style="color:#fff8df;">☀ 120 Shards</span>
+        </div>
+        <div id="workshop-telemetry-bars" class="telemetry-bars-grid" aria-label="Skiff 4-Stat Telemetry"></div>
+        <div id="workshop-parts-grid" class="parts-slots-grid" role="group" aria-label="Modular Skiff Performance Parts"></div>
+        <div id="workshop-livery-row" class="livery-row" role="group" aria-label="Afrofuturist Livery and Trail Studio"></div>
       </div>
 
       <div class="launch-row">
@@ -740,6 +1017,361 @@
       { id: 'nia', name: 'Nia', short: 'NIA', primary: 0x9333ea, accent: 0xf59e0b, rimHex: 0xd946ef, hex: '#a855f7', basePace: 49.0 },
     ];
 
+    const CUP_CLASSES = {
+      '150cc': {
+        id: '150cc',
+        label: '150cc Solar',
+        short: '150cc SOLAR',
+        speedMult: 1.0,
+        aiMult: 1.0,
+        shardMult: 1.0,
+        forceReverse: false,
+        forceMirror: false,
+        defaultWeather: 'day',
+      },
+      '200cc': {
+        id: '200cc',
+        label: '200cc Eclipse',
+        short: '200cc ECLIPSE',
+        speedMult: 1.16,
+        aiMult: 1.15,
+        shardMult: 1.35,
+        forceReverse: false,
+        forceMirror: false,
+        defaultWeather: 'nightStorm',
+      },
+      '200cc_mirror': {
+        id: '200cc_mirror',
+        label: '200cc Mirror-Reverse',
+        short: '200cc MIRROR-R',
+        speedMult: 1.18,
+        aiMult: 1.17,
+        shardMult: 1.5,
+        forceReverse: true,
+        forceMirror: true,
+        defaultWeather: 'nightStorm',
+      },
+    };
+
+    const SKIFF_PARTS = {
+      core: [
+        {
+          id: 'core_std',
+          slot: 'core',
+          name: 'Standard Solar Core',
+          short: 'Std Core',
+          cost: 0,
+          tier: 0,
+          deltas: { topSpeed: 0, accel: 0, drift: 0, lift: 0 },
+          desc: 'Balanced baseline plasma reactor',
+        },
+        {
+          id: 'core_pulse',
+          slot: 'core',
+          name: 'Djembe Pulse Core',
+          short: 'Pulse Core',
+          cost: 85,
+          tier: 1,
+          deltas: { topSpeed: 1.2, accel: 0.14, drift: 0.04, lift: 0.02 },
+          desc: '+Accel & crisp burst torque',
+        },
+        {
+          id: 'core_helios',
+          slot: 'core',
+          name: 'Helios Overdrive Core',
+          short: 'Helios Core',
+          cost: 165,
+          tier: 2,
+          deltas: { topSpeed: 3.1, accel: 0.08, drift: -0.03, lift: 0.05 },
+          desc: '++Top Speed twin overdrive rings',
+        },
+      ],
+      fins: [
+        {
+          id: 'fins_std',
+          slot: 'fins',
+          name: 'Standard Dorsal Fins',
+          short: 'Std Fins',
+          cost: 0,
+          tier: 0,
+          deltas: { topSpeed: 0, accel: 0, drift: 0, lift: 0 },
+          desc: 'Balanced lateral slip control',
+        },
+        {
+          id: 'fins_razor',
+          slot: 'fins',
+          name: 'Asante Razor Strakes',
+          short: 'Razor Fins',
+          cost: 90,
+          tier: 1,
+          deltas: { topSpeed: 0.4, accel: 0.05, drift: 0.18, lift: 0 },
+          desc: '+Drift charge & tighter apex bite',
+        },
+        {
+          id: 'fins_gyro',
+          slot: 'fins',
+          name: 'Sankofa Gyro-Vanes',
+          short: 'Gyro-Vanes',
+          cost: 160,
+          tier: 2,
+          deltas: { topSpeed: 1.1, accel: 0.09, drift: 0.26, lift: 0.06 },
+          desc: '++Drift turbo & swept twin strakes',
+        },
+      ],
+      wings: [
+        {
+          id: 'wings_std',
+          slot: 'wings',
+          name: 'Standard Glider Array',
+          short: 'Std Wings',
+          cost: 0,
+          tier: 0,
+          deltas: { topSpeed: 0, accel: 0, drift: 0, lift: 0 },
+          desc: 'Standard hard-light glide span',
+        },
+        {
+          id: 'wings_falcon',
+          slot: 'wings',
+          name: 'Horus Falcon Foils',
+          short: 'Falcon Foils',
+          cost: 95,
+          tier: 1,
+          deltas: { topSpeed: 0.8, accel: 0.04, drift: 0.06, lift: 0.22 },
+          desc: '+Glider lift & aerial pitch authority',
+        },
+        {
+          id: 'wings_seraph',
+          slot: 'wings',
+          name: 'Sovereign Aether Span',
+          short: 'Aether Span',
+          cost: 170,
+          tier: 2,
+          deltas: { topSpeed: 1.6, accel: 0.06, drift: 0.10, lift: 0.38 },
+          desc: '++Max sky-glide hangtime & speed',
+        },
+      ],
+    };
+
+    const ALL_PART_IDS = [
+      ...SKIFF_PARTS.core.map((p) => p.id),
+      ...SKIFF_PARTS.fins.map((p) => p.id),
+      ...SKIFF_PARTS.wings.map((p) => p.id),
+    ];
+
+    const LIVERIES = [
+      {
+        id: 'vanguard',
+        name: 'Obsidian & Crimson Vanguard',
+        short: 'Obsidian Vanguard',
+        cost: 0,
+        swatch: 'linear-gradient(135deg,#181224 35%,#dc2626 70%,#f5c542 100%)',
+        useSkiffColors: true,
+        primary: 0xdc2626,
+        accent: 0xf5c542,
+        rimHex: 0xffb703,
+        cellHex: 0xc084fc,
+        trailHex: 0x38bdf8,
+        plumeCore: 0xfffbeb,
+        plumeMid: 0xf97316,
+        plumeTail: 0xa855f7,
+      },
+      {
+        id: 'kente',
+        name: 'Royal Kente Gold-Weave',
+        short: 'Royal Kente',
+        cost: 80,
+        swatch: 'linear-gradient(135deg,#f5c542 0%,#16a34a 45%,#dc2626 80%,#0b0816 100%)',
+        useSkiffColors: false,
+        primary: 0xd97706,
+        accent: 0xfacc15,
+        rimHex: 0xfde047,
+        cellHex: 0x10b981,
+        trailHex: 0xfacc15,
+        plumeCore: 0xfffef0,
+        plumeMid: 0xfacc15,
+        plumeTail: 0x10b981,
+      },
+      {
+        id: 'ndebele',
+        name: 'Ndebele Geometric Prism',
+        short: 'Ndebele Prism',
+        cost: 110,
+        swatch: 'linear-gradient(135deg,#38bdf8 0%,#f43f5e 48%,#facc15 100%)',
+        useSkiffColors: false,
+        primary: 0x0284c7,
+        accent: 0xf43f5e,
+        rimHex: 0x38bdf8,
+        cellHex: 0xfacc15,
+        trailHex: 0xf43f5e,
+        plumeCore: 0xf0f9ff,
+        plumeMid: 0x38bdf8,
+        plumeTail: 0xf43f5e,
+      },
+      {
+        id: 'sahel',
+        name: 'Sahel Copper-Turquoise',
+        short: 'Sahel Copper',
+        cost: 135,
+        swatch: 'linear-gradient(135deg,#b45309 0%,#2dd4bf 60%,#0f766e 100%)',
+        useSkiffColors: false,
+        primary: 0xb45309,
+        accent: 0x2dd4bf,
+        rimHex: 0x5eead4,
+        cellHex: 0x2dd4bf,
+        trailHex: 0x2dd4bf,
+        plumeCore: 0xecfeff,
+        plumeMid: 0x2dd4bf,
+        plumeTail: 0xd97706,
+      },
+      {
+        id: 'eclipse',
+        name: 'Adinkra Solar Eclipse',
+        short: 'Solar Eclipse',
+        cost: 185,
+        swatch: 'linear-gradient(135deg,#090612 30%,#a855f7 72%,#f97316 100%)',
+        useSkiffColors: false,
+        primary: 0x110c1d,
+        accent: 0xf97316,
+        rimHex: 0xc084fc,
+        cellHex: 0xf97316,
+        trailHex: 0xc084fc,
+        plumeCore: 0xfff7ed,
+        plumeMid: 0xc084fc,
+        plumeTail: 0xf97316,
+      },
+    ];
+
+    const MASTERY_BADGES = [
+      {
+        id: 'untouchable',
+        name: 'Untouchable Champion',
+        icon: '🛡️',
+        desc: 'Win a race in 1st place without spinning out',
+      },
+      {
+        id: 'ghost_slayer',
+        name: 'Ghost Slayer',
+        icon: '👻',
+        desc: 'Earn a Gold Medal / beat the Sovereign Dev Ghost in Time Trial',
+      },
+      {
+        id: 'sky_glider',
+        name: 'Sky-Glider Ace',
+        icon: '🦅',
+        desc: 'Land 3+ aerial glider shortcuts in a single race',
+      },
+      {
+        id: 'eclipse_sovereign',
+        name: 'Eclipse Sovereign',
+        icon: '🌑',
+        desc: 'Win a podium trophy in 200cc Eclipse or 200cc Mirror-Reverse Cup',
+      },
+      {
+        id: 'artisan',
+        name: 'Sovereign Artisan',
+        icon: '⚒️',
+        desc: 'Unlock a custom performance part and cultural livery',
+      },
+    ];
+
+    const NIGHT_STORM_VARIANTS = {
+      meroe: {
+        variantTitle: 'Night Festival',
+        skyTop: 0x050214,
+        skyMid: 0x1a0b3e,
+        skyBot: 0x7c2d12,
+        sunDir: [0.35, 0.14, -0.92],
+        sunColor: 0xf5c542,
+        hemiSky: 0x818cf8,
+        hemiGround: 0x3b1764,
+        dirColor: 0xfde047,
+        dirIntensity: 1.05,
+        fogColor: 0x0c0622,
+        fogDensity: 0.0027,
+        roadRoughness: 0.34,
+        roadMetalness: 0.26,
+        gripMult: 1.0,
+        eclipse: 0,
+        lightning: false,
+      },
+      serengeti: {
+        variantTitle: 'Midnight Bioluminescence',
+        skyTop: 0x030b1c,
+        skyMid: 0x0b2545,
+        skyBot: 0x0d9488,
+        sunDir: [-0.52, 0.38, -0.76],
+        sunColor: 0x67e8f9,
+        hemiSky: 0x5eead4,
+        hemiGround: 0x0f172a,
+        dirColor: 0xa5f3fc,
+        dirIntensity: 0.98,
+        fogColor: 0x062030,
+        fogDensity: 0.0024,
+        roadRoughness: 0.42,
+        roadMetalness: 0.18,
+        gripMult: 0.98,
+        eclipse: 0,
+        lightning: false,
+      },
+      kilimanjaro: {
+        variantTitle: 'Whiteout Blizzard',
+        skyTop: 0x1e293b,
+        skyMid: 0x475569,
+        skyBot: 0xcbd5e1,
+        sunDir: [-0.3, 0.32, -0.9],
+        sunColor: 0xe2e8f0,
+        hemiSky: 0xcbd5e1,
+        hemiGround: 0x334155,
+        dirColor: 0xe2e8f0,
+        dirIntensity: 1.15,
+        fogColor: 0x94a3b8,
+        fogDensity: 0.0044,
+        roadRoughness: 0.14,
+        roadMetalness: 0.42,
+        gripMult: 0.80,
+        eclipse: 0,
+        lightning: false,
+      },
+      victoria: {
+        variantTitle: 'Monsoon Tempest',
+        skyTop: 0x04131d,
+        skyMid: 0x0f293a,
+        skyBot: 0x1e4e5f,
+        sunDir: [0.25, 0.48, -0.84],
+        sunColor: 0x7dd3fc,
+        hemiSky: 0x38bdf8,
+        hemiGround: 0x042f2e,
+        dirColor: 0xbae6fd,
+        dirIntensity: 0.95,
+        fogColor: 0x0f2d3c,
+        fogDensity: 0.0036,
+        roadRoughness: 0.18,
+        roadMetalness: 0.44,
+        gripMult: 0.86,
+        eclipse: 0,
+        lightning: true,
+      },
+      caldera: {
+        variantTitle: 'Solar Eclipse',
+        skyTop: 0x030106,
+        skyMid: 0x240510,
+        skyBot: 0x9a1b0c,
+        sunDir: [0.0, 0.36, -0.93],
+        sunColor: 0xff6b00,
+        hemiSky: 0xf97316,
+        hemiGround: 0x2a0404,
+        dirColor: 0xfb923c,
+        dirIntensity: 0.92,
+        fogColor: 0x160308,
+        fogDensity: 0.0031,
+        roadRoughness: 0.30,
+        roadMetalness: 0.32,
+        gripMult: 0.97,
+        eclipse: 1.0,
+        lightning: false,
+      },
+    };
+
     function getDefaultSaveData() {
       return {
         unlockedStage: 0,
@@ -751,6 +1383,15 @@
         bestCupTrophy: 'None',
         cupsCompleted: 0,
         stagesWon: [],
+        solarShards: 120,
+        unlockedParts: ['core_std', 'fins_std', 'wings_std'],
+        equippedParts: { core: 'core_std', fins: 'fins_std', wings: 'wings_std' },
+        unlockedLiveries: ['vanguard'],
+        selectedLivery: 'vanguard',
+        cupClass: '150cc',
+        cupTrophiesByClass: {},
+        badges: [],
+        ttRecords: {},
       };
     }
 
@@ -763,6 +1404,30 @@
         const unlockedSkiffs = Array.isArray(parsed.unlockedSkiffs) ? parsed.unlockedSkiffs.filter((id) => PLAYABLE_SKIFFS.some((s) => s.id === id)) : ['kaelo'];
         if (!unlockedSkiffs.includes('kaelo')) unlockedSkiffs.unshift('kaelo');
         const selectedSkiff = PLAYABLE_SKIFFS.some((s) => s.id === parsed.selectedSkiff) ? parsed.selectedSkiff : 'kaelo';
+
+        const unlockedParts = Array.isArray(parsed.unlockedParts)
+          ? parsed.unlockedParts.filter((id) => ALL_PART_IDS.includes(id))
+          : [...def.unlockedParts];
+        for (const baseId of ['core_std', 'fins_std', 'wings_std']) {
+          if (!unlockedParts.includes(baseId)) unlockedParts.unshift(baseId);
+        }
+        const rawEq = parsed.equippedParts && typeof parsed.equippedParts === 'object' ? parsed.equippedParts : {};
+        const equippedParts = {
+          core: SKIFF_PARTS.core.some((p) => p.id === rawEq.core) ? rawEq.core : 'core_std',
+          fins: SKIFF_PARTS.fins.some((p) => p.id === rawEq.fins) ? rawEq.fins : 'fins_std',
+          wings: SKIFF_PARTS.wings.some((p) => p.id === rawEq.wings) ? rawEq.wings : 'wings_std',
+        };
+
+        const unlockedLiveries = Array.isArray(parsed.unlockedLiveries)
+          ? parsed.unlockedLiveries.filter((id) => LIVERIES.some((l) => l.id === id))
+          : ['vanguard'];
+        if (!unlockedLiveries.includes('vanguard')) unlockedLiveries.unshift('vanguard');
+        const selectedLivery = LIVERIES.some((l) => l.id === parsed.selectedLivery) ? parsed.selectedLivery : 'vanguard';
+        const cupClass = CUP_CLASSES[parsed.cupClass] ? parsed.cupClass : '150cc';
+        const badges = Array.isArray(parsed.badges)
+          ? parsed.badges.filter((id) => MASTERY_BADGES.some((b) => b.id === id))
+          : [];
+
         return {
           unlockedStage: clamp(Number(parsed.unlockedStage) || 0, 0, 4),
           unlockedSkiffs,
@@ -773,6 +1438,15 @@
           bestCupTrophy: typeof parsed.bestCupTrophy === 'string' ? parsed.bestCupTrophy : 'None',
           cupsCompleted: Math.max(0, Number(parsed.cupsCompleted) || 0),
           stagesWon: Array.isArray(parsed.stagesWon) ? parsed.stagesWon : [],
+          solarShards: Number.isFinite(Number(parsed.solarShards)) ? Math.max(0, Math.floor(Number(parsed.solarShards))) : def.solarShards,
+          unlockedParts,
+          equippedParts,
+          unlockedLiveries,
+          selectedLivery,
+          cupClass,
+          cupTrophiesByClass: parsed.cupTrophiesByClass && typeof parsed.cupTrophiesByClass === 'object' ? parsed.cupTrophiesByClass : {},
+          badges,
+          ttRecords: parsed.ttRecords && typeof parsed.ttRecords === 'object' ? parsed.ttRecords : {},
         };
       } catch {
         return def;
@@ -789,6 +1463,115 @@
       }
     }
 
+    function getPartById(slot, id) {
+      const list = SKIFF_PARTS[slot] || [];
+      return list.find((p) => p.id === id) || list[0];
+    }
+
+    function getEquippedParts() {
+      return {
+        core: getPartById('core', saveData.equippedParts?.core),
+        fins: getPartById('fins', saveData.equippedParts?.fins),
+        wings: getPartById('wings', saveData.equippedParts?.wings),
+      };
+    }
+
+    function getSelectedLivery() {
+      return LIVERIES.find((l) => l.id === saveData.selectedLivery) || LIVERIES[0];
+    }
+
+    function getActivePlayerVisualPalette() {
+      const sk = getSelectedSkiff();
+      const liv = getSelectedLivery();
+      if (liv.useSkiffColors) {
+        return {
+          liveryId: liv.id,
+          primary: sk.primary,
+          accent: sk.accent,
+          rimHex: sk.rimHex || sk.accent,
+          cellHex: sk.cellHex || 0xc084fc,
+          trailHex: sk.rimHex || 0x38bdf8,
+          plumeCore: 0xfffbeb,
+          plumeMid: 0xf97316,
+          plumeTail: 0xa855f7,
+        };
+      }
+      return {
+        liveryId: liv.id,
+        primary: liv.primary,
+        accent: liv.accent,
+        rimHex: liv.rimHex,
+        cellHex: liv.cellHex,
+        trailHex: liv.trailHex,
+        plumeCore: liv.plumeCore,
+        plumeMid: liv.plumeMid,
+        plumeTail: liv.plumeTail,
+      };
+    }
+
+    function getComputedPlayerStats(skiffId = saveData.selectedSkiff) {
+      const base = getSkiffById(skiffId).stats;
+      const eq = getEquippedParts();
+      const dTop = eq.core.deltas.topSpeed + eq.fins.deltas.topSpeed + eq.wings.deltas.topSpeed;
+      const dAcc = eq.core.deltas.accel + eq.fins.deltas.accel + eq.wings.deltas.accel;
+      const dDrf = eq.core.deltas.drift + eq.fins.deltas.drift + eq.wings.deltas.drift;
+      const dLft = eq.core.deltas.lift + eq.fins.deltas.lift + eq.wings.deltas.lift;
+
+      const topSpeed = base.topSpeed + dTop;
+      const accel = base.accel + dAcc;
+      const turnRate = base.turnRate + dDrf * 0.42;
+      const driftChargeMult = base.driftChargeMult + dDrf * 0.65;
+      const boostMult = base.boostMult + dAcc * 0.35;
+      const gliderLift = 1.0 + dLft;
+
+      // Normalized 0..100 telemetry percentages for cockpit & workshop bars
+      const bars = {
+        topSpeed: Math.round(clamp(((topSpeed - 48.0) / 13.5) * 100, 18, 100)),
+        accel: Math.round(clamp(((accel - 0.82) / 0.62) * 100, 18, 100)),
+        drift: Math.round(clamp(((driftChargeMult - 0.80) / 0.88) * 100, 18, 100)),
+        lift: Math.round(clamp(((gliderLift - 0.90) / 0.62) * 100, 20, 100)),
+      };
+
+      return {
+        topSpeed,
+        accel,
+        turnRate,
+        driftChargeMult,
+        boostMult,
+        gliderLift,
+        mass: base.mass,
+        bars,
+      };
+    }
+
+    function awardSolarShards(amount, silent = false) {
+      const n = Math.max(0, Math.floor(amount));
+      if (n <= 0) return 0;
+      saveData.solarShards = (saveData.solarShards || 0) + n;
+      if (typeof gpState !== 'undefined') {
+        gpState.raceShardsEarned = (gpState.raceShardsEarned || 0) + n;
+      }
+      persistSaveData();
+      if (!silent && typeof renderCupTrophyBanner === 'function') {
+        renderCupTrophyBanner();
+      }
+      return n;
+    }
+
+    function awardMasteryBadge(badgeId) {
+      if (!MASTERY_BADGES.some((b) => b.id === badgeId)) return false;
+      if (!Array.isArray(saveData.badges)) saveData.badges = [];
+      if (saveData.badges.includes(badgeId)) return false;
+      saveData.badges.push(badgeId);
+      persistSaveData();
+      const def = MASTERY_BADGES.find((b) => b.id === badgeId);
+      if (def && typeof gpState !== 'undefined') {
+        gpState.newlyUnlockedBadges = gpState.newlyUnlockedBadges || [];
+        gpState.newlyUnlockedBadges.push(def.name);
+      }
+      return true;
+    }
+
     function getSkiffById(id) {
       return PLAYABLE_SKIFFS.find((s) => s.id === id) || PLAYABLE_SKIFFS[0];
     }
@@ -803,15 +1586,17 @@
 
     function getActivePilotDefs(selectedId) {
       const playerSkiff = getSkiffById(selectedId);
+      const pal = getActivePlayerVisualPalette();
       const playerDef = {
         id: playerSkiff.id,
         name: playerSkiff.name,
         short: playerSkiff.short,
         isPlayer: true,
-        primary: playerSkiff.primary,
-        accent: playerSkiff.accent,
+        primary: pal.primary,
+        accent: pal.accent,
+        rimHex: pal.rimHex,
         hex: playerSkiff.hex,
-        stats: playerSkiff.stats,
+        stats: getComputedPlayerStats(selectedId),
       };
       const aiDefs = PILOT_POOL.filter((p) => p.id !== playerSkiff.id).map((p) => ({
         ...p,
@@ -3059,13 +3844,15 @@
       scene.environment = stageEnvRT.texture;
     }
 
-    // Procedural Sky Gradient + Solar Disc Dome
+    // Procedural Sky Gradient + Solar Disc / Eclipse / Monsoon Lightning Dome
     const skyUniforms = {
       uTop: { value: new THREE.Color(0x12082b) },
       uMid: { value: new THREE.Color(0x5b2482) },
       uBot: { value: new THREE.Color(0xf59e0b) },
       uSunDir: { value: new THREE.Vector3(0.45, 0.28, -0.85).normalize() },
       uSunColor: { value: new THREE.Color(0xffd166) },
+      uEclipse: { value: 0.0 },
+      uLightning: { value: 0.0 },
     };
     const skyDome = new THREE.Mesh(
       new THREE.SphereGeometry(540, 32, 20),
@@ -3088,6 +3875,8 @@
           uniform vec3 uBot;
           uniform vec3 uSunDir;
           uniform vec3 uSunColor;
+          uniform float uEclipse;
+          uniform float uLightning;
           void main() {
             vec3 d = normalize(vDir);
             float h = clamp(d.y, -0.25, 1.0);
@@ -3096,15 +3885,120 @@
               : mix(uMid, uBot, smoothstep(0.0, -0.22, h));
             col = mix(uBot, col, smoothstep(-0.04, 0.28, h));
             float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
-            float mie = pow(sunDot, 10.0) * 0.42 + pow(sunDot, 180.0) * 1.15;
-            float disc = smoothstep(0.9975, 0.9992, sunDot) * 1.4;
-            col += uSunColor * (mie + disc);
+            if (uEclipse > 0.5) {
+              float coronaOuter = pow(sunDot, 16.0) * 0.65 + pow(sunDot, 110.0) * 2.4;
+              float coronaRing = smoothstep(0.9942, 0.9972, sunDot) * (1.0 - smoothstep(0.9974, 0.9983, sunDot)) * 3.2;
+              float blackMoon = smoothstep(0.9974, 0.9984, sunDot);
+              col += uSunColor * (coronaOuter + coronaRing);
+              col = mix(col, vec3(0.015, 0.005, 0.02), blackMoon);
+            } else {
+              float mie = pow(sunDot, 10.0) * 0.42 + pow(sunDot, 180.0) * 1.15;
+              float disc = smoothstep(0.9975, 0.9992, sunDot) * 1.4;
+              col += uSunColor * (mie + disc);
+            }
+            col += vec3(0.72, 0.88, 1.0) * uLightning * (0.45 + 0.55 * clamp(h + 0.2, 0.0, 1.0));
             gl_FragColor = vec4(col, 1.0);
           }
         `,
       })
     );
     scene.add(skyDome);
+
+    // Cached 512x512 Procedural Afrofuturist Livery Hull Textures
+    const liveryTextureCache = {};
+    function getLiveryHullTexture(liveryId) {
+      if (liveryTextureCache[liveryId]) return liveryTextureCache[liveryId];
+      const tex = makeCanvasTexture(512, (ctx, w, h) => {
+        if (liveryId === 'kente') {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(0, 0, w, h);
+          const bands = ['#facc15', '#110c1c', '#16a34a', '#dc2626', '#facc15', '#110c1c'];
+          const bh = h / 8;
+          for (let r = 0; r < 8; r++) {
+            ctx.fillStyle = bands[r % bands.length];
+            ctx.fillRect(0, r * bh, w, bh * 0.78);
+            ctx.fillStyle = '#0b0816';
+            ctx.fillRect(0, r * bh + bh * 0.78, w, bh * 0.22);
+            for (let c = 0; c < 16; c++) {
+              if ((r + c) % 2 === 0) {
+                ctx.fillStyle = '#fde047';
+                ctx.fillRect(c * (w / 16) + 6, r * bh + 6, w / 32 - 4, bh * 0.55);
+              }
+            }
+          }
+        } else if (liveryId === 'ndebele') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, w, h);
+          const cols = ['#0284c7', '#f43f5e', '#facc15', '#10b981', '#a855f7'];
+          const cell = w / 4;
+          ctx.lineWidth = 8;
+          ctx.strokeStyle = '#090612';
+          for (let y = 0; y < 4; y++) {
+            for (let x = 0; x < 4; x++) {
+              const cx = x * cell;
+              const cy = y * cell;
+              ctx.fillStyle = cols[(x + y) % cols.length];
+              ctx.fillRect(cx + 6, cy + 6, cell - 12, cell - 12);
+              ctx.strokeRect(cx + 6, cy + 6, cell - 12, cell - 12);
+              ctx.beginPath();
+              ctx.moveTo(cx + 10, cy + 10);
+              ctx.lineTo(cx + cell / 2, cy + cell / 2);
+              ctx.lineTo(cx + 10, cy + cell - 10);
+              ctx.closePath();
+              ctx.fillStyle = cols[(x + y + 2) % cols.length];
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+        } else if (liveryId === 'sahel') {
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, '#d97706');
+          g.addColorStop(0.5, '#92400e');
+          g.addColorStop(1, '#b45309');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#2dd4bf';
+          ctx.lineWidth = 7;
+          for (let y = 64; y < h; y += 128) {
+            for (let x = 64; x < w; x += 128) {
+              ctx.strokeRect(x - 30, y - 30, 60, 60);
+              ctx.beginPath();
+              ctx.arc(x, y, 16, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+        } else if (liveryId === 'eclipse') {
+          ctx.fillStyle = '#140d24';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#f97316';
+          ctx.lineWidth = 6;
+          for (let r = 36; r <= 220; r += 46) {
+            ctx.beginPath();
+            ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 4;
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(w / 2 + Math.cos(a) * 42, h / 2 + Math.sin(a) * 42);
+            ctx.lineTo(w / 2 + Math.cos(a) * 240, h / 2 + Math.sin(a) * 240);
+            ctx.stroke();
+          }
+        } else {
+          // Vanguard neutral high-contrast metallic sheen (multiplied by hullMat.color)
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.fillRect(w * 0.42, 0, w * 0.16, h);
+          ctx.fillStyle = 'rgba(255,235,170,0.34)';
+          ctx.fillRect(w * 0.48, 0, w * 0.04, h);
+        }
+      }, { repeatX: 2, repeatY: 2 });
+      liveryTextureCache[liveryId] = tex;
+      return tex;
+    }
 
     // Shared High-Resolution PBR Textures (Global)
     const vehicleFlakeRoughnessTex = makeCanvasTexture(512, (ctx, w, h) => {
@@ -4147,6 +5041,51 @@
       }
       body.add(gliderWingsGroup);
 
+      // Modular Skiff Performance Part Visual Attachments (visibly alter 3D silhouette in VR & exterior)
+      const partCoreGroup = new THREE.Group();
+      for (const side of [-1, 1]) {
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 8, 18), goldGlowMat);
+        ring1.position.set(side * 0.38, 0.38, 0.32);
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.02, 8, 18), cyanGlowMat);
+        ring2.position.set(side * 0.38, 0.38, 0.52);
+        const cowlIntake = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 0.52, 10), skiffTrimMat);
+        cowlIntake.rotation.x = Math.PI / 2;
+        cowlIntake.position.set(side * 0.36, 0.50, -1.28);
+        partCoreGroup.add(ring1, ring2, cowlIntake);
+      }
+      partCoreGroup.visible = false;
+      body.add(partCoreGroup);
+
+      const partFinsGroup = new THREE.Group();
+      const canardGeo = createWingGeometry(0.42, 0.55, 0.22, 0.26, 0.022);
+      for (const side of [-1, 1]) {
+        const canard = new THREE.Mesh(canardGeo, skiffTrimMat);
+        canard.scale.x = side;
+        canard.position.set(side * 0.34, 0.46, -1.92);
+        canard.rotation.z = side * 0.22;
+        const dorsalStrake = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.34, 0.68), crimsonPaint);
+        dorsalStrake.position.set(side * 1.38, 0.66, -0.92);
+        dorsalStrake.rotation.z = side * -0.24;
+        partFinsGroup.add(canard, dorsalStrake);
+      }
+      partFinsGroup.visible = false;
+      body.add(partFinsGroup);
+
+      const partWingsGroup = new THREE.Group();
+      const foilExtGeo = createWingGeometry(0.56, 0.88, 0.30, 0.35, 0.024);
+      for (const side of [-1, 1]) {
+        const extWing = new THREE.Mesh(foilExtGeo, wingCellMat);
+        extWing.scale.x = side;
+        extWing.position.set(side * 1.38, 0.50, -0.78);
+        extWing.rotation.z = side * 0.24;
+        const emitterRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.05, 8), cyanGlowMat);
+        emitterRod.rotation.x = Math.PI / 2;
+        emitterRod.position.set(side * 1.88, 0.58, -0.92);
+        partWingsGroup.add(extWing, emitterRod);
+      }
+      partWingsGroup.visible = false;
+      body.add(partWingsGroup);
+
       // Dual-Layer Soft Contact Shadow Planes (placed under playerSkiffRoot)
       const shadowObj = createDualContactShadow(3.2, 4.5);
       shadowObj.position.set(0, 0.04, -0.9);
@@ -4156,6 +5095,10 @@
         hullMat: crimsonPaint,
         trimMat: skiffTrimMat,
         wingCellMat,
+        gliderMembraneMat,
+        partCoreGroup,
+        partFinsGroup,
+        partWingsGroup,
         turretGroup,
         hudCanvas,
         hudCtx: hudCanvas.getContext('2d'),
@@ -4187,14 +5130,53 @@
     const playerSkiffBody = buildOpenCockpitMesh();
     playerSkiffRoot.add(playerSkiffBody);
 
-    function applyPlayerSkiffStyle(skiffDef) {
+    function applyPlayerSkiffStyle(skiffDef = getSelectedSkiff()) {
       const ud = playerSkiffBody.userData;
-      ud.hullMat.color.setHex(skiffDef.primary);
+      const liv = getSelectedLivery();
+      const pal = getActivePlayerVisualPalette();
+      const hullTex = getLiveryHullTexture(liv.id);
+
+      ud.hullMat.map = hullTex;
+      // When custom full-pattern livery is active, keep base color bright so canvas colors shine cleanly
+      ud.hullMat.color.setHex(liv.useSkiffColors ? skiffDef.primary : 0xffffff);
+      ud.hullMat.needsUpdate = true;
+
       if (ud.hullMat.userData.rimUniforms) {
-        ud.hullMat.userData.rimUniforms.uRimColor.value.setHex(skiffDef.rimHex || skiffDef.accent);
+        ud.hullMat.userData.rimUniforms.uRimColor.value.setHex(pal.rimHex);
       }
-      ud.trimMat.color.setHex(skiffDef.accent);
-      ud.wingCellMat.color.setHex(skiffDef.cellHex);
+      ud.trimMat.color.setHex(pal.accent);
+      ud.wingCellMat.color.setHex(pal.cellHex);
+      if (ud.gliderMembraneMat) {
+        ud.gliderMembraneMat.color.setHex(pal.trailHex);
+      }
+
+      // Update plasma thruster plume shader uniforms to match active livery energy trail
+      for (const thr of ud.thrusters) {
+        thr.innerMat.uniforms.uCoreColor.value.setHex(pal.plumeCore);
+        thr.innerMat.uniforms.uMidColor.value.setHex(pal.plumeMid);
+        thr.innerMat.uniforms.uTailColor.value.setHex(pal.plumeTail);
+        thr.outerMat.uniforms.uCoreColor.value.setHex(pal.plumeMid);
+        thr.outerMat.uniforms.uMidColor.value.setHex(pal.plumeTail);
+        thr.outerMat.uniforms.uTailColor.value.setHex(pal.trailHex);
+      }
+
+      // Update modular 3D performance part silhouettes
+      const eq = getEquippedParts();
+      if (ud.partCoreGroup) {
+        ud.partCoreGroup.visible = eq.core.tier > 0;
+        const cs = eq.core.tier === 2 ? 1.18 : 0.92;
+        ud.partCoreGroup.scale.set(cs, cs, eq.core.tier === 2 ? 1.25 : 0.95);
+      }
+      if (ud.partFinsGroup) {
+        ud.partFinsGroup.visible = eq.fins.tier > 0;
+        const fs = eq.fins.tier === 2 ? 1.24 : 0.9;
+        ud.partFinsGroup.scale.set(1, fs, eq.fins.tier === 2 ? 1.18 : 0.92);
+      }
+      if (ud.partWingsGroup) {
+        ud.partWingsGroup.visible = eq.wings.tier > 0;
+        const ws = eq.wings.tier === 2 ? 1.22 : 0.92;
+        ud.partWingsGroup.scale.set(ws, 1, ws);
+      }
     }
 
     // 3D Miniature Wireframe Radar Builders & Blips (reused across stages)
@@ -4258,9 +5240,33 @@
       cockpitRadarGroup.visible = gpState.phase !== 'podium';
       if (!cockpitRadarGroup.visible) return;
       radarTrackRoot.rotation.y = -(player.heading + Math.PI);
+      const isTT = gpState.mode === 'timeTrial';
       for (let i = 0; i < racers.length && i < radarBlips.length; i++) {
-        const r = racers[i];
         const blip = radarBlips[i];
+        if (isTT) {
+          if (i === 0) {
+            blip.visible = true;
+            blip.position.set(
+              (player.pos.x - radarCenter.x) * radarScale,
+              (player.pos.y - radarCenter.y) * radarScale + 0.006,
+              (player.pos.z - radarCenter.z) * radarScale
+            );
+            blip.material.color.set(player.def.hex);
+          } else if (i === 1 && ghostState.active) {
+            blip.visible = true;
+            blip.position.set(
+              (ghostSkiffMesh.position.x - radarCenter.x) * radarScale,
+              (ghostSkiffMesh.position.y - radarCenter.y) * radarScale + 0.006,
+              (ghostSkiffMesh.position.z - radarCenter.z) * radarScale
+            );
+            blip.material.color.setHex(ghostState.isPersonalBest ? 0xf5c542 : 0x38bdf8);
+          } else {
+            blip.visible = false;
+          }
+          continue;
+        }
+        blip.visible = true;
+        const r = racers[i];
         blip.position.set(
           (r.pos.x - radarCenter.x) * radarScale,
           (r.pos.y - radarCenter.y) * radarScale + 0.006,
@@ -4297,13 +5303,21 @@
     camera.add(cockpitMotes);
 
     function configureCockpitMotes(stage) {
-      const themeColors = {
-        meroe: 0xfcd34d,
-        serengeti: 0xfef08a,
-        kilimanjaro: 0xe0f2fe,
-        victoria: 0x99f6e4,
-        caldera: 0xff6b1a,
-      };
+      const themeColors = stage.isNightStorm
+        ? {
+            meroe: 0xfde047,
+            serengeti: 0x5eead4,
+            kilimanjaro: 0xffffff,
+            victoria: 0xbae6fd,
+            caldera: 0xfdba74,
+          }
+        : {
+            meroe: 0xfcd34d,
+            serengeti: 0xfef08a,
+            kilimanjaro: 0xe0f2fe,
+            victoria: 0x99f6e4,
+            caldera: 0xff6b1a,
+          };
       cockpitMotes.material.color.setHex(themeColors[stage.theme] || 0xfcd34d);
     }
 
@@ -5194,16 +6208,114 @@
       return geo;
     }
 
+    function getActiveTrackVariantFlags() {
+      const cls = CUP_CLASSES[(typeof gpState !== 'undefined' && gpState.cupClass) || saveData.cupClass || '150cc'] || CUP_CLASSES['150cc'];
+      const inCup = typeof gpState !== 'undefined' && gpState.mode === 'cup';
+      const isMirror = Boolean(cls.forceMirror);
+      const isReverse = Boolean(cls.forceReverse || (!inCup && typeof gpState !== 'undefined' && gpState.isReverse));
+      const isNightStorm = Boolean(
+        typeof gpState !== 'undefined'
+          ? gpState.weatherMode === 'nightStorm'
+          : false
+      );
+      return { isReverse, isMirror, isNightStorm, speedMult: cls.speedMult, aiMult: cls.aiMult, cupClassObj: cls };
+    }
+
+    function buildActiveStageVariant(baseStage) {
+      const { isReverse, isMirror, isNightStorm } = getActiveTrackVariantFlags();
+      const latSign = isReverse !== isMirror ? -1 : 1;
+
+      let waypoints = baseStage.waypoints.map((p) => [isMirror ? -p[0] : p[0], p[1], p[2]]);
+      if (isReverse && waypoints.length > 2) {
+        waypoints = [waypoints[0], ...waypoints.slice(1).reverse()];
+      }
+
+      const aerialShortcuts = (baseStage.aerialShortcuts || []).map((sc) => {
+        if (!isReverse) {
+          return { ...sc, lateralShift: (sc.lateralShift || 0) * latSign };
+        }
+        const revStart = Number((1 - sc.end).toFixed(4));
+        const revEnd = Number((1 - sc.start).toFixed(4));
+        const revCubes = (sc.cubeU || []).map((u) => Number((1 - u).toFixed(4))).sort((a, b) => a - b);
+        return {
+          ...sc,
+          start: revStart,
+          end: revEnd,
+          lateralShift: (sc.lateralShift || 0) * latSign,
+          cubeU: revCubes,
+        };
+      });
+
+      let specialZones;
+      if (!isReverse) {
+        specialZones = (baseStage.specialZones || []).map((z) => ({ ...z, latSign }));
+      } else {
+        // Remap non-ramp zones by [1 - end, 1 - start] and reposition Solar Glider Ramps to the approach of each reversed solar shortcut
+        specialZones = (baseStage.specialZones || [])
+          .filter((z) => z.type !== 'gliderRamp')
+          .map((z) => ({
+            ...z,
+            start: Number((1 - z.end).toFixed(4)),
+            end: Number((1 - z.start).toFixed(4)),
+            latSign,
+          }));
+        for (const sc of aerialShortcuts) {
+          if (sc.style === 'solar') {
+            const rEnd = clamp(sc.start - 0.008, 0.04, 0.96);
+            const rStart = clamp(rEnd - 0.032, 0.01, rEnd - 0.015);
+            specialZones.push({
+              start: Number(rStart.toFixed(4)),
+              end: Number(rEnd.toFixed(4)),
+              type: 'gliderRamp',
+              latSign,
+            });
+          }
+        }
+        specialZones.sort((a, b) => a.start - b.start);
+      }
+
+      const ns = isNightStorm ? NIGHT_STORM_VARIANTS[baseStage.theme] : null;
+      return {
+        ...baseStage,
+        isReverse,
+        isMirror,
+        isNightStorm,
+        latSign,
+        variantTitle: ns ? ns.variantTitle : 'Standard',
+        skyTop: ns ? ns.skyTop : baseStage.skyTop,
+        skyMid: ns ? ns.skyMid : baseStage.skyMid,
+        skyBot: ns ? ns.skyBot : baseStage.skyBot,
+        sunDir: ns ? ns.sunDir : baseStage.sunDir,
+        sunColor: ns ? ns.sunColor : baseStage.sunColor,
+        hemiSky: ns ? ns.hemiSky : baseStage.hemiSky,
+        hemiGround: ns ? ns.hemiGround : baseStage.hemiGround,
+        dirColor: ns ? ns.dirColor : baseStage.dirColor,
+        dirIntensity: ns ? ns.dirIntensity : baseStage.dirIntensity,
+        fogColor: ns ? ns.fogColor : baseStage.fogColor,
+        fogDensity: ns ? ns.fogDensity : baseStage.fogDensity,
+        roadRoughness: ns ? ns.roadRoughness : 0.72,
+        roadMetalness: ns ? ns.roadMetalness : 0.16,
+        gripMult: ns ? ns.gripMult : 1.0,
+        eclipse: ns ? ns.eclipse : 0.0,
+        hasLightning: Boolean(ns && ns.lightning),
+        waypoints,
+        specialZones,
+        aerialShortcuts,
+      };
+    }
+
     function buildStageEnvironment(stageIndex) {
       disposeStageGroup();
-      currentStage = STAGES[stageIndex];
+      currentStage = buildActiveStageVariant(STAGES[stageIndex]);
 
-      // Sky, Lighting, Fog & PMREM Reflection Environment update
+      // Sky, Lighting, Fog, Eclipse/Lightning & PMREM Reflection Environment update
       skyUniforms.uTop.value.setHex(currentStage.skyTop);
       skyUniforms.uMid.value.setHex(currentStage.skyMid);
       skyUniforms.uBot.value.setHex(currentStage.skyBot);
       skyUniforms.uSunDir.value.set(currentStage.sunDir[0], currentStage.sunDir[1], currentStage.sunDir[2]).normalize();
       skyUniforms.uSunColor.value.setHex(currentStage.sunColor);
+      skyUniforms.uEclipse.value = currentStage.eclipse || 0.0;
+      skyUniforms.uLightning.value = 0.0;
 
       hemiLight.color.setHex(currentStage.hemiSky);
       hemiLight.groundColor.setHex(currentStage.hemiGround);
@@ -5290,8 +6402,8 @@
         bumpMap: roadTexSet.bumpMap,
         bumpScale: 0.08,
         roughnessMap: roadTexSet.roughnessMap,
-        roughness: 0.72,
-        metalness: 0.16,
+        roughness: currentStage.roadRoughness ?? 0.72,
+        metalness: currentStage.roadMetalness ?? 0.16,
         vertexColors: true,
         side: THREE.DoubleSide,
       });
@@ -5322,7 +6434,7 @@
       // 4. Spline-conforming Special Surface Overlays (UV-scrolling boost pads, reflective ice, dirt shortcuts)
       for (const z of currentStage.specialZones) {
         const w = z.type === 'ice' ? hw * 1.65 : z.type === 'shortcut' ? 7.2 : 8.4;
-        const latShift = z.type === 'shortcut' ? -hw * 0.46 : 0;
+        const latShift = z.type === 'shortcut' ? -hw * 0.46 * (z.latSign || 1) : 0;
         const zoneGeo = buildZoneRibbonGeometry(z.start, z.end, w, latShift, 0.07);
         let zoneMat;
         if (z.type === 'boost' || z.type === 'ramp' || z.type === 'gliderRamp') {
@@ -5399,8 +6511,9 @@
       const archFrameInst = new THREE.InstancedMesh(archFrameGeo, goldMat, archIndices.length);
       const holoGateMat = new THREE.MeshBasicMaterial({
         map: holoGateTex,
+        color: currentStage.isNightStorm && currentStage.theme === 'meroe' ? 0xffe066 : 0xffffff,
         transparent: true,
-        opacity: 0.72,
+        opacity: currentStage.isNightStorm ? 0.94 : 0.72,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
@@ -5489,6 +6602,7 @@
           uniforms: {
             uMap: { value: magmaTex },
             uTime: globalShaderTime,
+            uHyper: { value: currentStage.isNightStorm ? 1.95 : 1.45 },
           },
           vertexShader: `
             varying vec2 vUv;
@@ -5501,13 +6615,14 @@
             varying vec2 vUv;
             uniform sampler2D uMap;
             uniform float uTime;
+            uniform float uHyper;
             void main() {
               vec2 uvA = vUv * 12.0 + vec2(uTime * 0.032, uTime * 0.018);
               vec2 uvB = vUv * 20.0 + vec2(-uTime * 0.024, uTime * 0.029);
               vec3 c1 = texture2D(uMap, uvA).rgb;
               vec3 c2 = texture2D(uMap, uvB).rgb;
               float conv = 0.72 + 0.28 * sin(vUv.x * 48.0 + uTime * 2.2) * cos(vUv.y * 48.0 - uTime * 1.9);
-              vec3 col = mix(vec3(0.08, 0.02, 0.02), (c1 * 0.6 + c2 * 0.4) * 1.45, conv);
+              vec3 col = mix(vec3(0.08, 0.02, 0.02), (c1 * 0.6 + c2 * 0.4) * uHyper, conv);
               gl_FragColor = vec4(col, 1.0);
             }
           `,
@@ -5892,11 +7007,18 @@
         });
         stageMaterials.push(plumeMat, warnMat);
 
-        const geyserPoints = [
-          { u: 0.155, phase: 0.0, canopy: true },
-          { u: 0.485, phase: 1.6, canopy: true },
-          { u: 0.76, phase: 0.8, canopy: false },
-        ];
+        const canopyShortcuts = (stage.aerialShortcuts || []).filter((s) => s.style === 'canopy');
+        const geyserPoints = canopyShortcuts.length >= 2
+          ? [
+              { u: clamp(canopyShortcuts[0].start - 0.015, 0.02, 0.98), phase: 0.0, canopy: true },
+              { u: clamp(canopyShortcuts[1].start - 0.015, 0.02, 0.98), phase: 1.6, canopy: true },
+              { u: stage.isReverse ? 0.24 : 0.76, phase: 0.8, canopy: false },
+            ]
+          : [
+              { u: 0.155, phase: 0.0, canopy: true },
+              { u: 0.485, phase: 1.6, canopy: true },
+              { u: 0.76, phase: 0.8, canopy: false },
+            ];
         geyserPoints.forEach((gp) => {
           const sIdx = Math.floor(gp.u * TRACK_SAMPLES) % TRACK_SAMPLES;
           const p = trackPts[sIdx];
@@ -6026,6 +7148,7 @@
     }
 
     function handleHazardStrike(r, hazardLabel, burstHex, tossY = 0) {
+      if (gpState.mode === 'timeTrial' && !r.def.isPlayer) return;
       if (r.hazardHitCooldown > 0) return;
       r.hazardHitCooldown = 1.05;
       if (r.aegisTimer > 0) {
@@ -6173,6 +7296,7 @@
 
           if (racingActive && h.isActive) {
             for (const r of racers) {
+              if (gpState.mode === 'timeTrial' && !r.def.isPlayer) continue;
               if (r.hazardHitCooldown > 0) continue;
               const horizDistSq = (r.pos.x - h.pos.x) ** 2 + (r.pos.z - h.pos.z) ** 2;
               if (horizDistSq < 12.25 && Math.abs(r.pos.y - h.pos.y) < 3.6) {
@@ -6287,8 +7411,8 @@
         stageMaterials.push(towerMat, palmMat);
 
         const towers = new THREE.InstancedMesh(towerGeo, towerMat, count);
-        const finials = new THREE.InstancedMesh(finGeo, goldMat, count);
-        const rings = new THREE.InstancedMesh(ringGeo, goldMat, Math.ceil(count / 2));
+        const finials = new THREE.InstancedMesh(finGeo, stage.isNightStorm ? goldGlowMat : goldMat, count);
+        const rings = new THREE.InstancedMesh(ringGeo, stage.isNightStorm ? goldGlowMat : goldMat, Math.ceil(count / 2));
         const trunks = new THREE.InstancedMesh(palmTrunkGeo, palmMat, count);
         const canopies = new THREE.InstancedMesh(palmTopGeo, palmMat, count);
 
@@ -6358,12 +7482,17 @@
         const rayGeo = new THREE.ConeGeometry(7.5, 58, 12, 1, true);
 
         const barkMat = new THREE.MeshStandardMaterial({ color: 0x6b442a, roughness: 0.9 });
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 });
+        const leafMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: stage.isNightStorm ? 0x0d9488 : 0x000000,
+          emissiveIntensity: stage.isNightStorm ? 0.75 : 0.0,
+          roughness: 0.78,
+        });
         const rockMat = new THREE.MeshStandardMaterial({ color: 0xa17c52, roughness: 0.86 });
         const rayMat = new THREE.MeshBasicMaterial({
-          color: 0xfde68a,
+          color: stage.isNightStorm ? 0x67e8f9 : 0xfde68a,
           transparent: true,
-          opacity: 0.08,
+          opacity: stage.isNightStorm ? 0.06 : 0.08,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           side: THREE.DoubleSide,
@@ -6391,7 +7520,7 @@
             _v2.set(6.5 * sc, 2.4 * sc, 6.2 * sc);
             _m4.compose(_v1, _q1, _v2);
             canopies.setMatrixAt(idx, _m4);
-            canopies.setColorAt(idx, _color.setHex(0x2e7d32));
+            canopies.setColorAt(idx, _color.setHex(stage.isNightStorm ? 0x2dd4bf : 0x2e7d32));
 
             _m4.makeScale(0, 0, 0);
             acacias.setMatrixAt(idx, _m4);
@@ -6407,7 +7536,7 @@
             _v2.set(6.2 * sc, 1.15 * sc, 5.8 * sc);
             _m4.compose(_v1, _q1, _v2);
             canopies.setMatrixAt(idx, _m4);
-            canopies.setColorAt(idx, _color.setHex(0x4d7c0f));
+            canopies.setColorAt(idx, _color.setHex(stage.isNightStorm ? 0xfacc15 : 0x4d7c0f));
 
             _m4.makeScale(0, 0, 0);
             baobabs.setMatrixAt(idx, _m4);
@@ -6618,47 +7747,76 @@
         seams.instanceMatrix.needsUpdate = true;
         stageGroup.add(spires, seams);
 
-        // 3 Warm Orange Point-Light Accents near jump ramps & caldera straights
+        // 3 Warm Orange Point-Light Accents near jump ramps & caldera straights (hyper-luminous during Solar Eclipse)
         for (const sIdx of [62, 196, 300]) {
           const p = trackPts[sIdx];
-          const pl = new THREE.PointLight(0xff6b1a, 55, 115, 1.5);
+          const pl = new THREE.PointLight(0xff6b1a, stage.isNightStorm ? 88 : 55, 125, 1.5);
           pl.position.set(p.x, p.y - 3.5, p.z);
           stageGroup.add(pl);
         }
       }
 
-      // Smooth Atmospheric Biome Particle System (Snow, Mist, Embers, or Sunset Dust)
-      const moteCount = 110;
+      // Smooth Atmospheric Biome Particle System (Snow/Blizzard, Mist/Monsoon Rain, Embers/Ash, Fireflies, or Festival Lanterns)
+      const isNight = Boolean(stage.isNightStorm);
       const isSnow = stage.theme === 'kilimanjaro';
-      const isMist = stage.theme === 'victoria';
-      const moteColor = isSnow ? 0xffffff : isMist ? 0xccfbf1 : stage.theme === 'caldera' ? 0xff7b29 : 0xfcd34d;
+      const isRain = isNight && stage.theme === 'victoria';
+      const isAsh = isNight && stage.theme === 'caldera';
+      const isFireflies = isNight && stage.theme === 'serengeti';
+      const isMist = stage.theme === 'victoria' && !isRain;
+      const moteCount = isNight && (isSnow || isRain) ? 150 : 110;
+      const moteColor = isSnow
+        ? 0xffffff
+        : isRain
+        ? 0xbae6fd
+        : isMist
+        ? 0xccfbf1
+        : isFireflies
+        ? 0x5eead4
+        : isAsh
+        ? 0xfdba74
+        : stage.theme === 'caldera'
+        ? 0xff7b29
+        : isNight && stage.theme === 'meroe'
+        ? 0xfde047
+        : 0xfcd34d;
       const moteMat = new THREE.MeshBasicMaterial({
         color: moteColor,
         transparent: true,
-        opacity: isMist ? 0.42 : 0.72,
+        opacity: isMist ? 0.42 : isRain ? 0.68 : 0.78,
         blending: isMist ? THREE.NormalBlending : THREE.AdditiveBlending,
         depthWrite: false,
       });
       stageMaterials.push(moteMat);
       const motes = new THREE.InstancedMesh(
-        new THREE.OctahedronGeometry(isMist ? 0.72 : 0.34, 1),
+        new THREE.OctahedronGeometry(isMist ? 0.72 : isRain ? 0.16 : 0.34, 1),
         moteMat,
         moteCount
       );
       const moteMeta = [];
+      const fallsDown = isSnow || isRain || isAsh;
       for (let i = 0; i < moteCount; i++) {
         const p = trackPts[(i * 3) % TRACK_SAMPLES];
         moteMeta.push({
           x: p.x + (Math.random() - 0.5) * 48,
-          y: p.y + Math.random() * 16,
+          y: p.y + Math.random() * 18,
           z: p.z + (Math.random() - 0.5) * 48,
           baseY: p.y - 2,
-          vy: isSnow ? -(1.5 + Math.random() * 2.0) : 1.3 + Math.random() * 2.2,
+          vy: isRain
+            ? -(16.0 + Math.random() * 6.0)
+            : isSnow
+            ? -(isNight ? 4.2 + Math.random() * 3.2 : 1.5 + Math.random() * 2.0)
+            : isAsh
+            ? -(1.4 + Math.random() * 1.6)
+            : isFireflies
+            ? 0.45 + Math.random() * 0.7
+            : 1.3 + Math.random() * 2.2,
           phase: Math.random() * Math.PI * 2,
         });
       }
       motes.userData.meta = moteMeta;
-      motes.userData.isSnow = isSnow;
+      motes.userData.isSnow = fallsDown;
+      motes.userData.isRain = isRain;
+      motes.userData.isBlizzard = isNight && isSnow;
       waterfallParticles = motes;
       stageGroup.add(motes);
     }
@@ -6728,6 +7886,253 @@
 
     const player = racers[0];
     applyPlayerSkiffStyle(getSelectedSkiff());
+
+    // Translucent Shimmering Holographic Ghost Skiff (zero collision, additive Fresnel scanline shader)
+    const ghostUniforms = {
+      uTime: globalShaderTime,
+      uColor: { value: new THREE.Color(0x38bdf8) },
+      uBoost: { value: 0.0 },
+    };
+    const ghostHoloMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: ghostUniforms,
+      vertexShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = position;
+          vNormalV = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        varying vec3 vLocalPos;
+        uniform float uTime;
+        uniform vec3 uColor;
+        uniform float uBoost;
+        void main() {
+          float fres = pow(1.0 - clamp(abs(dot(normalize(vNormalV), normalize(vViewPos))), 0.0, 1.0), 1.85);
+          float scan = 0.72 + 0.28 * sin(vLocalPos.y * 42.0 - uTime * 9.0 + vLocalPos.z * 8.0);
+          vec3 col = mix(uColor, vec3(1.0, 0.92, 0.65), uBoost * 0.55) * (0.45 + fres * 1.45) * scan;
+          float alpha = clamp((0.16 + fres * 0.68) * scan, 0.08, 0.86);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+
+    const ghostSkiffMesh = buildRivalSkiffMesh({
+      id: 'ghost',
+      name: 'Sovereign Ghost',
+      short: 'DEV GHOST',
+      primary: 0x38bdf8,
+      accent: 0xf5c542,
+      rimHex: 0x38bdf8,
+      hex: '#38bdf8',
+      isPlayer: false,
+    });
+    ghostSkiffMesh.traverse((child) => {
+      if (child.isMesh && child !== ghostSkiffMesh.userData.tagSprite) {
+        if (child.parent === ghostSkiffMesh.userData.shadowObj) {
+          child.visible = false;
+        } else {
+          child.material = ghostHoloMat;
+        }
+      }
+    });
+    ghostSkiffMesh.visible = false;
+    scene.add(ghostSkiffMesh);
+
+    const ghostState = {
+      active: false,
+      isPersonalBest: false,
+      label: 'DEV GOLD GHOST',
+      targetMedals: { gold: 90, silver: 98, bronze: 108 },
+      targetSplits: [],
+      playbackFrames: null,
+      recordBuffer: [],
+      recordAccum: 0,
+      runSplits: [],
+      lastSectorRecorded: -1,
+      lapStartClock: 0,
+      bestLapThisRun: Infinity,
+      lastSplitDelta: null,
+      splitBannerTimer: 0,
+    };
+
+    function getTTVariantKey(stageIdx = gpState.stageIndex, isRev = Boolean(currentStage?.isReverse)) {
+      const wTag = currentStage?.isNightStorm ? '_ns' : '_day';
+      return `s${stageIdx}_${isRev ? 'rev' : 'fwd'}${wTag}`;
+    }
+
+    function computeStageTargetMedals() {
+      const { speedMult } = getActiveTrackVariantFlags();
+      const gripFactor = currentStage?.gripMult ? (0.94 + currentStage.gripMult * 0.06) : 1.0;
+      const goldAvgSpeed = 48.5 * speedMult * gripFactor;
+      const gold = Number(((trackLength * TOTAL_LAPS) / Math.max(30, goldAvgSpeed)).toFixed(2));
+      const silver = Number((gold * 1.085).toFixed(2));
+      const bronze = Number((gold * 1.19).toFixed(2));
+      const splits = [];
+      const totalSectors = TOTAL_LAPS * 4;
+      for (let s = 1; s <= totalSectors; s++) {
+        splits.push(Number(((gold * s) / totalSectors).toFixed(2)));
+      }
+      return { gold, silver, bronze, splits };
+    }
+
+    function updateGhostTagLabel(text, hexStr) {
+      const ud = ghostSkiffMesh.userData;
+      if (!ud || ud.lastTagText === text) return;
+      ud.lastTagText = text;
+      const ctx = ud.tagCtx;
+      ctx.clearRect(0, 0, 256, 64);
+      ctx.fillStyle = 'rgba(8, 12, 28, 0.84)';
+      ctx.fillRect(6, 8, 244, 48);
+      ctx.strokeStyle = hexStr;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(6, 8, 244, 48);
+      ctx.fillStyle = '#f0f9ff';
+      ctx.font = '800 20px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, 128, 40);
+      ud.tagTex.needsUpdate = true;
+    }
+
+    function setupTimeTrialGhost() {
+      if (gpState.mode !== 'timeTrial') {
+        ghostState.active = false;
+        ghostSkiffMesh.visible = false;
+        return;
+      }
+      const medals = computeStageTargetMedals();
+      ghostState.targetMedals = medals;
+      ghostState.recordBuffer = [];
+      ghostState.recordAccum = 0;
+      ghostState.runSplits = [];
+      ghostState.lastSectorRecorded = -1;
+      ghostState.lapStartClock = 0;
+      ghostState.bestLapThisRun = Infinity;
+      ghostState.lastSplitDelta = null;
+
+      const vKey = getTTVariantKey();
+      const rec = saveData.ttRecords?.[vKey];
+      if (rec && Array.isArray(rec.frames) && rec.frames.length > 8) {
+        ghostState.isPersonalBest = true;
+        ghostState.playbackFrames = rec.frames;
+        ghostState.targetSplits = Array.isArray(rec.splits) && rec.splits.length === TOTAL_LAPS * 4 ? rec.splits : medals.splits;
+        ghostState.label = `PB GHOST ${rec.bestTime.toFixed(2)}s`;
+        ghostUniforms.uColor.value.setHex(0xf5c542);
+      } else {
+        ghostState.isPersonalBest = false;
+        ghostState.playbackFrames = null;
+        ghostState.targetSplits = medals.splits;
+        ghostState.label = `DEV GOLD ${medals.gold.toFixed(1)}s`;
+        ghostUniforms.uColor.value.setHex(0x38bdf8);
+      }
+      ghostState.active = true;
+      ghostSkiffMesh.visible = true;
+      updateGhostRacer(0);
+    }
+
+    function recordTimeTrialGhostSample(dt) {
+      if (gpState.mode !== 'timeTrial' || gpState.phase !== 'racing') return;
+      ghostState.recordAccum += dt;
+      // 15 Hz quantized recording (every 0.0667s)
+      if (ghostState.recordAccum >= 1 / 15 && ghostState.recordBuffer.length < 2700) {
+        ghostState.recordAccum -= 1 / 15;
+        ghostState.recordBuffer.push([
+          Math.round(player.pos.x * 10),
+          Math.round(player.pos.y * 10),
+          Math.round(player.pos.z * 10),
+          Math.round(player.heading * 100),
+          Math.round(player.gliderPitch * 100),
+          Math.round(player.bank * 100),
+          player.boostTimer > 0 ? 1 : 0,
+        ]);
+      }
+    }
+
+    function recordTimeTrialSectorSplit(sectorIndex) {
+      if (gpState.mode !== 'timeTrial' || sectorIndex <= ghostState.lastSectorRecorded) return;
+      ghostState.lastSectorRecorded = sectorIndex;
+      const nowSec = Number(gpState.raceClock.toFixed(2));
+      ghostState.runSplits[sectorIndex] = nowSec;
+      const targetSec = ghostState.targetSplits[sectorIndex];
+      if (Number.isFinite(targetSec)) {
+        const delta = nowSec - targetSec;
+        ghostState.lastSplitDelta = delta;
+        ghostState.splitBannerTimer = 2.4;
+        const sign = delta <= 0 ? '' : '+';
+        showBanner(`SECTOR ${sectorIndex + 1}: ${sign}${delta.toFixed(2)}s`, 1.15);
+      }
+    }
+
+    function updateGhostRacer(clockSec) {
+      if (!ghostState.active || gpState.mode !== 'timeTrial' || gpState.phase === 'podium') {
+        ghostSkiffMesh.visible = false;
+        return;
+      }
+      ghostSkiffMesh.visible = true;
+      const frames = ghostState.playbackFrames;
+      if (frames && frames.length > 2) {
+        const fFloat = clockSec * 15;
+        const idx0 = clamp(Math.floor(fFloat), 0, frames.length - 1);
+        const idx1 = clamp(idx0 + 1, 0, frames.length - 1);
+        const t = fFloat - Math.floor(fFloat);
+        const f0 = frames[idx0];
+        const f1 = frames[idx1];
+        const gx = lerp(f0[0], f1[0], t) * 0.1;
+        const gy = lerp(f0[1], f1[1], t) * 0.1;
+        const gz = lerp(f0[2], f1[2], t) * 0.1;
+        const h0 = f0[3] * 0.01;
+        const h1 = f1[3] * 0.01;
+        const gh = h0 + shortestAngleDiff(h0, h1) * t;
+        const gp = lerp(f0[4], f1[4], t) * 0.01;
+        const gb = lerp(f0[5], f1[5], t) * 0.01;
+        ghostSkiffMesh.position.set(gx, gy, gz);
+        ghostSkiffMesh.rotation.set(gp * 0.4, gh + Math.PI, gb);
+        ghostUniforms.uBoost.value = f0[6] ? 1.0 : 0.0;
+      } else {
+        // Pre-seeded Sovereign Developer Gold Ghost trajectory along spline + aerial arcs
+        const goldTotal = Math.max(15, ghostState.targetMedals.gold);
+        const totalLapsProg = clamp(clockSec / goldTotal, 0, 1.02) * TOTAL_LAPS;
+        const u = ((totalLapsProg % 1) + 1) % 1;
+        const idxFloat = u * TRACK_SAMPLES;
+        const i0 = Math.floor(idxFloat) % TRACK_SAMPLES;
+        const i1 = (i0 + 1) % TRACK_SAMPLES;
+        const frac = idxFloat - Math.floor(idxFloat);
+        _v1.lerpVectors(trackPts[i0], trackPts[i1], frac);
+        const tan = trackTangents[i0];
+        const bin = trackBinormals[i0];
+        const apexLat = Math.sin(u * Math.PI * 6) * 2.1;
+        _v1.addScaledVector(bin, apexLat);
+        let extraY = 0.08;
+        for (const sc of activeAerialShortcuts) {
+          if (u >= sc.start && u <= sc.end) {
+            const st = (u - sc.start) / Math.max(0.01, sc.end - sc.start);
+            extraY += sc.height * Math.sin(Math.min(1, st * 1.25) * Math.PI * 0.5);
+            break;
+          }
+        }
+        ghostSkiffMesh.position.set(_v1.x, _v1.y + extraY, _v1.z);
+        const yaw = Math.atan2(tan.x, tan.z);
+        const roll = trackRolls[i0] || 0;
+        ghostSkiffMesh.rotation.set(0, yaw + Math.PI, roll * 1.15);
+        ghostUniforms.uBoost.value = trackZones[i0] === 'boost' || extraY > 1.5 ? 1.0 : 0.0;
+      }
+      const dist = Math.round(ghostSkiffMesh.position.distanceTo(player.pos));
+      updateGhostTagLabel(
+        `${ghostState.isPersonalBest ? 'PB GHOST' : 'DEV GHOST'} · ${dist}m`,
+        ghostState.isPersonalBest ? '#f5c542' : '#38bdf8'
+      );
+    }
 
     function rebuildRacersForSkiff(skiffId) {
       saveData.selectedSkiff = skiffId;
@@ -6876,13 +8281,16 @@
 
     function placeRacersOnGrid() {
       clearCombatEntities();
+      const isTT = typeof gpState !== 'undefined' && gpState.mode === 'timeTrial';
       for (let i = 0; i < racers.length; i++) {
         const r = racers[i];
-        const sampleOffset = (TRACK_SAMPLES - 3 - i * 2 + TRACK_SAMPLES) % TRACK_SAMPLES;
+        const sampleOffset = isTT && i === 0
+          ? (TRACK_SAMPLES - 3) % TRACK_SAMPLES
+          : (TRACK_SAMPLES - 3 - i * 2 + TRACK_SAMPLES) % TRACK_SAMPLES;
         const p = trackPts[sampleOffset];
         const t = trackTangents[sampleOffset];
         const b = trackBinormals[sampleOffset];
-        const lane = (i % 2 === 0 ? -1 : 1) * 3.2;
+        const lane = isTT && i === 0 ? 0 : (i % 2 === 0 ? -1 : 1) * 3.2;
 
         r.pos.copy(p).addScaledVector(b, lane);
         r.pos.y = p.y + b.y * lane + 0.05;
@@ -6909,7 +8317,8 @@
         r.driftCharge = 0;
         r.boostTimer = 0;
         r.boostBonus = 0;
-        r.item = null;
+        r.ttFlaresLeft = isTT && r.def.isPlayer ? 3 : 0;
+        r.item = isTT && r.def.isPlayer ? 'flare' : null;
         r.rouletteTimer = 0;
         r.aegisTimer = 0;
         r.spinTimer = 0;
@@ -6927,7 +8336,18 @@
         r.trailL?.reset();
         r.trailR?.reset();
 
-        syncRacerTransform(r, 0.016, performance.now());
+        if (!r.def.isPlayer && r.mesh) {
+          r.mesh.visible = !isTT;
+        }
+        if (!isTT || r.def.isPlayer) {
+          syncRacerTransform(r, 0.016, performance.now());
+        }
+      }
+      for (const ic of itemCubes) {
+        ic.mesh.visible = !isTT || ic.isDouble;
+      }
+      if (typeof setupTimeTrialGhost === 'function' && typeof gpState !== 'undefined') {
+        setupTimeTrialGhost();
       }
     }
 
@@ -6954,9 +8374,10 @@
         }
         updateDualContactShadow(ud.shadowObj, heightGap);
 
-        // Wingtip Drift / Boost Ribbon Trails
+        // Wingtip Drift / Boost Ribbon Trails (tinted by equipped cultural livery)
         const emitTrail = r.drifting || r.boostTimer > 0 || Math.abs(r.bank) > 0.17;
-        const trailCol = r.driftCharge >= 1.6 ? 0xc084fc : r.driftCharge >= 0.7 || r.boostTimer > 0 ? 0xf5c542 : 0x38bdf8;
+        const livTrail = getActivePlayerVisualPalette().trailHex || 0x38bdf8;
+        const trailCol = r.driftCharge >= 1.6 ? 0xc084fc : r.driftCharge >= 0.7 || r.boostTimer > 0 ? 0xf5c542 : livTrail;
         ud.wingTipL.getWorldPosition(_v1);
         ud.wingTipR.getWorldPosition(_v2);
         r.trailL.update(dt, emitTrail, _v1, _up, trailCol, 0.15);
@@ -7070,6 +8491,9 @@
       spawnShockwave(victim.pos, victim.def.accent, 7.2);
       sound.playExplosionThud(victim.pos);
       if (victim.def.isPlayer) {
+        if (typeof gpState !== 'undefined' && gpState.phase === 'racing') {
+          gpState.playerSpinCount = (gpState.playerSpinCount || 0) + 1;
+        }
         haptics.pulse('both', 0.95, 300, true);
       }
     }
@@ -7106,7 +8530,15 @@
         racer.boostBonus = 24;
         spawnVoxelBurst(racer.pos, 0xf97316, 18);
         spawnShockwave(racer.pos, 0xf97316, 5.2);
-        if (racer.def.isPlayer) sound.playBoostWhoosh();
+        if (racer.def.isPlayer) {
+          sound.playBoostWhoosh();
+          if (gpState.mode === 'timeTrial') {
+            racer.ttFlaresLeft = Math.max(0, (racer.ttFlaresLeft || 1) - 1);
+            if (racer.ttFlaresLeft > 0) {
+              racer.item = 'flare';
+            }
+          }
+        }
       } else if (itemKey === 'aegis') {
         racer.aegisTimer = 7.0;
         spawnVoxelBurst(racer.pos, 0xf5c542, 20);
@@ -7377,11 +8809,21 @@
         ic.mesh.position.y = ic.basePos.y + Math.sin(performance.now() * 0.004 + ic.basePos.x) * 0.25;
 
         for (const r of racers) {
+          if (gpState.mode === 'timeTrial' && !r.def.isPlayer) continue;
+          if (!ic.mesh.visible) break;
           if (r.pos.distanceTo(ic.mesh.position) < 2.8) {
             ic.cooldown = 5.0;
             ic.mesh.visible = false;
             spawnVoxelBurst(ic.mesh.position, ic.isDouble ? 0x38bdf8 : 0xf5c542, ic.isDouble ? 18 : 12);
             spawnShockwave(ic.mesh.position, ic.isDouble ? 0x38bdf8 : 0xe879f9, ic.isDouble ? 4.8 : 3.6);
+            if (gpState.mode === 'timeTrial') {
+              r.boostTimer = Math.max(r.boostTimer, 1.25);
+              r.boostBonus = Math.max(r.boostBonus, 15);
+              awardSolarShards(5, true);
+              sound.playBoostWhoosh();
+              showBanner('AERIAL OVERCHARGE · +5 ☀ SHARDS!', 1.0);
+              break;
+            }
             if (ic.isDouble) {
               // Aerial Shortcut Double Item Cube: guaranteed power boost + high-tier weapon
               r.boostTimer = Math.max(r.boostTimer, 1.35);
@@ -7411,7 +8853,7 @@
       }
 
       // Skiff-to-Skiff Bumper & Aegis Contact
-      if (gpState.phase === 'racing' || gpState.phase === 'finished') {
+      if ((gpState.phase === 'racing' || gpState.phase === 'finished') && gpState.mode !== 'timeTrial') {
         for (const r of racers) {
           if (r.bumperSfxCooldown > 0) r.bumperSfxCooldown -= dt;
         }
@@ -7492,11 +8934,20 @@
       stageIndex: 0,
       unlockedStage: saveData.unlockedStage,
       debugUnlockAll: true,
-      mode: 'cup', // 'cup' | 'single'
+      mode: 'cup', // 'cup' | 'single' | 'timeTrial'
+      cupClass: saveData.cupClass || '150cc', // '150cc' | '200cc' | '200cc_mirror'
+      isReverse: false,
+      weatherMode: 'day', // 'day' | 'nightStorm'
       controlMode: saveData.controlMode, // 'tactile' | 'arcade'
       cupPoints: {},
       cupLastDelta: {},
       newlyUnlockedSkiffs: [],
+      newlyUnlockedBadges: [],
+      raceShardsEarned: 0,
+      playerSpinCount: 0,
+      aerialLandings: 0,
+      lightningTimer: 2.8,
+      lightningFlash: 0.0,
       phase: 'menu', // 'menu' | 'countdown' | 'racing' | 'finished' | 'podium'
       countdown: 3.4,
       lastBeepWhole: 4,
@@ -7518,7 +8969,21 @@
     const btnAudioOutput = document.getElementById('btn-audio-output');
     const modeCupBtn = document.getElementById('mode-cup-btn');
     const modeSingleBtn = document.getElementById('mode-single-btn');
+    const modeTTBtn = document.getElementById('mode-tt-btn');
+    const class150Btn = document.getElementById('class-150-btn');
+    const class200Btn = document.getElementById('class-200-btn');
+    const classMirrorBtn = document.getElementById('class-mirror-btn');
+    const dirFwdBtn = document.getElementById('dir-fwd-btn');
+    const dirRevBtn = document.getElementById('dir-rev-btn');
+    const weatherDayBtn = document.getElementById('weather-day-btn');
+    const weatherStormBtn = document.getElementById('weather-storm-btn');
+    const weatherVariantLabel = document.getElementById('weather-variant-label');
     const cupTrophyBanner = document.getElementById('cup-trophy-banner');
+    const shardBadgeBanner = document.getElementById('shard-badge-banner');
+    const workshopShardReadout = document.getElementById('workshop-shard-readout');
+    const workshopTelemetryBars = document.getElementById('workshop-telemetry-bars');
+    const workshopPartsGrid = document.getElementById('workshop-parts-grid');
+    const workshopLiveryRow = document.getElementById('workshop-livery-row');
     const skiffSelectorContainer = document.getElementById('skiff-selector-container');
     const stageBtnContainer = document.getElementById('stage-btn-container');
     const debugUnlockToggle = document.getElementById('debug-unlock-toggle');
@@ -7539,13 +9004,161 @@
     const btnAudio = document.getElementById('btn-audio');
     const audioBalanceInput = document.getElementById('audio-balance');
 
+    function getStageVariantSubtitle(stageIdx = gpState.stageIndex) {
+      const base = STAGES[stageIdx];
+      const { isReverse, isMirror, isNightStorm } = getActiveTrackVariantFlags();
+      const dirLabel = isMirror && isReverse ? 'Mirror R-Circuit' : isReverse ? 'R-Circuit' : 'Forward';
+      const wLabel = isNightStorm ? NIGHT_STORM_VARIANTS[base.theme].variantTitle : 'Day/Twilight';
+      return `${dirLabel} · ${wLabel}`;
+    }
+
+    function renderShardAndBadgesPanel() {
+      if (!shardBadgeBanner) return;
+      const vKey = getTTVariantKey(gpState.stageIndex, getActiveTrackVariantFlags().isReverse);
+      const ttRec = saveData.ttRecords?.[vKey];
+      const ttInfo = ttRec
+        ? `TT Best (${STAGES[gpState.stageIndex].short}${getActiveTrackVariantFlags().isReverse ? ' R' : ''}): <strong>${ttRec.bestTime.toFixed(2)}s</strong> (${ttRec.medal})`
+        : `TT Target (${STAGES[gpState.stageIndex].short}${getActiveTrackVariantFlags().isReverse ? ' R' : ''}): Beat Sovereign Dev Ghost`;
+      const badgeHtml = MASTERY_BADGES.map((b) => {
+        const earned = (saveData.badges || []).includes(b.id);
+        return `<span class="badge-pill${earned ? ' earned' : ''}" title="${b.name}: ${b.desc}">${b.icon} ${b.name}</span>`;
+      }).join('');
+      shardBadgeBanner.innerHTML = `
+        <div>
+          <span class="shard-count">☀ ${saveData.solarShards || 0} Solar Shards</span>
+          <span style="margin-left:10px;color:#cbd5e1;">${ttInfo}</span>
+        </div>
+        <div class="badge-pills">${badgeHtml}</div>
+      `;
+      if (workshopShardReadout) {
+        workshopShardReadout.textContent = `☀ ${saveData.solarShards || 0} Shards`;
+      }
+    }
+
+    function checkArtisanBadge() {
+      const hasCustomPart = (saveData.unlockedParts || []).some((id) => !id.endsWith('_std'));
+      const hasCustomLivery = (saveData.unlockedLiveries || []).some((id) => id !== 'vanguard');
+      if (hasCustomPart && hasCustomLivery) {
+        awardMasteryBadge('artisan');
+      }
+    }
+
+    function renderWorkshopUI() {
+      if (!workshopTelemetryBars || !workshopPartsGrid || !workshopLiveryRow) return;
+      const stats = getComputedPlayerStats(saveData.selectedSkiff);
+      const barSpecs = [
+        { label: 'TOP SPEED', pct: stats.bars.topSpeed },
+        { label: 'ACCELERATION', pct: stats.bars.accel },
+        { label: 'DRIFT HANDLING', pct: stats.bars.drift },
+        { label: 'GLIDER LIFT', pct: stats.bars.lift },
+      ];
+      workshopTelemetryBars.innerHTML = barSpecs
+        .map(
+          (b) => `
+          <div class="stat-meter">
+            <div class="stat-meter-top"><span>${b.label}</span><span>${b.pct}%</span></div>
+            <div class="stat-meter-track"><div class="stat-meter-fill" style="width:${b.pct}%;"></div></div>
+          </div>`
+        )
+        .join('');
+
+      // 3 Modular Performance Part Slots
+      workshopPartsGrid.innerHTML = '';
+      const slotTitles = { core: 'Thruster Core', fins: 'Stabilizer Fins', wings: 'Glider Wing Array' };
+      for (const slot of ['core', 'fins', 'wings']) {
+        const col = document.createElement('div');
+        col.className = 'part-slot-col';
+        const heading = document.createElement('div');
+        heading.className = 'part-slot-title';
+        heading.textContent = slotTitles[slot];
+        col.appendChild(heading);
+
+        for (const part of SKIFF_PARTS[slot]) {
+          const owned = gpState.debugUnlockAll || (saveData.unlockedParts || []).includes(part.id);
+          const equipped = saveData.equippedParts?.[slot] === part.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `part-item-btn${equipped ? ' equipped' : ''}`;
+          btn.setAttribute('aria-pressed', String(equipped));
+          btn.title = part.desc;
+          const tag = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `☀ ${part.cost}`;
+          btn.innerHTML = `<span>${part.short}</span><span class="part-cost-tag">${tag}</span>`;
+          btn.addEventListener('click', () => {
+            sound.unlock();
+            if (!owned) {
+              if ((saveData.solarShards || 0) < part.cost) {
+                sound.playButtonChime(240);
+                return;
+              }
+              saveData.solarShards -= part.cost;
+              if (!saveData.unlockedParts.includes(part.id)) saveData.unlockedParts.push(part.id);
+              checkArtisanBadge();
+            }
+            saveData.equippedParts[slot] = part.id;
+            persistSaveData();
+            RACER_DEFS = getActivePilotDefs(saveData.selectedSkiff);
+            racers[0].def = RACER_DEFS[0];
+            applyPlayerSkiffStyle(getSelectedSkiff());
+            sound.playButtonChime(660);
+            renderWorkshopUI();
+            renderShardAndBadgesPanel();
+            renderCupTrophyBanner();
+          });
+          col.appendChild(btn);
+        }
+        workshopPartsGrid.appendChild(col);
+      }
+
+      // 5 Afrofuturist Cultural Liveries & Energy Trails
+      workshopLiveryRow.innerHTML = '';
+      for (const liv of LIVERIES) {
+        const owned = gpState.debugUnlockAll || (saveData.unlockedLiveries || []).includes(liv.id);
+        const equipped = saveData.selectedLivery === liv.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `livery-btn${equipped ? ' equipped' : ''}`;
+        btn.setAttribute('aria-pressed', String(equipped));
+        const tag = equipped ? 'ACTIVE' : owned ? 'APPLY' : `☀ ${liv.cost}`;
+        btn.innerHTML = `
+          <span class="livery-swatch-bar" style="background:${liv.swatch};"></span>
+          <div>${liv.short}</div>
+          <div class="part-cost-tag" style="margin-top:2px;">${tag}</div>
+        `;
+        btn.addEventListener('click', () => {
+          sound.unlock();
+          if (!owned) {
+            if ((saveData.solarShards || 0) < liv.cost) {
+              sound.playButtonChime(240);
+              return;
+            }
+            saveData.solarShards -= liv.cost;
+            if (!saveData.unlockedLiveries.includes(liv.id)) saveData.unlockedLiveries.push(liv.id);
+            checkArtisanBadge();
+          }
+          saveData.selectedLivery = liv.id;
+          persistSaveData();
+          RACER_DEFS = getActivePilotDefs(saveData.selectedSkiff);
+          racers[0].def = RACER_DEFS[0];
+          applyPlayerSkiffStyle(getSelectedSkiff());
+          sound.playButtonChime(740);
+          renderWorkshopUI();
+          renderShardAndBadgesPanel();
+          renderCupTrophyBanner();
+        });
+        workshopLiveryRow.appendChild(btn);
+      }
+    }
+
     function renderCupTrophyBanner() {
       const skiffName = getSelectedSkiff().fullTitle;
-      const unlockedCount = PLAYABLE_SKIFFS.filter((s) => saveData.unlockedSkiffs.includes(s.id)).length;
+      const livName = getSelectedLivery().short;
+      const clsObj = CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc'];
+      const classTrophy = saveData.cupTrophiesByClass?.[clsObj.id] || saveData.bestCupTrophy || 'None';
       cupTrophyBanner.innerHTML = `
-        <span>🏆 Best Cup Trophy: <strong>${saveData.bestCupTrophy}</strong> (${saveData.bestCupPoints} pts · ${saveData.cupsCompleted} Cups)</span>
-        <span>Skiff: <strong>${skiffName}</strong> (${unlockedCount}/3 Unlocked)</span>
+        <span>🏆 ${clsObj.label} Trophy: <strong>${classTrophy}</strong> (Best: ${saveData.bestCupPoints} pts · ${saveData.cupsCompleted} Cups)</span>
+        <span>Skiff: <strong>${skiffName}</strong> · Livery: <strong>${livName}</strong></span>
       `;
+      renderShardAndBadgesPanel();
     }
 
     function renderSkiffSelector() {
@@ -7571,23 +9184,98 @@
           sound.unlock();
           rebuildRacersForSkiff(sk.id);
           renderSkiffSelector();
+          renderWorkshopUI();
           renderCupTrophyBanner();
         });
         skiffSelectorContainer.appendChild(card);
       });
     }
 
+    function refreshVariantControlsUI() {
+      const cls = CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc'];
+      class150Btn?.setAttribute('aria-pressed', String(gpState.cupClass === '150cc'));
+      class200Btn?.setAttribute('aria-pressed', String(gpState.cupClass === '200cc'));
+      classMirrorBtn?.setAttribute('aria-pressed', String(gpState.cupClass === '200cc_mirror'));
+
+      const { isReverse, isNightStorm } = getActiveTrackVariantFlags();
+      const lockRev = Boolean(cls.forceReverse) || gpState.mode === 'cup';
+      if (dirFwdBtn && dirRevBtn) {
+        dirFwdBtn.disabled = lockRev;
+        dirRevBtn.disabled = lockRev;
+        dirFwdBtn.setAttribute('aria-pressed', String(!isReverse));
+        dirRevBtn.setAttribute('aria-pressed', String(isReverse));
+      }
+      if (weatherDayBtn && weatherStormBtn) {
+        weatherDayBtn.setAttribute('aria-pressed', String(!isNightStorm));
+        weatherStormBtn.setAttribute('aria-pressed', String(isNightStorm));
+        const stTheme = STAGES[gpState.stageIndex].theme;
+        const stormTitle = NIGHT_STORM_VARIANTS[stTheme]?.variantTitle || 'Night / Storm';
+        weatherStormBtn.textContent = stormTitle;
+        if (weatherVariantLabel) {
+          weatherVariantLabel.textContent = `Atmosphere (${STAGES[gpState.stageIndex].short}: ${isNightStorm ? stormTitle : 'Day/Twilight'})`;
+        }
+      }
+
+      const sub = getStageVariantSubtitle(gpState.stageIndex);
+      if (gpState.mode === 'cup') {
+        playDesktopBtn.textContent = `Start ${cls.label} 5-Stage Cup`;
+      } else if (gpState.mode === 'timeTrial') {
+        playDesktopBtn.textContent = `Start Time Trial: ${STAGES[gpState.stageIndex].short} (${sub})`;
+      } else {
+        playDesktopBtn.textContent = `Race Stage ${gpState.stageIndex + 1}: ${STAGES[gpState.stageIndex].short} (${sub})`;
+      }
+      renderShardAndBadgesPanel();
+    }
+
+    function setCupClass(classId) {
+      if (!CUP_CLASSES[classId]) return;
+      gpState.cupClass = classId;
+      saveData.cupClass = classId;
+      const cls = CUP_CLASSES[classId];
+      if (cls.forceReverse) gpState.isReverse = true;
+      gpState.weatherMode = cls.defaultWeather;
+      persistSaveData();
+      if (gpState.phase === 'menu') {
+        buildStageEnvironment(gpState.stageIndex);
+        placeRacersOnGrid();
+      }
+      refreshVariantControlsUI();
+      renderCupTrophyBanner();
+    }
+
+    function setTrackDirection(isRev) {
+      gpState.isReverse = Boolean(isRev);
+      if (gpState.phase === 'menu') {
+        buildStageEnvironment(gpState.stageIndex);
+        placeRacersOnGrid();
+      }
+      refreshVariantControlsUI();
+    }
+
+    function setWeatherMode(wMode) {
+      gpState.weatherMode = wMode === 'nightStorm' ? 'nightStorm' : 'day';
+      if (gpState.phase === 'menu') {
+        buildStageEnvironment(gpState.stageIndex);
+        placeRacersOnGrid();
+      }
+      refreshVariantControlsUI();
+    }
+
     function setRaceMode(mode) {
-      gpState.mode = mode === 'single' ? 'single' : 'cup';
+      gpState.mode = mode === 'single' ? 'single' : mode === 'timeTrial' ? 'timeTrial' : 'cup';
       modeCupBtn.setAttribute('aria-pressed', String(gpState.mode === 'cup'));
       modeSingleBtn.setAttribute('aria-pressed', String(gpState.mode === 'single'));
-      playDesktopBtn.textContent =
-        gpState.mode === 'cup' ? 'Start 5-Stage Grand Prix Cup' : `Start Stage ${gpState.stageIndex + 1} (${STAGES[gpState.stageIndex].short})`;
+      modeTTBtn?.setAttribute('aria-pressed', String(gpState.mode === 'timeTrial'));
+      if (gpState.phase === 'menu') {
+        placeRacersOnGrid();
+      }
+      refreshVariantControlsUI();
       renderStageButtons();
     }
 
     function renderStageButtons() {
       stageBtnContainer.innerHTML = '';
+      const activeRev = getActiveTrackVariantFlags().isReverse;
       STAGES.forEach((st, idx) => {
         const unlocked = gpState.debugUnlockAll || idx <= gpState.unlockedStage;
         const btn = document.createElement('button');
@@ -7595,18 +9283,20 @@
         btn.className = `stage-btn${idx === gpState.stageIndex ? ' selected' : ''}`;
         btn.disabled = gpState.mode === 'cup' ? idx !== 0 && !unlocked : !unlocked;
         const wonStar = saveData.stagesWon.includes(idx) ? '★ ' : '';
-        btn.innerHTML = `${wonStar}Stage ${idx + 1}<span>${st.short}</span>`;
+        const ttRec = saveData.ttRecords?.[getTTVariantKey(idx, activeRev)];
+        const medalTag = ttRec?.medal === 'Gold' ? ' 🥇' : ttRec?.medal === 'Silver' ? ' 🥈' : ttRec?.medal === 'Bronze' ? ' 🥉' : '';
+        btn.innerHTML = `${wonStar}Stage ${idx + 1}${medalTag}<span>${st.short}</span>`;
         btn.addEventListener('click', () => {
           sound.unlock();
           if (gpState.mode === 'cup') {
-            setRaceMode('single');
+            gpState.mode = 'single';
           }
           gpState.stageIndex = idx;
           disposePodiumGroup();
           buildStageEnvironment(idx);
           placeRacersOnGrid();
-          domStageName.textContent = `Stage ${idx + 1}: ${st.name}`;
-          setRaceMode('single');
+          domStageName.textContent = `Stage ${idx + 1}: ${st.name} (${getStageVariantSubtitle(idx)})`;
+          setRaceMode(gpState.mode === 'timeTrial' ? 'timeTrial' : 'single');
         });
         stageBtnContainer.appendChild(btn);
       });
@@ -7684,11 +9374,44 @@
       sound.unlock();
       setRaceMode('single');
     });
+    modeTTBtn?.addEventListener('click', () => {
+      sound.unlock();
+      setRaceMode('timeTrial');
+    });
+    class150Btn?.addEventListener('click', () => {
+      sound.unlock();
+      setCupClass('150cc');
+    });
+    class200Btn?.addEventListener('click', () => {
+      sound.unlock();
+      setCupClass('200cc');
+    });
+    classMirrorBtn?.addEventListener('click', () => {
+      sound.unlock();
+      setCupClass('200cc_mirror');
+    });
+    dirFwdBtn?.addEventListener('click', () => {
+      sound.unlock();
+      setTrackDirection(false);
+    });
+    dirRevBtn?.addEventListener('click', () => {
+      sound.unlock();
+      setTrackDirection(true);
+    });
+    weatherDayBtn?.addEventListener('click', () => {
+      sound.unlock();
+      setWeatherMode('day');
+    });
+    weatherStormBtn?.addEventListener('click', () => {
+      sound.unlock();
+      setWeatherMode('nightStorm');
+    });
 
     debugUnlockToggle.addEventListener('change', () => {
       gpState.debugUnlockAll = debugUnlockToggle.checked;
       renderSkiffSelector();
       renderStageButtons();
+      renderWorkshopUI();
     });
 
     function startGrandPrixCup() {
@@ -7696,6 +9419,7 @@
       gpState.cupPoints = {};
       gpState.cupLastDelta = {};
       gpState.newlyUnlockedSkiffs = [];
+      gpState.newlyUnlockedBadges = [];
       for (const r of racers) {
         gpState.cupPoints[r.def.id] = 0;
         gpState.cupLastDelta[r.def.id] = 0;
@@ -7708,14 +9432,23 @@
       disposePodiumGroup();
       cupHoloBoard.visible = false;
       gpState.stageIndex = stageIndex;
+      gpState.raceShardsEarned = 0;
+      gpState.playerSpinCount = 0;
+      gpState.aerialLandings = 0;
+      gpState.newlyUnlockedBadges = [];
+      RACER_DEFS = getActivePilotDefs(saveData.selectedSkiff);
+      racers[0].def = RACER_DEFS[0];
+      applyPlayerSkiffStyle(getSelectedSkiff());
+
       buildStageEnvironment(stageIndex);
       placeRacersOnGrid();
       renderStageButtons();
 
       titleOverlay.classList.add('hidden');
       resultModal.classList.add('hidden');
-      const modeTag = gpState.mode === 'cup' ? ' · CUP' : '';
-      domStageName.textContent = `Stage ${stageIndex + 1}/5: ${STAGES[stageIndex].name}${modeTag}`;
+      const cls = CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc'];
+      const modeTag = gpState.mode === 'cup' ? ` · ${cls.short} CUP` : gpState.mode === 'timeTrial' ? ' · TIME TRIAL' : ` · ${cls.short}`;
+      domStageName.textContent = `Stage ${stageIndex + 1}/5: ${STAGES[stageIndex].name} (${getStageVariantSubtitle(stageIndex)})${modeTag}`;
 
       gpState.phase = 'countdown';
       gpState.countdown = 3.2;
@@ -7726,6 +9459,7 @@
     function returnToMenu() {
       disposePodiumGroup();
       cupHoloBoard.visible = false;
+      ghostSkiffMesh.visible = false;
       btnRetryStage.textContent = 'Retry Stage';
       gpState.phase = 'menu';
       resultModal.classList.add('hidden');
@@ -7734,6 +9468,8 @@
       buildStageEnvironment(gpState.stageIndex);
       placeRacersOnGrid();
       renderSkiffSelector();
+      renderWorkshopUI();
+      refreshVariantControlsUI();
       renderCupTrophyBanner();
       renderStageButtons();
     }
@@ -8381,6 +10117,18 @@
       if ((trophyRankScore[trophyName] || 0) >= (trophyRankScore[saveData.bestCupTrophy] || 0)) {
         saveData.bestCupTrophy = trophyName;
       }
+      const clsObj = CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc'];
+      const prevClsTrophy = saveData.cupTrophiesByClass?.[clsObj.id] || 'None';
+      if (!saveData.cupTrophiesByClass) saveData.cupTrophiesByClass = {};
+      if ((trophyRankScore[trophyName] || 0) >= (trophyRankScore[prevClsTrophy] || 0)) {
+        saveData.cupTrophiesByClass[clsObj.id] = trophyName;
+      }
+      if (playerCupRank <= 3 && (clsObj.id === '200cc' || clsObj.id === '200cc_mirror')) {
+        awardMasteryBadge('eclipse_sovereign');
+      }
+      const cupBonusShards = Math.round((playerCupRank === 1 ? 180 : playerCupRank === 2 ? 125 : playerCupRank === 3 ? 85 : 50) * clsObj.shardMult);
+      awardSolarShards(cupBonusShards, true);
+
       if (playerPts > saveData.bestCupPoints) {
         saveData.bestCupPoints = playerPts;
       }
@@ -8572,6 +10320,10 @@
         returnToMenu();
         return;
       }
+      if (gpState.mode === 'timeTrial') {
+        startStageRace(gpState.stageIndex);
+        return;
+      }
       if (gpState.mode === 'cup') {
         const isFinalStage = gpState.stageIndex === STAGES.length - 1;
         if (isFinalStage) {
@@ -8593,8 +10345,97 @@
     function finishPlayerRace() {
       gpState.phase = 'finished';
       gpState.newlyUnlockedSkiffs = [];
+      const clsObj = CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc'];
+
+      // Time Trial Mode Completion, Ghost Saving & Medal Solar Shard Payouts
+      if (gpState.mode === 'timeTrial') {
+        const finishSec = Number(player.finishTime.toFixed(2));
+        const finalLapSec = Number((player.finishTime - ghostState.lapStartClock).toFixed(2));
+        const bestLapSec = Number(Math.min(ghostState.bestLapThisRun, finalLapSec).toFixed(2));
+        const { gold, silver, bronze } = ghostState.targetMedals;
+        const medal = finishSec <= gold ? 'Gold' : finishSec <= silver ? 'Silver' : finishSec <= bronze ? 'Bronze' : 'Finisher';
+        sound.playLapFanfare(medal === 'Gold' || medal === 'Silver');
+
+        if (medal === 'Gold') {
+          awardMasteryBadge('ghost_slayer');
+        }
+        if (gpState.aerialLandings >= 3) {
+          awardMasteryBadge('sky_glider');
+        }
+
+        const medalShards = Math.round((medal === 'Gold' ? 160 : medal === 'Silver' ? 105 : medal === 'Bronze' ? 65 : 35) * clsObj.shardMult);
+        awardSolarShards(medalShards, true);
+
+        const vKey = getTTVariantKey();
+        if (!saveData.ttRecords) saveData.ttRecords = {};
+        const prevRec = saveData.ttRecords[vKey];
+        let isNewPB = false;
+        if (!prevRec || finishSec < prevRec.bestTime) {
+          isNewPB = true;
+          saveData.ttRecords[vKey] = {
+            bestTime: finishSec,
+            bestLap: bestLapSec,
+            medal,
+            splits: ghostState.runSplits.slice(0, TOTAL_LAPS * 4),
+            frames: ghostState.recordBuffer,
+          };
+          persistSaveData();
+        }
+
+        const pbBest = saveData.ttRecords[vKey]?.bestTime ?? finishSec;
+        const badgeNote = gpState.newlyUnlockedBadges.length > 0 ? ` · BADGE: ${gpState.newlyUnlockedBadges.join(', ')}!` : '';
+        resultTitle.textContent = `TIME TRIAL ${medal.toUpperCase()} · ${finishSec.toFixed(2)}s${isNewPB ? ' (NEW PB!)' : ''}`;
+        resultSub.textContent = `Best Lap: ${bestLapSec.toFixed(2)}s · Earned +${gpState.raceShardsEarned} ☀ Solar Shards (Total: ${saveData.solarShards} ☀)${badgeNote}`;
+        btnRetryStage.textContent = 'Race Ghost Again';
+        btnNextStage.textContent = `Next Circuit (${STAGES[(gpState.stageIndex + 1) % STAGES.length].short})`;
+        btnNextStage.onclick = () => {
+          btnNextStage.onclick = null;
+          startStageRace((gpState.stageIndex + 1) % STAGES.length);
+        };
+        btnNextStage.style.display = '';
+
+        const ttRows = [
+          { left: `YOUR RUN (${getStageVariantSubtitle()})`, right: `${finishSec.toFixed(2)}s · ${medal.toUpperCase()}`, isPlayer: true },
+          { left: 'PERSONAL BEST GHOST', right: `${pbBest.toFixed(2)}s`, isPlayer: false },
+          { left: 'SOVEREIGN DEV GOLD / SILVER / BRONZE', right: `${gold.toFixed(1)}s / ${silver.toFixed(1)}s / ${bronze.toFixed(1)}s`, isPlayer: false },
+          { left: 'SOLAR SHARDS EARNED', right: `+${gpState.raceShardsEarned} ☀`, isPlayer: false },
+        ];
+        standingsList.innerHTML = ttRows
+          .map(
+            (row) => `
+            <div class="standing-row${row.isPlayer ? ' player' : ''}">
+              <span>${row.left}</span>
+              <span class="cup-points-badge">${row.right}</span>
+            </div>`
+          )
+          .join('');
+
+        renderCupHoloBoard(
+          `TIME TRIAL — ${finishSec.toFixed(2)}s (${medal.toUpperCase()})`,
+          `${isNewPB ? 'NEW PERSONAL BEST GHOST SAVED!' : `PB: ${pbBest.toFixed(2)}s`} · +${gpState.raceShardsEarned} ☀ SHARDS`,
+          ttRows,
+          'PRESS GRIP / A / SPACE TO RACE YOUR HOLOGRAPHIC GHOST AGAIN'
+        );
+
+        if (!renderer.xr.isPresenting) {
+          resultModal.classList.remove('hidden');
+        }
+        return;
+      }
+
+      btnNextStage.onclick = null;
       const qualified = player.rank <= 2;
       sound.playLapFanfare(qualified);
+
+      // Mastery Badges & Solar Shard Race Rewards
+      if (player.rank === 1 && gpState.playerSpinCount === 0) {
+        awardMasteryBadge('untouchable');
+      }
+      if (gpState.aerialLandings >= 3) {
+        awardMasteryBadge('sky_glider');
+      }
+      const rankShards = [95, 68, 48, 32][clamp(player.rank - 1, 0, 3)];
+      awardSolarShards(Math.round(rankShards * clsObj.shardMult), true);
 
       const sorted = [...racers].sort((a, b) => a.rank - b.rank);
       if (gpState.mode === 'cup') {
@@ -8605,15 +10446,16 @@
         });
       }
       checkProgressionUnlocks(player.rank, gpState.cupPoints[player.def.id] || 0, player.rank);
+      const shardNote = ` · +${gpState.raceShardsEarned} ☀ Shards${gpState.newlyUnlockedBadges.length ? ` · Badge: ${gpState.newlyUnlockedBadges.join(', ')}` : ''}`;
 
       const isFinalStage = gpState.stageIndex === STAGES.length - 1;
       if (gpState.mode === 'cup') {
         const cupSorted = [...racers].sort((a, b) => (gpState.cupPoints[b.def.id] || 0) - (gpState.cupPoints[a.def.id] || 0));
         const cupRank = cupSorted.findIndex((r) => r.def.isPlayer) + 1;
         resultTitle.textContent = `STAGE ${gpState.stageIndex + 1}/5 COMPLETE · ${ordinal(player.rank)} (+${gpState.cupLastDelta[player.def.id]} PTS)`;
-        resultSub.textContent = isFinalStage
+        resultSub.textContent = (isFinalStage
           ? `Final Circuit Finished! Currently ${ordinal(cupRank)} Overall (${gpState.cupPoints[player.def.id]} pts). Advance to Sovereign Podium!`
-          : `Cup Standing: ${ordinal(cupRank)} Overall (${gpState.cupPoints[player.def.id]} pts). Next: Stage ${gpState.stageIndex + 2} (${STAGES[gpState.stageIndex + 1].short}).`;
+          : `Cup Standing: ${ordinal(cupRank)} Overall (${gpState.cupPoints[player.def.id]} pts). Next: Stage ${gpState.stageIndex + 2} (${STAGES[gpState.stageIndex + 1].short}).`) + shardNote;
         btnNextStage.textContent = isFinalStage ? 'Enter Sovereign Podium' : `Next: ${STAGES[gpState.stageIndex + 1].short}`;
         btnNextStage.style.display = '';
         btnRetryStage.textContent = 'Retry Stage';
@@ -8643,17 +10485,17 @@
       } else {
         if (qualified && isFinalStage) {
           resultTitle.textContent = `${ordinal(player.rank)} PLACE — STAGE MASTERED!`;
-          resultSub.textContent = 'You conquered Obsidian Caldera Speedway!';
+          resultSub.textContent = `You conquered ${currentStage.name}!${shardNote}`;
           btnNextStage.textContent = 'Race Stage 1';
           btnNextStage.style.display = '';
         } else if (qualified) {
           resultTitle.textContent = `${ordinal(player.rank)} PLACE — STAGE UNLOCKED!`;
-          resultSub.textContent = `Top 2 finish achieved! Ready for Stage ${gpState.stageIndex + 2}: ${STAGES[gpState.stageIndex + 1].name}.`;
+          resultSub.textContent = `Top 2 finish achieved! Ready for Stage ${gpState.stageIndex + 2}: ${STAGES[gpState.stageIndex + 1].name}.${shardNote}`;
           btnNextStage.textContent = `Next: ${STAGES[gpState.stageIndex + 1].short}`;
           btnNextStage.style.display = '';
         } else {
           resultTitle.textContent = `${ordinal(player.rank)} PLACE — FINISH TOP 2`;
-          resultSub.textContent = 'Place 1st or 2nd to advance to the next Grand Prix circuit!';
+          resultSub.textContent = `Place 1st or 2nd to advance to the next Grand Prix circuit!${shardNote}`;
           btnNextStage.style.display = gpState.debugUnlockAll ? '' : 'none';
           btnNextStage.textContent = 'Skip Stage (Debug)';
         }
@@ -8766,9 +10608,12 @@
         return;
       }
 
-      // Compute Top Speed, Acceleration, Drift Charge & Handling from Selected Skiff Stats
-      const skiffStats = r.def.isPlayer ? getSelectedSkiff().stats : { topSpeed: r.def.basePace, accel: 1.0, turnRate: 1.0, driftChargeMult: 1.0, boostMult: 1.0 };
-      let maxSpeed = r.def.isPlayer ? skiffStats.topSpeed : r.def.basePace;
+      // Compute Top Speed, Acceleration, Drift Charge, Handling & Glider Lift from Equipped Skiff Parts & Speed Class
+      const { speedMult, aiMult } = getActiveTrackVariantFlags();
+      const skiffStats = r.def.isPlayer
+        ? getComputedPlayerStats(saveData.selectedSkiff)
+        : { topSpeed: r.def.basePace, accel: 1.0, turnRate: 1.0, driftChargeMult: 1.0, boostMult: 1.0, gliderLift: 1.0 };
+      let maxSpeed = r.def.isPlayer ? skiffStats.topSpeed * speedMult : r.def.basePace * aiMult;
       if (!r.def.isPlayer) {
         // Rubber-band relative to player totalProgress
         const gap = player.totalProgress - r.totalProgress;
@@ -8777,6 +10622,9 @@
       if (r.aegisTimer > 0) maxSpeed += 12;
       if (r.boostTimer > 0) maxSpeed += r.boostBonus * skiffStats.boostMult;
       if (isOffShortcut && r.boostTimer <= 0 && r.aegisTimer <= 0) maxSpeed *= 0.92;
+
+      const stageGrip = currentStage.gripMult ?? 1.0;
+      const isWetOrBlizzard = stageGrip < 0.92;
 
       if (r.spinTimer > 0) {
         r.speed = lerp(r.speed, 8, dt * 3.5);
@@ -8803,19 +10651,21 @@
           r.speed = lerp(r.speed, targetSpeed, dt * 2.6 * skiffStats.accel);
         } else {
           if (r.drifting) {
-            // Release drift -> unleash Stage 1 or Stage 2 mini-turbo!
+            // Release drift -> unleash Stage 1 or Stage 2 mini-turbo + bonus Solar Shards!
             if (r.driftCharge >= 1.6) {
               r.boostTimer = 1.75;
               r.boostBonus = 22 * skiffStats.boostMult;
               sound.playBoostWhoosh();
               haptics.pulse('both', 0.65, 220, true);
               spawnVoxelBurst(r.pos, 0xf5c542, 16);
+              if (gpState.phase === 'racing') awardSolarShards(5, true);
             } else if (r.driftCharge >= 0.7) {
               r.boostTimer = 1.0;
               r.boostBonus = 14 * skiffStats.boostMult;
               sound.playBoostWhoosh();
               haptics.pulse('both', 0.55, 140, true);
               spawnVoxelBurst(r.pos, 0xc084fc, 10);
+              if (gpState.phase === 'racing') awardSolarShards(2, true);
             }
             r.drifting = false;
             r.driftCharge = 0;
@@ -8828,17 +10678,17 @@
             const glideTargetSpeed = maxSpeed * (1.06 - r.gliderPitch * 0.45);
             r.speed = lerp(r.speed, glideTargetSpeed, dt * 1.45);
           } else if (throttle > 0.05) {
-            r.speed = lerp(r.speed, maxSpeed * throttle, dt * (isIce ? 1.5 : 2.8) * skiffStats.accel);
+            r.speed = lerp(r.speed, maxSpeed * throttle, dt * (isIce ? 1.5 : 2.8 * stageGrip) * skiffStats.accel);
           } else if (brakeOrDrift > 0.1) {
-            r.speed = lerp(r.speed, -14 * brakeOrDrift, dt * 3.2);
+            r.speed = lerp(r.speed, -14 * brakeOrDrift, dt * 3.2 * stageGrip);
           } else {
-            r.speed = lerp(r.speed, 0, dt * (isIce ? 0.45 : 1.15));
+            r.speed = lerp(r.speed, 0, dt * (isIce || isWetOrBlizzard ? 0.48 : 1.15));
           }
         }
       }
 
       // Steering & Subtle Skiff Banking (±14° = ±0.244 rad)
-      const baseTurnRate = r.drifting ? 1.85 : isIce ? 1.05 : 1.48;
+      const baseTurnRate = r.drifting ? 1.85 : isIce ? 1.05 : 1.48 * (0.85 + 0.15 * stageGrip);
       const turnRate = baseTurnRate * skiffStats.turnRate;
       const effectiveSteer = r.drifting ? r.driftDir * 0.55 + steer * 0.65 : steer;
       r.heading += effectiveSteer * turnRate * dt * clamp(Math.abs(r.speed) / 18 + 0.25, 0.3, 1.15);
@@ -8846,8 +10696,9 @@
       const targetBank = clamp(effectiveSteer * 0.244, -0.244, 0.244);
       r.bank = lerp(r.bank, targetBank, clamp(dt * 8, 0, 1));
 
-      // Integrate Horizontal Position
-      const slideAngle = isIce ? r.bank * 0.45 : r.drifting ? -r.driftDir * 0.18 : 0;
+      // Integrate Horizontal Position (including Blizzard black-ice & Monsoon wet-stone slip)
+      const weatherSlip = isWetOrBlizzard ? r.bank * (1.0 - stageGrip) * 1.15 : 0;
+      const slideAngle = (isIce ? r.bank * 0.45 : r.drifting ? -r.driftDir * 0.18 : 0) + weatherSlip;
       const moveAngle = r.heading + slideAngle;
       r.pos.x += Math.sin(moveAngle) * r.speed * dt;
       r.pos.z += Math.cos(moveAngle) * r.speed * dt;
@@ -8929,6 +10780,11 @@
         }
       }
       r.onAerialShortcut = matchedDeck;
+      if (!wasOnAerial && matchedDeck && r.def.isPlayer && gpState.phase === 'racing') {
+        gpState.aerialLandings = (gpState.aerialLandings || 0) + 1;
+        awardSolarShards(10, true);
+        showBanner(`SKY-GLIDER SHORTCUT! +10 ☀ SHARDS`, 1.15);
+      }
       if (wasOnAerial && !matchedDeck && r.pos.y > surfaceY + 1.4) {
         r.grounded = false;
         r.gliding = true;
@@ -8937,7 +10793,9 @@
 
       if (!r.grounded) {
         if (r.gliding) {
-          r.velY = clamp(r.velY + (-7.2 + r.gliderPitch * 24.0) * dt, -11.5, 16.5);
+          const liftMult = skiffStats.gliderLift || 1.0;
+          const glideGrav = -7.2 / liftMult;
+          r.velY = clamp(r.velY + (glideGrav + r.gliderPitch * 24.0 * liftMult) * dt, -11.5, 17.5);
           r.gliderDeploy = lerp(r.gliderDeploy, 1.0, clamp(dt * 10, 0, 1));
         } else {
           r.velY -= 25 * dt;
@@ -8957,12 +10815,23 @@
         r.pos.y = lerp(r.pos.y, effectiveSurfaceY + 0.05, clamp(dt * 14, 0, 1));
       }
 
-      // Checkpoint-Validated Lap Progression
+      // Checkpoint-Validated Lap Progression + Time Trial Live Split-Sector Deltas
       r.progress = r.segIdx / TRACK_SAMPLES;
       const quarter = Math.floor(r.progress * 4);
       if (quarter === r.furthestQuarter + 1) {
+        if (r.def.isPlayer && gpState.mode === 'timeTrial' && !r.finished) {
+          recordTimeTrialSectorSplit((r.lap - 1) * 4 + (quarter - 1));
+        }
         r.furthestQuarter = quarter;
       } else if (r.furthestQuarter === 3 && quarter === 0 && r.progress < 0.15) {
+        if (r.def.isPlayer && gpState.mode === 'timeTrial' && !r.finished) {
+          recordTimeTrialSectorSplit((r.lap - 1) * 4 + 3);
+          const completedLapSec = gpState.raceClock - ghostState.lapStartClock;
+          if (completedLapSec > 2 && completedLapSec < ghostState.bestLapThisRun) {
+            ghostState.bestLapThisRun = completedLapSec;
+          }
+          ghostState.lapStartClock = gpState.raceClock;
+        }
         r.furthestQuarter = 0;
         r.lap++;
         if (r.lap > TOTAL_LAPS && !r.finished) {
@@ -8972,8 +10841,19 @@
             finishPlayerRace();
           }
         } else if (r.def.isPlayer && !r.finished) {
+          if (gpState.mode === 'timeTrial') {
+            r.ttFlaresLeft = 3;
+            r.item = 'flare';
+          }
           sound.playLapFanfare(false);
-          showBanner(r.lap === TOTAL_LAPS ? 'FINAL LAP!' : `LAP ${r.lap}/${TOTAL_LAPS}`, 1.6);
+          showBanner(
+            gpState.mode === 'timeTrial'
+              ? `${r.lap === TOTAL_LAPS ? 'FINAL LAP' : `LAP ${r.lap}/${TOTAL_LAPS}`} · 3 SOLAR FLARES REFILLED!`
+              : r.lap === TOTAL_LAPS
+              ? 'FINAL LAP!'
+              : `LAP ${r.lap}/${TOTAL_LAPS}`,
+            1.6
+          );
         }
       }
       const lapProgress = r.furthestQuarter === 0 && r.progress > 0.75 ? r.progress - 1.0 : r.progress;
@@ -9045,6 +10925,10 @@
     }
 
     function updateRankingsAndTags() {
+      if (gpState.mode === 'timeTrial') {
+        player.rank = 1;
+        return;
+      }
       const sorted = [...racers].sort((a, b) => {
         if (a.finished && b.finished) return a.finishTime - b.finishTime;
         if (a.finished) return -1;
@@ -9112,14 +10996,33 @@
       ctx.font = '900 72px system-ui, sans-serif';
       ctx.fillText(`${dispLap}/${TOTAL_LAPS}`, 32, 146);
 
-      // Column 2: RANK
+      // Column 2: RANK (or TIME TRIAL LIVE CLOCK & SPLIT-SECTOR DELTA)
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#c4b5fd';
-      ctx.font = '700 24px system-ui, sans-serif';
-      ctx.fillText('POSITION', 355, 62);
-      ctx.fillStyle = player.rank <= 2 ? '#f5c542' : '#fb7185';
-      ctx.font = '900 78px system-ui, sans-serif';
-      ctx.fillText(ordinal(player.rank), 355, 148);
+      if (gpState.mode === 'timeTrial') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 22px system-ui, sans-serif';
+        ctx.fillText('TIME TRIAL · SPLIT', 355, 56);
+        ctx.fillStyle = '#fff8df';
+        ctx.font = '900 54px system-ui, sans-serif';
+        ctx.fillText(`${gpState.raceClock.toFixed(2)}s`, 355, 118);
+        if (ghostState.lastSplitDelta !== null) {
+          const d = ghostState.lastSplitDelta;
+          ctx.fillStyle = d <= 0 ? '#10b981' : '#ef4444';
+          ctx.font = '900 32px system-ui, sans-serif';
+          ctx.fillText(`${d <= 0 ? '' : '+'}${d.toFixed(2)}s`, 355, 162);
+        } else {
+          ctx.fillStyle = '#f5c542';
+          ctx.font = '700 20px system-ui, sans-serif';
+          ctx.fillText(`GOLD ${ghostState.targetMedals.gold.toFixed(1)}s`, 355, 158);
+        }
+      } else {
+        ctx.fillStyle = '#c4b5fd';
+        ctx.font = '700 24px system-ui, sans-serif';
+        ctx.fillText('POSITION', 355, 62);
+        ctx.fillStyle = player.rank <= 2 ? '#f5c542' : '#fb7185';
+        ctx.font = '900 78px system-ui, sans-serif';
+        ctx.fillText(ordinal(player.rank), 355, 148);
+      }
 
       // Column 3: SPEED ARC & 3-STAGE DRIFT BAR
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
@@ -9168,6 +11071,19 @@
         ctx.font = '700 22px system-ui, sans-serif';
         ctx.fillText(ok ? 'PRESS GRIP/SPACE' : 'PRESS GRIP/SPACE', 872, 142);
         ctx.fillText(ok ? 'FOR NEXT STAGE' : 'TO RETRY STAGE', 872, 174);
+      } else if (gpState.mode === 'timeTrial') {
+        const flares = player.ttFlaresLeft || 0;
+        ctx.fillStyle = flares > 0 ? '#f97316' : '#64748b';
+        ctx.font = '900 26px system-ui, sans-serif';
+        ctx.fillText('SOLAR FLARES', 872, 74);
+        ctx.fillStyle = '#fff8df';
+        ctx.font = '900 44px system-ui, sans-serif';
+        ctx.fillText(`${flares} / 3`, 872, 126);
+        ctx.fillStyle = '#f5c542';
+        ctx.font = '700 18px system-ui, sans-serif';
+        ctx.fillText(`☀ ${saveData.solarShards || 0} SHARDS`, 872, 162);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(ghostState.isPersonalBest ? 'VS PB GHOST' : 'VS DEV GHOST', 872, 192);
       } else if (player.rouletteTimer > 0) {
         const wDef = WEAPON_DEFS[WEAPON_KEYS[player.rouletteDisplayIdx]];
         ctx.fillStyle = wDef.color;
@@ -9200,13 +11116,30 @@
         ctx.fillText(`${player.aegisTimer.toFixed(1)}s`, 872, 165);
       } else {
         ctx.fillStyle = '#9ca3af';
-        ctx.font = '700 24px system-ui, sans-serif';
-        ctx.fillText('WEAPON SLOT', 872, 112);
-        ctx.font = '600 20px system-ui, sans-serif';
-        ctx.fillText('EMPTY', 872, 154);
+        ctx.font = '700 21px system-ui, sans-serif';
+        ctx.fillText(`☀ ${saveData.solarShards || 0} SHARDS`, 872, 62);
+        const pBars = getComputedPlayerStats(saveData.selectedSkiff).bars;
+        const miniStats = [
+          ['SPD', pBars.topSpeed, '#38bdf8'],
+          ['ACC', pBars.accel, '#f59e0b'],
+          ['DRF', pBars.drift, '#c084fc'],
+          ['LFT', pBars.lift, '#10b981'],
+        ];
+        ctx.textAlign = 'left';
+        miniStats.forEach(([lbl, pct, col], idx) => {
+          const by = 84 + idx * 31;
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '800 16px system-ui, sans-serif';
+          ctx.fillText(lbl, 764, by + 13);
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          ctx.fillRect(810, by, 168, 13);
+          ctx.fillStyle = col;
+          ctx.fillRect(810, by, (168 * pct) / 100, 13);
+        });
+        ctx.textAlign = 'center';
       }
 
-      // Countdown Banner or Glider / Cup status on Diegetic HUD inside VR too
+      // Countdown Banner or Glider / Variant / Cup status on Diegetic HUD inside VR too
       if (gpState.phase === 'countdown') {
         const cNum = Math.ceil(gpState.countdown);
         ctx.fillStyle = '#f5c542';
@@ -9220,31 +11153,43 @@
         ctx.fillText('GLIDER ACTIVE — LEFT STICK Y: PITCH', 32, 214);
       } else {
         ctx.fillStyle = '#d1c4e9';
-        ctx.font = '600 20px system-ui, sans-serif';
+        ctx.font = '600 19px system-ui, sans-serif';
         ctx.textAlign = 'left';
+        const revHud = currentStage.isReverse ? ' [R]' : '';
         const cupHud = gpState.mode === 'cup' ? ` · ${gpState.cupPoints[player.def.id] || 0}P` : '';
-        const modeHud = gpState.controlMode === 'tactile' ? 'TACTILE' : 'ARCADE';
-        ctx.fillText(`${currentStage.short.toUpperCase()} · ${modeHud}${cupHud}`, 32, 214);
+        const clsHud = (CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc']).short;
+        ctx.fillText(`${currentStage.short.toUpperCase()}${revHud} · ${clsHud}${cupHud}`, 32, 214);
       }
 
       hudTex.needsUpdate = true;
 
-      const cupDom = gpState.mode === 'cup' ? ` · Cup: ${gpState.cupPoints[player.def.id] || 0} pts` : '';
-      domTelemetry.textContent = `Rank: ${ordinal(player.rank)}/4 · Lap: ${dispLap}/${TOTAL_LAPS} · Speed: ${kmh} km/h · Weapon: ${
-        player.item ? WEAPON_DEFS[player.item].name : 'None'
-      }${cupDom} · FPS: ${fps}`;
+      if (gpState.mode === 'timeTrial') {
+        const splitStr =
+          ghostState.lastSplitDelta !== null
+            ? ` · Split: ${ghostState.lastSplitDelta <= 0 ? '' : '+'}${ghostState.lastSplitDelta.toFixed(2)}s`
+            : '';
+        domTelemetry.textContent = `Time: ${gpState.raceClock.toFixed(2)}s${splitStr} · Lap: ${dispLap}/${TOTAL_LAPS} · Speed: ${kmh} km/h · Flares: ${player.ttFlaresLeft || 0}/3 · ☀ ${saveData.solarShards || 0} · FPS: ${fps}`;
+      } else {
+        const cupDom = gpState.mode === 'cup' ? ` · Cup: ${gpState.cupPoints[player.def.id] || 0} pts` : '';
+        domTelemetry.textContent = `Rank: ${ordinal(player.rank)}/4 · Lap: ${dispLap}/${TOTAL_LAPS} · Speed: ${kmh} km/h · Weapon: ${
+          player.item ? WEAPON_DEFS[player.item].name : 'None'
+        }${cupDom} · ☀ ${saveData.solarShards || 0} · FPS: ${fps}`;
+      }
     }
 
     // =========================================================================
     // 12. INITIALIZATION & MAIN WEBXR ANIMATION LOOP
     // =========================================================================
+    setCupClass(saveData.cupClass || '150cc');
     buildStageEnvironment(0);
     placeRacersOnGrid();
     renderSkiffSelector();
+    renderWorkshopUI();
     renderCupTrophyBanner();
     setRaceMode('cup');
     setControlMode(saveData.controlMode);
     setAudioOutputMode(saveData.audioOutputMode);
+    refreshVariantControlsUI();
     renderStageButtons();
 
     let lastTime = performance.now();
@@ -9301,7 +11246,13 @@
         updateCombatEntities(dt);
       } else {
         for (const r of racers) {
+          if (gpState.mode === 'timeTrial' && !r.def.isPlayer) continue;
           updateRacerPhysics(r, dt, r.def.isPlayer ? playerInput : null);
+        }
+
+        if (gpState.mode === 'timeTrial') {
+          recordTimeTrialGhostSample(dt);
+          updateGhostRacer(gpState.raceClock);
         }
 
         if (gpState.phase === 'racing' || gpState.phase === 'finished') {
@@ -9310,6 +11261,20 @@
 
         updateStageHazards(dt, now);
         updateRankingsAndTags();
+      }
+
+      // Monsoon Tempest Dramatic Lightning Flashes (Stage 4 Night/Storm)
+      if (currentStage.hasLightning && gpState.phase !== 'podium') {
+        gpState.lightningTimer -= dt;
+        if (gpState.lightningTimer <= 0) {
+          gpState.lightningTimer = 3.2 + Math.random() * 4.5;
+          gpState.lightningFlash = 1.0;
+        }
+        gpState.lightningFlash = Math.max(0, gpState.lightningFlash - dt * 3.8);
+        skyUniforms.uLightning.value = gpState.lightningFlash;
+        dirLight.intensity = currentStage.dirIntensity + gpState.lightningFlash * 2.4;
+      } else {
+        skyUniforms.uLightning.value = 0;
       }
 
       // Animate UV-scrolling PBR maps, shader clocks, solar collector rings, radar & biome motes
@@ -9355,23 +11320,32 @@
         windLinesGroup.instanceMatrix.needsUpdate = true;
       }
 
-      // Animate stage mist / snow / dust / ember particles
+      // Animate stage mist / snow / blizzard / monsoon rain / ember / firefly particles
       if (waterfallParticles) {
         const meta = waterfallParticles.userData.meta;
         const isSnow = waterfallParticles.userData.isSnow;
+        const isRain = waterfallParticles.userData.isRain;
+        const isBlizzard = waterfallParticles.userData.isBlizzard;
         const tNow = now * 0.001;
         for (let i = 0; i < meta.length; i++) {
           const m = meta[i];
           m.y += m.vy * dt;
+          if (isBlizzard) {
+            m.x += Math.sin(tNow * 2.5 + m.phase) * 9.5 * dt;
+          }
           if (isSnow) {
             if (m.y < m.baseY) m.y = m.baseY + 18;
           } else {
             if (m.y > m.baseY + 18) m.y = m.baseY;
           }
-          const sway = Math.sin(tNow * 1.6 + m.phase) * 0.6;
-          _v1.set(m.x + sway, m.y, m.z + Math.cos(tNow * 1.3 + m.phase) * 0.6);
+          const sway = isRain ? 0.12 : Math.sin(tNow * 1.6 + m.phase) * 0.6;
+          _v1.set(m.x + sway, m.y, m.z + (isRain ? 0 : Math.cos(tNow * 1.3 + m.phase) * 0.6));
           _q1.identity();
-          _v2.setScalar(1);
+          if (isRain) {
+            _v2.set(0.25, 3.6, 0.25);
+          } else {
+            _v2.setScalar(1);
+          }
           _m4.compose(_v1, _q1, _v2);
           waterfallParticles.setMatrixAt(i, _m4);
         }
@@ -9397,7 +11371,7 @@
       });
       sound.updateWallScrape(player.isWallScraping && gpState.phase === 'racing', Math.abs(player.speed) / 52);
       sound.updateAegisHum(player.aegisTimer > 0 && gpState.phase === 'racing');
-      sound.updateRivalAudio(racers, player, gpState.phase === 'racing');
+      sound.updateRivalAudio(racers, player, gpState.phase === 'racing' && gpState.mode !== 'timeTrial');
       sound.syncSpatialCombatAudio(activeProjectiles, activeEmps, stageHazards, player, gpState.phase === 'racing', now);
       sound.updateSoundtrack(dt, gpState.phase === 'racing', player.lap >= TOTAL_LAPS);
       haptics.updateContinuous({
@@ -9433,10 +11407,21 @@
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       stage: currentStage.short,
+      variantTitle: currentStage.variantTitle,
+      isReverse: Boolean(currentStage.isReverse),
+      isMirror: Boolean(currentStage.isMirror),
+      isNightStorm: Boolean(currentStage.isNightStorm),
       phase: gpState.phase,
       mode: gpState.mode,
-      controlMode: gpState.controlMode,
+      cupClass: gpState.cupClass,
+      solarShards: saveData.solarShards,
       selectedSkiff: saveData.selectedSkiff,
+      selectedLivery: saveData.selectedLivery,
+      equippedParts: saveData.equippedParts,
+      badges: saveData.badges,
+      ghostActive: ghostState.active,
+      ghostIsPB: ghostState.isPersonalBest,
+      controlMode: gpState.controlMode,
       hazards: stageHazards.length,
       aerialShortcuts: activeAerialShortcuts.length,
       gliding: player.gliding,
