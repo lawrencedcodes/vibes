@@ -36,7 +36,7 @@ async function downloadFile(url, destPath, delayMs = 0) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'SankofaDriftVRAudioBuilder/2.0 (https://sankofa-drift-vr.ldlockhart.workers.dev)',
+        'User-Agent': 'SankofaDriftVRAudioBuilder/2.0 (https://sankofa-drift.ldlockhart.workers.dev)',
         Accept: '*/*',
       },
     });

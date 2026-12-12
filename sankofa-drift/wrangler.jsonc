@@ -5,7 +5,7 @@
   //   2. Paste the returned "id" into kv_namespaces[0].id below
   //   3. npx wrangler deploy
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sankofa-drift-vr",
+  "name": "sankofa-drift",
   "main": "worker.js",
   "compatibility_date": "2025-02-01",
   "assets": {
