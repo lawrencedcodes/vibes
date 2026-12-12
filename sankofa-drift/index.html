@@ -600,6 +600,11 @@
         <button id="ctrl-arcade-btn" class="mode-btn" type="button" aria-pressed="false">Arcade Thumbstick (Classic)</button>
       </div>
 
+      <div class="mode-toggle-row" role="group" aria-label="Quest 3S Audio Output Mode">
+        <button id="out-headphones-btn" class="mode-btn" type="button" aria-pressed="true">Audio: VR Headphones (Wide HRTF)</button>
+        <button id="out-speakers-btn" class="mode-btn" type="button" aria-pressed="false">Audio: Open Speakers (Quest Strap)</button>
+      </div>
+
       <div class="mode-toggle-row" role="group" aria-label="Race Mode">
         <button id="mode-cup-btn" class="mode-btn" type="button" aria-pressed="true">Grand Prix Cup (5 Stages)</button>
         <button id="mode-single-btn" class="mode-btn" type="button" aria-pressed="false">Single Stage Select</button>
@@ -638,6 +643,7 @@
       <div class="hud-actions">
         <button id="btn-open-menu" class="mini-btn" type="button">Stages / Menu</button>
         <button id="btn-ctrl-mode" class="mini-btn" type="button">Mode: Tactile VR</button>
+        <button id="btn-audio-output" class="mini-btn" type="button">Out: Headphones</button>
         <button id="btn-recenter" class="mini-btn" type="button">Reset View</button>
         <button id="btn-audio" class="mini-btn" type="button">Audio: On</button>
         <label class="audio-mix-pill" for="audio-balance" title="Balance Music vs SFX">
@@ -740,6 +746,7 @@
         unlockedSkiffs: ['kaelo'],
         selectedSkiff: 'kaelo',
         controlMode: 'tactile',
+        audioOutputMode: 'headphones',
         bestCupPoints: 0,
         bestCupTrophy: 'None',
         cupsCompleted: 0,
@@ -761,6 +768,7 @@
           unlockedSkiffs,
           selectedSkiff,
           controlMode: parsed.controlMode === 'arcade' ? 'arcade' : 'tactile',
+          audioOutputMode: parsed.audioOutputMode === 'speakers' ? 'speakers' : 'headphones',
           bestCupPoints: Math.max(0, Number(parsed.bestCupPoints) || 0),
           bestCupTrophy: typeof parsed.bestCupTrophy === 'string' ? parsed.bestCupTrophy : 'None',
           cupsCompleted: Math.max(0, Number(parsed.cupsCompleted) || 0),
@@ -1265,6 +1273,26 @@
         this.muted = false;
         this.unlocked = false;
         this.mixBalance = 0.5; // 0 = Music heavy, 0.5 = Balanced, 1 = SFX heavy
+        this.outputMode = 'headphones'; // 'headphones' | 'speakers'
+        this.stageTheme = 'meroe';
+        this.pendingStageAcoustics = null;
+
+        // Crossfeed & Biome Convolution Reverb buses
+        this.directGain = null;
+        this.crossGain = null;
+        this.convolverNode = null;
+        this.reverbWetGain = null;
+        this.sfxReverbSend = null;
+        this.stageIRs = new Map();
+
+        // Biome Ambience & Localized 3D Landmark / Pooled Hazard HRTF Emitters
+        this.ambienceFilter = null;
+        this.ambienceGain = null;
+        this.landmarkPanner = null;
+        this.landmarkFilter = null;
+        this.landmarkGain = null;
+        this.hazardPool = [];
+        this.lastOccMetrics = { occludedCount: 0, activeSpatial: 0 };
 
         // Shared buffers & waveshaper curves
         this.whiteNoiseBuf = null;
@@ -1321,7 +1349,7 @@
       }
 
       _safeFreq(f) {
-        const maxF = this.ctx ? Math.min(12000, this.ctx.sampleRate * 0.42) : 12000;
+        const maxF = this.ctx ? Math.min(18000, this.ctx.sampleRate * 0.44) : 18000;
         return clamp(f, 28, maxF);
       }
 
@@ -1352,12 +1380,60 @@
           this.masterLimiter.release.value = 0.12;
           this.masterLimiter.connect(ctx.destination);
 
+          // Output Mode Crossfeed Matrix (VR Headphones wide HRTF vs Quest 3S Open Strap Speakers)
+          const splitter = ctx.createChannelSplitter(2);
+          const merger = ctx.createChannelMerger(2);
+          this.directGain = ctx.createGain();
+          this.directGain.gain.value = 1.0;
+          this.crossGain = ctx.createGain();
+          this.crossGain.gain.value = 0.0;
+          const crossLpL = ctx.createBiquadFilter();
+          crossLpL.type = 'lowpass';
+          crossLpL.frequency.value = 2200;
+          const crossLpR = ctx.createBiquadFilter();
+          crossLpR.type = 'lowpass';
+          crossLpR.frequency.value = 2200;
+
+          const directR = ctx.createGain();
+          directR.gain.value = 1.0;
+          this.directGainR = directR;
+          const crossR = ctx.createGain();
+          crossR.gain.value = 0.0;
+          this.crossGainR = crossR;
+
+          splitter.connect(this.directGain, 0);
+          this.directGain.connect(merger, 0, 0);
+          splitter.connect(directR, 1);
+          directR.connect(merger, 0, 1);
+
+          splitter.connect(crossLpL, 0);
+          crossLpL.connect(this.crossGain);
+          this.crossGain.connect(merger, 0, 1);
+
+          splitter.connect(crossLpR, 1);
+          crossLpR.connect(crossR);
+          crossR.connect(merger, 0, 0);
+
+          merger.connect(this.masterLimiter);
+
           this.master = ctx.createGain();
           this.master.gain.value = this.muted ? 0 : 0.72;
-          this.master.connect(this.masterLimiter);
+          this.master.connect(splitter);
 
           this.sfxBus = ctx.createGain();
           this.sfxBus.connect(this.master);
+
+          // Biome Convolution Reverb Wet Send
+          this._buildAllStageImpulseResponses();
+          this.sfxReverbSend = ctx.createGain();
+          this.sfxReverbSend.gain.value = 0.75;
+          this.convolverNode = ctx.createConvolver();
+          this.convolverNode.buffer = this.stageIRs.get('meroe') || null;
+          this.reverbWetGain = ctx.createGain();
+          this.reverbWetGain.gain.value = 0.24;
+          this.sfxReverbSend.connect(this.convolverNode);
+          this.convolverNode.connect(this.reverbWetGain);
+          this.reverbWetGain.connect(this.sfxBus);
 
           this.musicCompressor = ctx.createDynamicsCompressor();
           this.musicCompressor.threshold.value = -14;
@@ -1374,7 +1450,7 @@
           this.musicBus = ctx.createGain();
           this.musicBus.connect(this.musicDuckGain);
 
-          // Route Three.js AudioListener through sfxBus so PositionalAudio respects mute & balance
+          // Route Three.js AudioListener through sfxBus & wet reverb send
           if (this.listener && this.listener.gain) {
             try {
               this.listener.gain.disconnect();
@@ -1383,13 +1459,450 @@
           }
 
           this.setMixBalance(this.mixBalance);
+          this.setOutputMode(this.outputMode);
           this._initSharedBuffers();
           this._initEngineSynth();
           this._initWallScrapeSynth();
           this._initAegisSynth();
+          this._initEnvironmentalAcoustics();
           this._loadAudioAssets();
+          if (this.pendingStageAcoustics) {
+            const { stage, pts } = this.pendingStageAcoustics;
+            this.setStageAcoustics(stage, pts);
+          }
         }
         this.unlocked = true;
+      }
+
+      setOutputMode(mode) {
+        this.outputMode = mode === 'speakers' ? 'speakers' : 'headphones';
+        if (!this.ctx || !this.directGain || !this.masterLimiter) return;
+        const t = this.ctx.currentTime;
+        const isSpk = this.outputMode === 'speakers';
+        this.directGain.gain.setTargetAtTime(isSpk ? 0.86 : 1.0, t, 0.04);
+        this.directGainR.gain.setTargetAtTime(isSpk ? 0.86 : 1.0, t, 0.04);
+        this.crossGain.gain.setTargetAtTime(isSpk ? 0.24 : 0.0, t, 0.04);
+        this.crossGainR.gain.setTargetAtTime(isSpk ? 0.24 : 0.0, t, 0.04);
+        this.masterLimiter.threshold.setTargetAtTime(isSpk ? -5.0 : -3.0, t, 0.04);
+        this.masterLimiter.ratio.setTargetAtTime(isSpk ? 16 : 12, t, 0.04);
+      }
+
+      _buildImpulseBuffer(duration, decayPow, lpAlpha = 0.5, slapDelaySec = 0, slapGain = 0, subBoost = 0) {
+        const ctx = this.ctx;
+        const sr = ctx.sampleRate;
+        const len = Math.max(128, Math.floor(sr * duration));
+        const buf = ctx.createBuffer(2, len, sr);
+        const slapSample = slapDelaySec > 0 ? Math.floor(slapDelaySec * sr) : -1;
+
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          let prev = 0;
+          let subState = 0;
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, decayPow);
+            let s = (Math.random() * 2 - 1) * env;
+            if (slapSample > 0 && Math.abs(i - (slapSample + ch * 17)) < 14) {
+              s += (Math.random() * 2 - 1) * slapGain;
+            }
+            prev = prev + lpAlpha * (s - prev);
+            subState = subState * 0.992 + s * 0.04;
+            data[i] = clamp(prev + subState * subBoost, -1, 1);
+          }
+        }
+        return buf;
+      }
+
+      _buildAllStageImpulseResponses() {
+        this.stageIRs.set('meroe', this._buildImpulseBuffer(0.55, 2.2, 0.65, 0.048, 0.36, 0.0));
+        this.stageIRs.set('serengeti', this._buildImpulseBuffer(0.32, 3.0, 0.45, 0, 0, 0.0));
+        this.stageIRs.set('kilimanjaro', this._buildImpulseBuffer(1.10, 1.8, 0.78, 0.085, 0.22, 0.0));
+        this.stageIRs.set('victoria', this._buildImpulseBuffer(1.55, 1.65, 0.36, 0, 0, 0.25));
+        this.stageIRs.set('caldera', this._buildImpulseBuffer(1.35, 1.5, 0.18, 0.07, 0.18, 0.55));
+      }
+
+      _configurePanner(panner, refDist = 6, maxDist = 140, rolloff = 1.35) {
+        panner.panningModel = 'HRTF';
+        panner.distanceModel = 'inverse';
+        panner.refDistance = refDist;
+        panner.maxDistance = maxDist;
+        panner.rolloffFactor = rolloff;
+        return panner;
+      }
+
+      _initEnvironmentalAcoustics() {
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+
+        // Stereo Biome Ambience Bed (Grass wind / Altitude ridge wind)
+        const ambSrc = ctx.createBufferSource();
+        ambSrc.buffer = this.pinkNoiseBuf;
+        ambSrc.loop = true;
+        this.ambienceFilter = ctx.createBiquadFilter();
+        this.ambienceFilter.type = 'bandpass';
+        this.ambienceFilter.frequency.value = 460;
+        this.ambienceFilter.Q.value = 1.2;
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.28;
+        const lfoDepth = ctx.createGain();
+        lfoDepth.gain.value = 180;
+        lfo.connect(lfoDepth);
+        lfoDepth.connect(this.ambienceFilter.frequency);
+        this.ambienceGain = ctx.createGain();
+        this.ambienceGain.gain.value = 0.0001;
+        ambSrc.connect(this.ambienceFilter);
+        this.ambienceFilter.connect(this.ambienceGain);
+        this.ambienceGain.connect(this.sfxBus);
+        ambSrc.start(t);
+        lfo.start(t);
+
+        // Localized 3D HRTF Stage Landmark Emitter (Victoria Waterfall Roar / Caldera Magma Trench)
+        const lmSrc = ctx.createBufferSource();
+        lmSrc.buffer = this.pinkNoiseBuf;
+        lmSrc.loop = true;
+        this.landmarkFilter = ctx.createBiquadFilter();
+        this.landmarkFilter.type = 'lowpass';
+        this.landmarkFilter.frequency.value = 1200;
+        this.landmarkFilter.Q.value = 1.1;
+        this.landmarkGain = ctx.createGain();
+        this.landmarkGain.gain.value = 0.0001;
+        this.landmarkPanner = this._configurePanner(ctx.createPanner(), 14, 165, 1.15);
+        lmSrc.connect(this.landmarkFilter);
+        this.landmarkFilter.connect(this.landmarkGain);
+        this.landmarkGain.connect(this.landmarkPanner);
+        this.landmarkPanner.connect(this.sfxBus);
+        this.landmarkPanner.connect(this.sfxReverbSend);
+        lmSrc.start(t);
+
+        // 2 Pooled HRTF Emitters for closest active Stage Hazards
+        for (let i = 0; i < 2; i++) {
+          const hSrc = ctx.createBufferSource();
+          hSrc.buffer = this.whiteNoiseBuf;
+          hSrc.loop = true;
+          const hTone = ctx.createOscillator();
+          hTone.type = 'sawtooth';
+          hTone.frequency.value = 110;
+          const hToneG = ctx.createGain();
+          hToneG.gain.value = 0.3;
+          const hFilt = ctx.createBiquadFilter();
+          hFilt.type = 'bandpass';
+          hFilt.frequency.value = 520;
+          hFilt.Q.value = 2.2;
+          const occFilt = ctx.createBiquadFilter();
+          occFilt.type = 'lowpass';
+          occFilt.frequency.value = 18000;
+          const hGain = ctx.createGain();
+          hGain.gain.value = 0.0001;
+          const hPan = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
+
+          hSrc.connect(hFilt);
+          hTone.connect(hToneG);
+          hToneG.connect(hFilt);
+          hFilt.connect(occFilt);
+          occFilt.connect(hGain);
+          hGain.connect(hPan);
+          hPan.connect(this.sfxBus);
+          hPan.connect(this.sfxReverbSend);
+          hSrc.start(t);
+          hTone.start(t);
+          this.hazardPool.push({ hTone, hFilt, occFilt, hGain, hPan });
+        }
+      }
+
+      setStageAcoustics(stage, pts) {
+        this.stageTheme = stage?.theme || 'meroe';
+        this.pendingStageAcoustics = { stage, pts };
+        if (!this.ctx || !this.convolverNode) return;
+        const t = this.ctx.currentTime;
+        const ir = this.stageIRs.get(this.stageTheme);
+        if (ir) this.convolverNode.buffer = ir;
+
+        const wetMap = { meroe: 0.26, serengeti: 0.12, kilimanjaro: 0.34, victoria: 0.42, caldera: 0.40 };
+        this.reverbWetGain.gain.setTargetAtTime(wetMap[this.stageTheme] ?? 0.24, t, 0.12);
+
+        if (this.ambienceGain && this.ambienceFilter) {
+          if (this.stageTheme === 'serengeti') {
+            this.ambienceFilter.frequency.setTargetAtTime(520, t, 0.15);
+            this.ambienceFilter.Q.setTargetAtTime(1.1, t, 0.15);
+            this.ambienceGain.gain.setTargetAtTime(0.032, t, 0.2);
+          } else if (this.stageTheme === 'kilimanjaro') {
+            this.ambienceFilter.frequency.setTargetAtTime(920, t, 0.15);
+            this.ambienceFilter.Q.setTargetAtTime(2.6, t, 0.15);
+            this.ambienceGain.gain.setTargetAtTime(0.038, t, 0.2);
+          } else {
+            this.ambienceGain.gain.setTargetAtTime(0.014, t, 0.2);
+          }
+        }
+
+        if (this.landmarkPanner && this.landmarkGain && pts && pts.length > 0) {
+          if (this.stageTheme === 'victoria') {
+            const p = pts[Math.floor(pts.length * 0.34)] || pts[0];
+            this.landmarkPanner.positionX.setTargetAtTime(p.x + 14, t, 0.05);
+            this.landmarkPanner.positionY.setTargetAtTime(p.y - 4, t, 0.05);
+            this.landmarkPanner.positionZ.setTargetAtTime(p.z, t, 0.05);
+            this.landmarkFilter.frequency.setTargetAtTime(1450, t, 0.1);
+            this.landmarkGain.gain.setTargetAtTime(0.24, t, 0.2);
+          } else if (this.stageTheme === 'caldera') {
+            const p = pts[Math.floor(pts.length * 0.5)] || pts[0];
+            this.landmarkPanner.positionX.setTargetAtTime(p.x, t, 0.05);
+            this.landmarkPanner.positionY.setTargetAtTime(-6.5, t, 0.05);
+            this.landmarkPanner.positionZ.setTargetAtTime(p.z, t, 0.05);
+            this.landmarkFilter.frequency.setTargetAtTime(180, t, 0.1);
+            this.landmarkGain.gain.setTargetAtTime(0.28, t, 0.2);
+          } else {
+            this.landmarkGain.gain.setTargetAtTime(0.0001, t, 0.15);
+          }
+        }
+      }
+
+      syncListenerToCamera(camObj) {
+        if (!this.ctx || this.ctx.state !== 'running' || !camObj) return;
+        const l = this.ctx.listener;
+        const t = this.ctx.currentTime;
+        camObj.getWorldPosition(_v1);
+        camObj.getWorldQuaternion(_q1);
+        _v2.set(0, 0, -1).applyQuaternion(_q1).normalize();
+        _v3.set(0, 1, 0).applyQuaternion(_q1).normalize();
+        if (l.positionX) {
+          l.positionX.setTargetAtTime(_v1.x, t, 0.012);
+          l.positionY.setTargetAtTime(_v1.y, t, 0.012);
+          l.positionZ.setTargetAtTime(_v1.z, t, 0.012);
+          l.forwardX.setTargetAtTime(_v2.x, t, 0.012);
+          l.forwardY.setTargetAtTime(_v2.y, t, 0.012);
+          l.forwardZ.setTargetAtTime(_v2.z, t, 0.012);
+          l.upX.setTargetAtTime(_v3.x, t, 0.012);
+          l.upY.setTargetAtTime(_v3.y, t, 0.012);
+          l.upZ.setTargetAtTime(_v3.z, t, 0.012);
+        } else if (l.setPosition) {
+          l.setPosition(_v1.x, _v1.y, _v1.z);
+          l.setOrientation(_v2.x, _v2.y, _v2.z, _v3.x, _v3.y, _v3.z);
+        }
+      }
+
+      computeSplineOcclusion(fromPos, fromSegIdx, toPos, toSegIdx) {
+        if (!trackPts || trackPts.length === 0 || fromSegIdx === undefined || toSegIdx === undefined) return 0;
+        const N = TRACK_SAMPLES;
+        let diff = (toSegIdx - fromSegIdx + N) % N;
+        if (diff > N * 0.5) diff -= N;
+        const steps = Math.min(6, Math.abs(diff));
+        if (steps <= 1) return 0;
+
+        let maxRidge = 0;
+        let maxBend = 0;
+        const dirX = toPos.x - fromPos.x;
+        const dirZ = toPos.z - fromPos.z;
+        const chordLen = Math.hypot(dirX, dirZ);
+
+        for (let s = 1; s < steps; s++) {
+          const frac = s / steps;
+          const idx = (Math.round(fromSegIdx + diff * frac) + N) % N;
+          const mp = trackPts[idx];
+          const losY = lerp(fromPos.y + 1.1, toPos.y + 0.8, frac);
+          const ridge = mp.y - losY;
+          if (ridge > maxRidge) maxRidge = ridge;
+
+          if (chordLen > 24) {
+            const relX = mp.x - fromPos.x;
+            const relZ = mp.z - fromPos.z;
+            const perp = Math.abs(relX * dirZ - relZ * dirX) / chordLen;
+            if (perp > maxBend) maxBend = perp;
+          }
+        }
+
+        const ridgeOcc = maxRidge > 1.8 ? clamp((maxRidge - 1.8) / 4.2, 0, 1) : 0;
+        const isWalledStage = this.stageTheme !== 'serengeti';
+        const wallOcc = isWalledStage && maxBend > 15 ? clamp((maxBend - 15) / 18, 0, 1) : 0;
+        return clamp(Math.max(ridgeOcc, wallOcc), 0, 1);
+      }
+
+      playArchWhoosh(speedNorm = 0.8) {
+        if (!this.ctx || this.ctx.state !== 'running' || !this.pinkNoiseBuf) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const sn = clamp(speedNorm, 0.25, 1.4);
+
+        const src = ctx.createBufferSource();
+        src.buffer = this.pinkNoiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 2.8;
+        bp.frequency.setValueAtTime(this._safeFreq(480 * sn), t);
+        bp.frequency.exponentialRampToValueAtTime(this._safeFreq(2600 * sn), t + 0.045);
+        bp.frequency.exponentialRampToValueAtTime(this._safeFreq(540), t + 0.09);
+
+        // Comb-filter air-compression delay feedback (5.5ms)
+        const combDelay = ctx.createDelay(0.05);
+        combDelay.delayTime.value = 0.0055;
+        const combFb = ctx.createGain();
+        combFb.gain.value = 0.48;
+        bp.connect(combDelay);
+        combDelay.connect(combFb);
+        combFb.connect(combDelay);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.14 * sn, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+
+        bp.connect(g);
+        combDelay.connect(g);
+        g.connect(this.sfxBus);
+        if (this.sfxReverbSend) g.connect(this.sfxReverbSend);
+        src.start(t);
+        src.stop(t + 0.11);
+      }
+
+      cleanupSpatialNode(entity) {
+        if (!entity?.audio) return;
+        try {
+          entity.audio.osc?.stop?.();
+          entity.audio.osc2?.stop?.();
+          entity.audio.gain?.disconnect?.();
+          entity.audio.panner?.disconnect?.();
+        } catch {}
+        entity.audio = null;
+      }
+
+      syncSpatialCombatAudio(activeProjectiles, activeEmps, stageHazards, player, isRacing, nowMs) {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const pVx = Math.sin(player.heading) * player.speed;
+        const pVz = Math.cos(player.heading) * player.speed;
+        let occludedCount = 0;
+        let activeSpatial = 0;
+
+        // 1. Projectiles: Homing Sun-Spears (accelerating directional 2 -> 10 Hz whine) & Sonic Orbs
+        for (const pr of activeProjectiles) {
+          if (!pr.audio) {
+            const osc = ctx.createOscillator();
+            osc.type = pr.kind === 'spear' ? 'sawtooth' : 'triangle';
+            osc.frequency.value = pr.kind === 'spear' ? 540 : 280;
+            const osc2 = ctx.createOscillator();
+            osc2.type = 'sine';
+            osc2.frequency.value = pr.kind === 'spear' ? 1080 : 560;
+            const occFilt = ctx.createBiquadFilter();
+            occFilt.type = 'lowpass';
+            occFilt.frequency.value = 18000;
+            const gain = ctx.createGain();
+            gain.gain.value = 0.0001;
+            const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
+            osc.connect(occFilt);
+            osc2.connect(occFilt);
+            occFilt.connect(gain);
+            gain.connect(panner);
+            panner.connect(this.sfxBus);
+            if (this.sfxReverbSend) panner.connect(this.sfxReverbSend);
+            osc.start(t);
+            osc2.start(t);
+            pr.audio = { osc, osc2, occFilt, gain, panner };
+          }
+
+          activeSpatial++;
+          const au = pr.audio;
+          const pos = pr.mesh.position;
+          au.panner.positionX.setTargetAtTime(pos.x, t, 0.02);
+          au.panner.positionY.setTargetAtTime(pos.y, t, 0.02);
+          au.panner.positionZ.setTargetAtTime(pos.z, t, 0.02);
+
+          _v3.subVectors(pos, player.pos);
+          const dist = Math.max(0.2, _v3.length());
+          _v3.divideScalar(dist);
+          const vRel = (pr.vel.x - pVx) * _v3.x + (pr.vel.z - pVz) * _v3.z;
+          const doppler = clamp(343 / (343 + vRel), 0.82, 1.18);
+
+          const occ = this.computeSplineOcclusion(player.pos, player.segIdx, pos, pr.segIdx);
+          if (occ > 0.35) occludedCount++;
+          au.occFilt.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.06);
+
+          if (pr.kind === 'spear') {
+            const isInboundThreat = pr.target === player || (vRel < -6 && dist < 85);
+            const pulseHz = lerp(2.0, 10.0, clamp(1 - (dist - 6) / 79, 0, 1));
+            const pulseGate = isInboundThreat ? (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(nowMs * 0.001 * pulseHz * Math.PI * 2))) : 0.45;
+            const baseF = isInboundThreat ? lerp(620, 960, clamp(1 - dist / 85, 0, 1)) : 480;
+            au.osc.frequency.setTargetAtTime(this._safeFreq(baseF * doppler), t, 0.03);
+            au.osc2.frequency.setTargetAtTime(this._safeFreq(baseF * 2.0 * doppler), t, 0.03);
+            const gVal = isRacing ? (isInboundThreat ? 0.16 : 0.07) * pulseGate * lerp(1.0, 0.5, occ) : 0.0001;
+            au.gain.gain.setTargetAtTime(this._safeGain(gVal), t, 0.03);
+          } else {
+            au.osc.frequency.setTargetAtTime(this._safeFreq(310 * doppler), t, 0.03);
+            au.osc2.frequency.setTargetAtTime(this._safeFreq(465 * doppler), t, 0.03);
+            const gVal = isRacing ? 0.08 * lerp(1.0, 0.5, occ) : 0.0001;
+            au.gain.gain.setTargetAtTime(this._safeGain(gVal), t, 0.04);
+          }
+        }
+
+        // 2. Kinetic EMP Traps (3D HRTF Spatial Hum)
+        for (const em of activeEmps) {
+          if (!em.audio) {
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = 148;
+            const osc2 = ctx.createOscillator();
+            osc2.type = 'triangle';
+            osc2.frequency.value = 296;
+            const occFilt = ctx.createBiquadFilter();
+            occFilt.type = 'lowpass';
+            occFilt.frequency.value = 18000;
+            const gain = ctx.createGain();
+            gain.gain.value = 0.0001;
+            const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
+            osc.connect(occFilt);
+            osc2.connect(occFilt);
+            occFilt.connect(gain);
+            gain.connect(panner);
+            panner.connect(this.sfxBus);
+            osc.start(t);
+            osc2.start(t);
+            em.audio = { osc, osc2, occFilt, gain, panner };
+          }
+          activeSpatial++;
+          const au = em.audio;
+          const pos = em.mesh.position;
+          au.panner.positionX.setTargetAtTime(pos.x, t, 0.03);
+          au.panner.positionY.setTargetAtTime(pos.y, t, 0.03);
+          au.panner.positionZ.setTargetAtTime(pos.z, t, 0.03);
+          au.gain.gain.setTargetAtTime(isRacing ? 0.075 : 0.0001, t, 0.05);
+        }
+
+        // 3. Up to 2 Closest Active Stage Hazards through Pooled HRTF Emitters
+        const activeHazards = [];
+        for (const h of stageHazards) {
+          if (h.disruptedTimer > 0) continue;
+          if (h.type === 'laser' && h.activeSide === 0) continue;
+          if ((h.type === 'geyser' || h.type === 'fissure') && !h.isActive) continue;
+          const hPos = h.pos || h.groundPos || (h.segIdx !== undefined ? trackPts[h.segIdx] : null);
+          if (!hPos) continue;
+          const dSq = hPos.distanceToSquared(player.pos);
+          if (dSq < 12100) activeHazards.push({ h, hPos, dSq });
+        }
+        activeHazards.sort((a, b) => a.dSq - b.dSq);
+
+        for (let i = 0; i < this.hazardPool.length; i++) {
+          const slot = this.hazardPool[i];
+          const item = activeHazards[i];
+          if (!item || !isRacing) {
+            slot.hGain.gain.setTargetAtTime(0.0001, t, 0.08);
+            continue;
+          }
+          activeSpatial++;
+          const { h, hPos } = item;
+          slot.hPan.positionX.setTargetAtTime(hPos.x, t, 0.03);
+          slot.hPan.positionY.setTargetAtTime(hPos.y, t, 0.03);
+          slot.hPan.positionZ.setTargetAtTime(hPos.z, t, 0.03);
+
+          const occ = this.computeSplineOcclusion(player.pos, player.segIdx, hPos, h.segIdx ?? Math.floor((h.baseU || 0) * TRACK_SAMPLES));
+          if (occ > 0.35) occludedCount++;
+          slot.occFilt.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.06);
+
+          const toneHz = h.type === 'laser' ? 220 : h.type === 'geyser' ? 140 : h.type === 'iceBoulder' ? 88 : 115;
+          const filtHz = h.type === 'laser' ? 1650 : h.type === 'geyser' ? 1200 : h.type === 'dustDevil' ? 680 : 480;
+          slot.hTone.frequency.setTargetAtTime(toneHz, t, 0.05);
+          slot.hFilt.frequency.setTargetAtTime(filtHz, t, 0.05);
+          slot.hGain.gain.setTargetAtTime(this._safeGain(0.11 * lerp(1.0, 0.5, occ)), t, 0.06);
+        }
+
+        this.lastOccMetrics = { occludedCount, activeSpatial };
       }
 
       setMuted(m) {
@@ -1742,15 +2255,26 @@
             const pa = new THREE.PositionalAudio(this.listener);
             pa.setBuffer(this.rivalEngineBuf);
             pa.setLoop(true);
-            pa.setRefDistance(7);
-            pa.setRolloffFactor(1.4);
-            pa.setMaxDistance(110);
+            pa.setRefDistance(6);
+            pa.setDistanceModel('inverse');
+            pa.setRolloffFactor(1.35);
+            pa.setMaxDistance(140);
             pa.panner.panningModel = 'HRTF';
+
+            const occFilter = this.ctx.createBiquadFilter();
+            occFilter.type = 'lowpass';
+            occFilter.frequency.value = 18000;
+            occFilter.Q.value = 0.8;
+            pa.setFilter(occFilter);
+
             pa.setVolume(0.02);
             r.mesh.add(pa);
             pa.play();
+            if (this.sfxReverbSend) {
+              try { pa.panner.connect(this.sfxReverbSend); } catch {}
+            }
             const basePitch = r.def.id === 'zuri' ? 1.06 : r.def.id === 'kwame' ? 0.94 : 1.14;
-            this.rivalEmitters.set(r.def.id, { pa, basePitch });
+            this.rivalEmitters.set(r.def.id, { pa, occFilter, basePitch });
           } catch {}
         }
       }
@@ -1765,7 +2289,7 @@
           if (r.def.isPlayer) continue;
           const em = this.rivalEmitters.get(r.def.id);
           if (!em) continue;
-          const { pa, basePitch } = em;
+          const { pa, occFilter, basePitch } = em;
 
           _v3.subVectors(r.pos, player.pos);
           const dist = _v3.length();
@@ -1775,7 +2299,12 @@
             const rVx = Math.sin(r.heading) * r.speed;
             const rVz = Math.cos(r.heading) * r.speed;
             const vRel = (rVx - pVx) * _v3.x + (rVz - pVz) * _v3.z;
-            doppler = clamp(343 / (343 + vRel * 1.35), 0.78, 1.28);
+            doppler = clamp(343 / (343 + vRel), 0.82, 1.18);
+          }
+
+          const occ = this.computeSplineOcclusion(player.pos, player.segIdx, r.pos, r.segIdx);
+          if (occFilter) {
+            occFilter.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.07);
           }
 
           const speedNorm = clamp(Math.abs(r.speed) / 52, 0, 1.35);
@@ -1783,7 +2312,8 @@
           if (pa.source && pa.source.playbackRate) {
             pa.source.playbackRate.setTargetAtTime(targetRate, t, 0.05);
           }
-          const targetVol = isRacing ? 0.14 + speedNorm * 0.14 : 0.015;
+          const occGainScale = lerp(1.0, 0.5, occ); // -6 dB attenuation when occluded behind wall/ridge
+          const targetVol = isRacing ? (0.14 + speedNorm * 0.14) * occGainScale : 0.015;
           pa.gain.gain.setTargetAtTime(this._safeGain(targetVol), t, 0.08);
         }
       }
@@ -1881,14 +2411,12 @@
         const t = ctx.currentTime;
         const imp = clamp(impactSpeed / 55, 0.18, 1.0);
 
-        const panner = ctx.createPanner();
-        panner.panningModel = 'HRTF';
-        panner.refDistance = 8;
-        panner.maxDistance = 140;
+        const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
         panner.positionX.setValueAtTime(worldPos.x, t);
         panner.positionY.setValueAtTime(worldPos.y, t);
         panner.positionZ.setValueAtTime(worldPos.z, t);
         panner.connect(this.sfxBus);
+        if (this.sfxReverbSend) panner.connect(this.sfxReverbSend);
 
         // 1. Heavy Low-End Thud (140 Hz -> 32 Hz over 110ms)
         const sub = ctx.createOscillator();
@@ -2140,14 +2668,12 @@
         if (!this.ctx || this.ctx.state !== 'running') return;
         const ctx = this.ctx;
         const t = ctx.currentTime;
-        const panner = ctx.createPanner();
-        panner.panningModel = 'HRTF';
-        panner.refDistance = 8;
-        panner.maxDistance = 120;
+        const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
         panner.positionX.setValueAtTime(worldPos.x, t);
         panner.positionY.setValueAtTime(worldPos.y, t);
         panner.positionZ.setValueAtTime(worldPos.z, t);
         panner.connect(this.sfxBus);
+        if (this.sfxReverbSend) panner.connect(this.sfxReverbSend);
 
         [960, 2370].forEach((freq, i) => {
           const osc = ctx.createOscillator();
@@ -2425,6 +2951,7 @@
         masterG.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
         lp.connect(masterG);
         masterG.connect(this.sfxBus);
+        if (this.sfxReverbSend) masterG.connect(this.sfxReverbSend);
 
         [49.0, 98.0, 146.83, 196.0].forEach((freq, idx) => {
           const osc = this.ctx.createOscillator();
@@ -4428,6 +4955,7 @@
     let trackRolls = [];
     let trackZones = [];
     let trackZoneLocalT = [];
+    let trackArchSamples = new Set();
     let currentStage = STAGES[0];
     let itemCubes = [];
     let stageHazards = [];
@@ -5076,7 +5604,14 @@
       // 11. Stage-Specific Dynamic Telegraph-Warned Track Hazards
       buildStageHazards(currentStage, hw);
 
-      // 12. Rebuild Miniature Wireframe Radar & Foreground Biome Motes
+      // 12. Rebuild Miniature Wireframe Radar, Foreground Motes & Stage Acoustics
+      trackArchSamples = new Set([0, 36, 72, 108, 144, 180, 216, 252, 288, 324]);
+      if (currentStage.theme === 'victoria') {
+        trackArchSamples.add(45);
+        trackArchSamples.add(165);
+        trackArchSamples.add(285);
+      }
+      sound.setStageAcoustics(currentStage, trackPts);
       rebuildCockpitRadar();
       configureCockpitMotes(currentStage);
     }
@@ -6310,9 +6845,15 @@
     }
 
     function clearCombatEntities() {
-      for (const pr of activeProjectiles) scene.remove(pr.mesh);
+      for (const pr of activeProjectiles) {
+        sound.cleanupSpatialNode(pr);
+        scene.remove(pr.mesh);
+      }
       activeProjectiles.length = 0;
-      for (const em of activeEmps) scene.remove(em.mesh);
+      for (const em of activeEmps) {
+        sound.cleanupSpatialNode(em);
+        scene.remove(em.mesh);
+      }
       activeEmps.length = 0;
     }
 
@@ -6673,6 +7214,7 @@
         pr.life -= dt;
         pr.spiralPhase += dt * 24;
         if (pr.life <= 0) {
+          sound.cleanupSpatialNode(pr);
           scene.remove(pr.mesh);
           activeProjectiles.splice(i, 1);
           continue;
@@ -6727,6 +7269,7 @@
             spawnShockwave(pr.mesh.position, 0x10b981, 3.2);
             sound.playOrbRicochet(pr.mesh.position);
             if (pr.bouncesLeft < 0) {
+              sound.cleanupSpatialNode(pr);
               scene.remove(pr.mesh);
               activeProjectiles.splice(i, 1);
               continue;
@@ -6759,6 +7302,7 @@
               triggerSpinOut(r);
               if (pr.owner && pr.owner !== r) pr.owner.celebrateTimer = 1.65;
             }
+            sound.cleanupSpatialNode(pr);
             scene.remove(pr.mesh);
             activeProjectiles.splice(i, 1);
             hit = true;
@@ -6779,6 +7323,7 @@
               spawnShockwave(hPos, 0xf5c542, 5.2);
               sound.playImpactFoley(hPos, 38, false);
               showBanner('HAZARD DISRUPTED!', 1.0);
+              sound.cleanupSpatialNode(pr);
               scene.remove(pr.mesh);
               activeProjectiles.splice(i, 1);
               hit = true;
@@ -6796,6 +7341,7 @@
         em.mesh.rotation.y += dt * 4.5;
         em.mesh.children[1].rotation.x += dt * 6;
         if (em.life <= 0) {
+          sound.cleanupSpatialNode(em);
           scene.remove(em.mesh);
           activeEmps.splice(i, 1);
           continue;
@@ -6810,6 +7356,7 @@
               triggerSpinOut(r);
               if (em.owner && em.owner !== r) em.owner.celebrateTimer = 1.65;
             }
+            sound.cleanupSpatialNode(em);
             scene.remove(em.mesh);
             activeEmps.splice(i, 1);
             break;
@@ -6965,7 +7512,10 @@
     const titleOverlay = document.getElementById('title-overlay');
     const ctrlTactileBtn = document.getElementById('ctrl-tactile-btn');
     const ctrlArcadeBtn = document.getElementById('ctrl-arcade-btn');
+    const outHeadphonesBtn = document.getElementById('out-headphones-btn');
+    const outSpeakersBtn = document.getElementById('out-speakers-btn');
     const btnCtrlMode = document.getElementById('btn-ctrl-mode');
+    const btnAudioOutput = document.getElementById('btn-audio-output');
     const modeCupBtn = document.getElementById('mode-cup-btn');
     const modeSingleBtn = document.getElementById('mode-single-btn');
     const cupTrophyBanner = document.getElementById('cup-trophy-banner');
@@ -7088,6 +7638,30 @@
         showBanner('ADINKRA PULSE HORN!', 0.85);
       }
     }
+
+    function setAudioOutputMode(mode) {
+      const m = mode === 'speakers' ? 'speakers' : 'headphones';
+      saveData.audioOutputMode = m;
+      persistSaveData();
+      sound.setOutputMode(m);
+      const isHp = m === 'headphones';
+      outHeadphonesBtn.setAttribute('aria-pressed', String(isHp));
+      outSpeakersBtn.setAttribute('aria-pressed', String(!isHp));
+      btnAudioOutput.textContent = isHp ? 'Out: Headphones' : 'Out: Speakers';
+    }
+
+    outHeadphonesBtn.addEventListener('click', () => {
+      sound.unlock();
+      setAudioOutputMode('headphones');
+    });
+    outSpeakersBtn.addEventListener('click', () => {
+      sound.unlock();
+      setAudioOutputMode('speakers');
+    });
+    btnAudioOutput.addEventListener('click', () => {
+      sound.unlock();
+      setAudioOutputMode(saveData.audioOutputMode === 'headphones' ? 'speakers' : 'headphones');
+    });
 
     ctrlTactileBtn.addEventListener('click', () => {
       sound.unlock();
@@ -8281,6 +8855,9 @@
       // Update Closest Track Segment & Wall Containment
       const prevSeg = r.segIdx;
       r.segIdx = findClosestTrackSample(r.pos, r.segIdx);
+      if (r.def.isPlayer && r.segIdx !== prevSeg && trackArchSamples.has(r.segIdx) && gpState.phase === 'racing') {
+        sound.playArchWhoosh(Math.abs(r.speed) / 52);
+      }
       const tp = trackPts[r.segIdx];
       const tb = trackBinormals[r.segIdx];
       const tt = trackTangents[r.segIdx];
@@ -8667,6 +9244,7 @@
     renderCupTrophyBanner();
     setRaceMode('cup');
     setControlMode(saveData.controlMode);
+    setAudioOutputMode(saveData.audioOutputMode);
     renderStageButtons();
 
     let lastTime = performance.now();
@@ -8800,8 +9378,10 @@
         waterfallParticles.instanceMatrix.needsUpdate = true;
       }
 
-      // Spatial Web Audio, 4-Layer Engine, Wall-Scrape, Aegis Hum, Rival Doppler & Dynamic Music
+      // Spatial Web Audio: Sync Head-Tracked XR Camera Listener, Occlusion, Doppler, Hazards & Biome Reverb
       if (sound.ctx && sound.ctx.state === 'running') {
+        const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+        sound.syncListenerToCamera(activeCam);
         sound.attachRivalAudio(racers);
       }
       const accelNorm = clamp((player.speed - player.prevSpeed) / Math.max(dt, 0.001) / 35, -0.5, 1.2);
@@ -8818,6 +9398,7 @@
       sound.updateWallScrape(player.isWallScraping && gpState.phase === 'racing', Math.abs(player.speed) / 52);
       sound.updateAegisHum(player.aegisTimer > 0 && gpState.phase === 'racing');
       sound.updateRivalAudio(racers, player, gpState.phase === 'racing');
+      sound.syncSpatialCombatAudio(activeProjectiles, activeEmps, stageHazards, player, gpState.phase === 'racing', now);
       sound.updateSoundtrack(dt, gpState.phase === 'racing', player.lap >= TOTAL_LAPS);
       haptics.updateContinuous({
         dt,
@@ -8864,6 +9445,9 @@
       wristAimHand: tactileState.aimHand,
       lockedTarget: Boolean(tactileState.lockedRival || tactileState.lockedHazard),
       radarActive: Boolean(playerSkiffBody.userData.cockpitRadarGroup?.visible),
+      audioOutputMode: sound.outputMode,
+      stageReverb: sound.stageTheme,
+      occludedEmitters: sound.lastOccMetrics.occludedCount,
     });
 
     renderer.setAnimationLoop(animate);
