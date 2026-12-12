@@ -113,6 +113,7 @@ export function initRacers() {
       drifting: false,
       driftDir: 0,
       driftCharge: 0,
+      driftCounterTimer: 0,
       boostTimer: 0,
       boostBonus: 0,
 
@@ -237,6 +238,7 @@ export function placeRacersOnGrid() {
     r.totalProgress = -0.02 * (i + 1);
     r.drifting = false;
     r.driftCharge = 0;
+    r.driftCounterTimer = 0;
     r.boostTimer = 0;
     r.boostBonus = 0;
     r.ttFlaresLeft = isTT && r.def.isPlayer ? 3 : 0;
@@ -404,6 +406,7 @@ export function triggerSpinOut(victim) {
   victim.speed *= 0.28;
   victim.drifting = false;
   victim.driftCharge = 0;
+  victim.driftCounterTimer = 0;
   spawnVoxelBurst(victim.pos, victim.def.accent, 26);
   spawnVoxelBurst(victim.pos, 0xf97316, 12);
   spawnShockwave(victim.pos, victim.def.accent, 7.2);
@@ -817,6 +820,30 @@ export function updateCombatEntities(dt) {
   }
 }
 
+function clearDriftState(r, awardBoost = false, skiffStats = null) {
+  if (awardBoost && skiffStats) {
+    if (r.driftCharge >= 1.6) {
+      r.boostTimer = 1.75;
+      r.boostBonus = 22 * skiffStats.boostMult;
+      sound.playBoostWhoosh();
+      haptics.pulse('both', 0.65, 220, true);
+      spawnVoxelBurst(r.pos, 0xf5c542, 16);
+      if (gpState.phase === 'racing') awardSolarShards(5, true);
+    } else if (r.driftCharge >= 0.7) {
+      r.boostTimer = 1.0;
+      r.boostBonus = 14 * skiffStats.boostMult;
+      sound.playBoostWhoosh();
+      haptics.pulse('both', 0.55, 140, true);
+      spawnVoxelBurst(r.pos, 0xc084fc, 10);
+      if (gpState.phase === 'racing') awardSolarShards(2, true);
+    }
+  }
+  r.drifting = false;
+  r.driftCharge = 0;
+  r.driftStageNotified = 0;
+  r.driftCounterTimer = 0;
+}
+
 export function updateRacerPhysics(r, dt, ctrlInput) {
   const currentStage = getCurrentStage();
   const hw = currentStage.trackHalfWidth;
@@ -855,12 +882,16 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
 
   let steer = 0;
   let throttle = 0;
+  let drift = 0;
+  let brake = 0;
   let brakeOrDrift = 0;
 
   if (r.def.isPlayer && !r.finished) {
     steer = ctrlInput.steer;
     throttle = ctrlInput.throttle;
-    brakeOrDrift = ctrlInput.brakeOrDrift;
+    drift = ctrlInput.drift ?? ctrlInput.brakeOrDrift ?? 0;
+    brake = ctrlInput.brake ?? ctrlInput.brakeOrDrift ?? 0;
+    brakeOrDrift = Math.max(drift, brake);
   } else {
     r.aiLaneTimer -= dt;
     if (r.aiLaneTimer <= 0) {
@@ -917,45 +948,39 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   if (r.spinTimer > 0) {
     r.speed = lerp(r.speed, 8, dt * 3.5);
   } else {
+    const pureBrake = brake > 0.25 && drift <= 0.25;
     const canDrift =
-      r.grounded && brakeOrDrift > 0.25 && r.speed > 20 && (Math.abs(steer) > 0.2 || r.drifting);
+      r.grounded && !pureBrake && drift > 0.25 && r.speed > 20 && (Math.abs(steer) > 0.2 || r.drifting);
     if (canDrift && r.def.isPlayer) {
       if (!r.drifting) {
         r.drifting = true;
         r.driftDir = Math.sign(steer) || 1;
         r.driftCharge = 0;
         r.driftStageNotified = 0;
+        r.driftCounterTimer = 0;
       }
-      r.driftCharge += dt * skiffStats.driftChargeMult;
-      if (r.driftCharge >= 1.6 && r.driftStageNotified < 2) {
-        r.driftStageNotified = 2;
-        haptics.pulseDoublePop('both', 0.8, 70, 105);
-      } else if (r.driftCharge >= 0.7 && r.driftStageNotified < 1) {
-        r.driftStageNotified = 1;
-        haptics.pulseDoublePop('both', 0.8, 70, 105);
+      if (steer * r.driftDir < -0.5) {
+        r.driftCounterTimer = (r.driftCounterTimer || 0) + dt;
+      } else {
+        r.driftCounterTimer = Math.max(0, (r.driftCounterTimer || 0) - dt * 2);
       }
-      const targetSpeed = throttle > 0.1 ? maxSpeed * 0.96 : r.speed * 0.985;
-      r.speed = lerp(r.speed, targetSpeed, dt * 2.6 * skiffStats.accel);
+      if (r.driftCounterTimer >= 0.35) {
+        clearDriftState(r, true, skiffStats);
+      } else {
+        r.driftCharge += dt * skiffStats.driftChargeMult;
+        if (r.driftCharge >= 1.6 && r.driftStageNotified < 2) {
+          r.driftStageNotified = 2;
+          haptics.pulseDoublePop('both', 0.8, 70, 105);
+        } else if (r.driftCharge >= 0.7 && r.driftStageNotified < 1) {
+          r.driftStageNotified = 1;
+          haptics.pulseDoublePop('both', 0.8, 70, 105);
+        }
+        const targetSpeed = throttle > 0.1 ? maxSpeed * 0.96 : r.speed * 0.985;
+        r.speed = lerp(r.speed, targetSpeed, dt * 2.6 * skiffStats.accel);
+      }
     } else {
       if (r.drifting) {
-        if (r.driftCharge >= 1.6) {
-          r.boostTimer = 1.75;
-          r.boostBonus = 22 * skiffStats.boostMult;
-          sound.playBoostWhoosh();
-          haptics.pulse('both', 0.65, 220, true);
-          spawnVoxelBurst(r.pos, 0xf5c542, 16);
-          if (gpState.phase === 'racing') awardSolarShards(5, true);
-        } else if (r.driftCharge >= 0.7) {
-          r.boostTimer = 1.0;
-          r.boostBonus = 14 * skiffStats.boostMult;
-          sound.playBoostWhoosh();
-          haptics.pulse('both', 0.55, 140, true);
-          spawnVoxelBurst(r.pos, 0xc084fc, 10);
-          if (gpState.phase === 'racing') awardSolarShards(2, true);
-        }
-        r.drifting = false;
-        r.driftCharge = 0;
-        r.driftStageNotified = 0;
+        clearDriftState(r, !pureBrake, skiffStats);
       }
 
       if (r.gliding) {
@@ -979,8 +1004,17 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
 
   const baseTurnRate = r.drifting ? 1.85 : isIce ? 1.05 : 1.48 * (0.85 + 0.15 * stageGrip);
   const turnRate = baseTurnRate * skiffStats.turnRate;
-  const effectiveSteer = r.drifting ? r.driftDir * 0.55 + steer * 0.65 : steer;
-  r.heading += effectiveSteer * turnRate * dt * clamp(Math.abs(r.speed) / 18 + 0.25, 0.3, 1.15);
+  let effectiveSteer = steer;
+  if (r.drifting) {
+    if (steer * r.driftDir < 0) {
+      // Strong counter-steer authority to widen or exit a drift cleanly
+      effectiveSteer = r.driftDir * 0.2 + steer * 0.95;
+    } else {
+      effectiveSteer = r.driftDir * 0.45 + steer * 0.7;
+    }
+  }
+  const speedTurnScale = clamp(Math.abs(r.speed) / 18 + 0.55, 0.62, 1.15);
+  r.heading += effectiveSteer * turnRate * dt * speedTurnScale;
 
   const targetBank = clamp(effectiveSteer * 0.244, -0.244, 0.244);
   r.bank = lerp(r.bank, targetBank, clamp(dt * 8, 0, 1));
@@ -999,6 +1033,12 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   const tp = trackPts[r.segIdx];
   const tb = trackBinormals[r.segIdx];
   const tt = trackTangents[r.segIdx];
+  const trackYaw = Math.atan2(tt.x, tt.z);
+  const relHeading = shortestAngleDiff(trackYaw, r.heading);
+
+  if (r.def.isPlayer && Math.abs(relHeading) > 1.75 && steer * Math.sign(relHeading) < -0.1) {
+    r.heading += steer * 1.15 * dt;
+  }
 
   _v2.subVectors(r.pos, tp);
   r.lateral = _v2.dot(tb);
@@ -1006,13 +1046,20 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   const wallLimit = zone === 'shortcut' ? hw + 4.2 : hw - 0.85;
   const hitWall = Math.abs(r.lateral) > wallLimit;
   if (hitWall) {
-    const clampedLat = Math.sign(r.lateral) * wallLimit;
+    const wallSign = Math.sign(r.lateral) || 1;
+    const clampedLat = wallSign * wallLimit;
     r.pos.addScaledVector(tb, clampedLat - r.lateral);
     r.lateral = clampedLat;
-    const trackYaw = Math.atan2(tt.x, tt.z);
     const yawDiff = shortestAngleDiff(r.heading, trackYaw);
+    const steeringAwayFromWall = r.def.isPlayer && steer * wallSign > 0.1;
+    const pointingIntoWall = relHeading * wallSign < 0;
+
+    if (r.drifting && r.driftDir === -wallSign) {
+      clearDriftState(r, false);
+    }
+
     if (r.def.isPlayer) {
-      const wallSide = r.lateral >= 0 ? 'right' : 'left';
+      const wallSide = wallSign >= 0 ? 'right' : 'left';
       r.wallSide = wallSide;
       if (!r.isWallScraping) {
         const impactSpeed = Math.max(12, Math.abs(r.speed) * (0.35 + Math.abs(Math.sin(yawDiff))));
@@ -1026,8 +1073,19 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
       }
       r.isWallScraping = true;
     }
-    r.speed *= 0.92;
-    r.heading += yawDiff * 0.32;
+    r.speed *= steeringAwayFromWall ? 0.985 : 0.92;
+    if (pointingIntoWall) {
+      const alignFactor = clamp(dt * (steeringAwayFromWall ? 16 : 12), 0.12, 0.35);
+      r.heading += yawDiff * alignFactor;
+    }
+    if (steeringAwayFromWall) {
+      r.heading += steer * 0.9 * dt;
+      if (r.speed >= 0) {
+        const peel = Math.min(0.45, dt * 6.0);
+        r.pos.addScaledVector(tb, -wallSign * peel);
+        r.lateral -= wallSign * peel;
+      }
+    }
   } else if (r.def.isPlayer) {
     r.isWallScraping = false;
   }

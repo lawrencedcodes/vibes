@@ -1434,7 +1434,8 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
 function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
   let steer = 0;
   let throttle = 0;
-  let brakeOrDrift = 0;
+  let drift = 0;
+  let brake = 0;
   let gliderPitch = 0;
   let firePressed = false;
   let rearAim = false;
@@ -1446,9 +1447,8 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
   if (keys.has('KeyA') || keys.has('ArrowLeft')) steer += 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) steer -= 1;
   if (keys.has('KeyW') || keys.has('ArrowUp')) throttle = 1;
-  if (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyS') || keys.has('ArrowDown')) {
-    brakeOrDrift = 1;
-  }
+  if (keys.has('ShiftLeft') || keys.has('ShiftRight')) drift = 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) brake = 1;
   if (keys.has('KeyF') || keys.has('KeyQ')) gliderPitch += 1;
   if (keys.has('KeyR') || keys.has('KeyE')) gliderPitch -= 1;
   if (keys.has('KeyX')) rearAim = true;
@@ -1488,11 +1488,17 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
     gliderPitch = yokeHolding ? tactileState.yokePitch : stickPitch;
     const rGas = tactileState.aimHand === 'right' ? 0 : rTrig;
     throttle = Math.max(tactileState.throttleValue, rGas);
-    if (lTrig > 0.1) brakeOrDrift = Math.max(brakeOrDrift, lTrig);
+    if (lTrig > 0.1) {
+      drift = Math.max(drift, lTrig);
+      brake = Math.max(brake, lTrig);
+    }
   } else {
     if (Math.abs(stickSteer) > 0.08) steer = stickSteer;
     if (Math.abs(stickPitch) > 0.08) gliderPitch = stickPitch;
-    if (lTrig > 0.1) brakeOrDrift = Math.max(brakeOrDrift, lTrig);
+    if (lTrig > 0.1) {
+      drift = Math.max(drift, lTrig);
+      brake = Math.max(brake, lTrig);
+    }
     if (rTrig > 0.05) throttle = Math.max(throttle, rTrig);
   }
 
@@ -1510,7 +1516,9 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
   return {
     steer: clamp(steer, -1, 1),
     throttle,
-    brakeOrDrift,
+    drift,
+    brake,
+    brakeOrDrift: Math.max(drift, brake),
     gliderPitch: clamp(gliderPitch, -1, 1),
     rearAim,
   };
@@ -2182,8 +2190,12 @@ debugUnlockToggle?.addEventListener('change', () => {
 });
 
 playDesktopBtn?.addEventListener('click', () => {
+  document.activeElement?.blur?.();
   if (gpState.mode === 'cup') startGrandPrixCup();
   else startStageRace(gpState.stageIndex);
+});
+document.getElementById('top-bar')?.addEventListener('click', (e) => {
+  if (e.target?.closest?.('button')) e.target.closest('button').blur();
 });
 btnOpenMenu?.addEventListener('click', returnToMenu);
 btnReturnMenu?.addEventListener('click', returnToMenu);
@@ -2215,19 +2227,47 @@ sfxVolInput?.addEventListener('input', () => {
   persistSaveData();
   sound.setSfxVolume(v);
 });
+for (const slider of [musicVolInput, sfxVolInput]) {
+  slider?.addEventListener('change', () => slider.blur());
+  slider?.addEventListener('pointerup', () => slider.blur());
+}
 // First-gesture Web Audio unlock across desktop touch, mouse, and keyboard
 ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
   window.addEventListener(evt, () => sound.unlock(), { once: true, passive: true });
 });
 btnRetryStage?.addEventListener('click', () => {
+  document.activeElement?.blur?.();
   if (gpState.phase === 'podium') startGrandPrixCup();
   else startStageRace(gpState.stageIndex);
 });
-btnNextStage?.addEventListener('click', handlePostRaceTrigger);
+btnNextStage?.addEventListener('click', () => {
+  document.activeElement?.blur?.();
+  handlePostRaceTrigger();
+});
 
 window.addEventListener('keydown', (e) => {
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) {
+  if (
+    e.target &&
+    (e.target.tagName === 'TEXTAREA' ||
+      e.target.isContentEditable ||
+      (e.target.tagName === 'INPUT' && e.target.type !== 'range'))
+  ) {
     return;
+  }
+  if (e.code === 'MetaLeft' || e.code === 'MetaRight') {
+    keys.clear();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (
+    gpState.phase !== 'menu' &&
+    (e.code === 'ArrowUp' ||
+      e.code === 'ArrowDown' ||
+      e.code === 'ArrowLeft' ||
+      e.code === 'ArrowRight' ||
+      e.code === 'Space')
+  ) {
+    e.preventDefault();
   }
   sound.unlock();
   keys.add(e.code);
@@ -2249,6 +2289,19 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => {
+  keys.clear();
+  mouseLook.dragging = false;
+});
+window.addEventListener('pointercancel', () => {
+  mouseLook.dragging = false;
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    keys.clear();
+    mouseLook.dragging = false;
+  }
+});
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (renderer.xr.isPresenting) return;
@@ -2345,6 +2398,12 @@ function animate(now) {
       gpState.xrCalibrated = true;
     }
   } else {
+    if (!mouseLook.dragging && gpState.phase === 'racing' && !vrSocialTerminal.visible) {
+      mouseLook.yaw = lerp(mouseLook.yaw, 0, clamp(dt * 3.5, 0, 1));
+      mouseLook.pitch = lerp(mouseLook.pitch, 0, clamp(dt * 3.5, 0, 1));
+      if (Math.abs(mouseLook.yaw) < 0.001) mouseLook.yaw = 0;
+      if (Math.abs(mouseLook.pitch) < 0.001) mouseLook.pitch = 0;
+    }
     camera.rotation.order = 'YXZ';
     camera.rotation.y = mouseLook.yaw;
     camera.rotation.x = mouseLook.pitch;
