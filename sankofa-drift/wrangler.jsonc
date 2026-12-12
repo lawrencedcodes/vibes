@@ -1,0 +1,22 @@
+{
+  // SANKOFA DRIFT VR: Solar Skiff Grand Prix — Cloudflare Workers + Static Assets + KV Config
+  // Quick Deploy:
+  //   1. npx wrangler kv namespace create LEADERBOARD_KV
+  //   2. Paste the returned "id" into kv_namespaces[0].id below
+  //   3. npx wrangler deploy
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sankofa-drift-vr",
+  "main": "worker.js",
+  "compatibility_date": "2025-02-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "LEADERBOARD_KV",
+      "id": "REPLACE_WITH_LEADERBOARD_KV_ID"
+    }
+  ]
+}

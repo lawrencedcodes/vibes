@@ -773,6 +773,401 @@
       gap: 10px;
     }
 
+    /* Pilot Callsign Profile Strip, Virtual Keypad & Global Holo-Leaderboard */
+    .pilot-profile-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: rgba(16, 12, 34, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+    }
+
+    .pilot-badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .pilot-callsign-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.25), rgba(56, 189, 248, 0.2));
+      border: 1px solid var(--gold);
+      color: #fff8df;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pilot-preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .preset-chip {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+
+    .preset-chip[aria-pressed="true"] {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.22);
+      color: #f0f9ff;
+    }
+
+    .virtual-keypad-panel {
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(8, 10, 24, 0.94);
+      border: 1px solid var(--cyan);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .virtual-keypad-panel.hidden {
+      display: none;
+    }
+
+    .keypad-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .keypad-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .keypad-text-input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff8df;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+
+    .keypad-key {
+      padding: 7px 4px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .keypad-key:hover {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.2);
+    }
+
+    .keypad-key.action {
+      grid-column: span 2;
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .keypad-key.confirm {
+      grid-column: span 3;
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
+      color: #ecfdf5;
+    }
+
+    .leaderboard-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 10, 26, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      margin-bottom: 14px;
+    }
+
+    .lb-status-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+    }
+
+    .lb-status-pill.offline {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
+
+    .lb-records-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 8px 0 10px;
+      padding-right: 2px;
+    }
+
+    .lb-row {
+      display: grid;
+      grid-template-columns: 38px 1fr auto auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+    }
+
+    .lb-row.active-rival {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.16);
+    }
+
+    .lb-rank {
+      font-weight: 900;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lb-rank.r1 { color: #facc15; }
+    .lb-rank.r2 { color: #e2e8f0; }
+    .lb-rank.r3 { color: #fb923c; }
+
+    .lb-pilot {
+      font-weight: 800;
+      color: #fff8df;
+      letter-spacing: 0.05em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-rig-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      font-size: 10px;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .lb-rig-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .lb-time {
+      font-weight: 800;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      min-width: 58px;
+      text-align: right;
+    }
+
+    .lb-ghost-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .lb-ghost-btn[aria-pressed="true"] {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.28);
+      color: #fff8df;
+    }
+
+    .challenge-entry-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .challenge-code-input {
+      width: 150px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 197, 66, 0.4);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff8df;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .rank-celebration-banner {
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(245, 197, 66, 0.28));
+      color: #fffbeb;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      animation: rankClimbPop 0.7s ease-out;
+    }
+
+    .rank-celebration-banner.hidden,
+    .challenge-code-card.hidden {
+      display: none;
+    }
+
+    @keyframes rankClimbPop {
+      0% { transform: scale(0.86); opacity: 0.2; }
+      60% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .challenge-code-card {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      background: rgba(14, 16, 36, 0.88);
+      text-align: center;
+    }
+
+    .challenge-code-display {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: rgba(245, 197, 66, 0.12);
+      border: 1px solid rgba(245, 197, 66, 0.4);
+      margin: 6px 0;
+    }
+
+    .challenge-code-display.large {
+      font-size: 36px;
+      padding: 8px 18px;
+    }
+
+    .challenge-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .copy {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .copy-button {
+      min-inline-size: 24px;
+      min-block-size: 24px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: rgba(56, 189, 248, 0.18);
+      color: #f0f9ff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .copy-button[data-copied] {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.26);
+    }
+
+    .copy-button[data-failed] {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.26);
+    }
+
+    .copy .tip {
+      position: absolute;
+      inset-block-end: calc(100% + 6px);
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .copy-button[data-copied] + .tip,
+    .copy-button[data-failed] + .tip {
+      opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rank-celebration-banner {
+        animation: none;
+      }
+    }
+
     #bottom-hint {
       position: absolute;
       bottom: 76px;
@@ -825,6 +1220,26 @@
       <p class="subtitle">
         Solar Skiff Grand Prix — Pilot selectable Afrofuturist Solar Skiffs across 5 dynamic African circuits with stage hazards, aerial glider shortcuts, and the Sovereign Championship Cup.
       </p>
+
+      <div class="pilot-profile-strip" role="group" aria-label="Pilot Callsign Profile">
+        <div class="pilot-badge-wrap">
+          <span style="color:var(--muted);font-weight:700;letter-spacing:0.06em;">PILOT CALLSIGN</span>
+          <span id="pilot-callsign-badge" class="pilot-callsign-badge">SOLAR-01</span>
+        </div>
+        <div id="pilot-preset-row" class="pilot-preset-row"></div>
+        <button id="btn-toggle-keypad" class="mini-btn" type="button" aria-expanded="false">Custom Keypad</button>
+      </div>
+
+      <div id="virtual-keypad-panel" class="virtual-keypad-panel hidden" role="group" aria-label="VR and Desktop Virtual Keypad">
+        <div class="keypad-header">
+          <span id="keypad-mode-label">EDIT PILOT CALLSIGN (3–12 CHARS)</span>
+          <button id="btn-close-keypad" class="mini-btn" type="button">Done</button>
+        </div>
+        <div class="keypad-input-row">
+          <input id="keypad-text-input" class="keypad-text-input" type="text" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Callsign or Challenge Code input" />
+        </div>
+        <div id="virtual-keypad-grid" class="keypad-grid"></div>
+      </div>
 
       <div class="controls-grid">
         <div class="ctrl-box">
@@ -901,6 +1316,28 @@
         <div id="workshop-livery-row" class="livery-row" role="group" aria-label="Afrofuturist Livery and Trail Studio"></div>
       </div>
 
+      <div id="global-leaderboard-panel" class="leaderboard-box" aria-label="Global Time Trial Leaderboard">
+        <div class="stage-debug-header" style="margin-bottom:6px;">
+          <span>Global Time Trial Top 10 · <strong id="lb-config-label" style="color:var(--gold);">Neo-Meroë · Forward · Day</strong></span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="lb-status-pill" class="lb-status-pill">SYNCING...</span>
+            <button id="btn-lb-refresh" class="mini-btn" type="button">Refresh</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#cbd5e1;margin-bottom:4px;">
+          <span>Active World Ghost: <strong id="lb-active-rival-pill" style="color:#f5c542;">#1 SANKOFA</strong></span>
+          <span style="color:var(--cyan);">Cyan = Personal Best · Gold = World Rival</span>
+        </div>
+        <div id="lb-records-list" class="lb-records-list"></div>
+        <div class="challenge-entry-row">
+          <span style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.06em;">RIVAL CODE:</span>
+          <input id="challenge-code-input" class="challenge-code-input" type="text" maxlength="6" placeholder="KENTE7" autocomplete="off" spellcheck="false" aria-label="6-character Challenge Code" />
+          <button id="btn-challenge-keypad" class="mini-btn" type="button">Keypad</button>
+          <button id="btn-load-challenge" class="mini-btn" type="button" style="border-color:var(--gold);color:#fff8df;">Race Code Ghost</button>
+          <span id="challenge-code-status" style="font-size:11px;color:var(--muted);"></span>
+        </div>
+      </div>
+
       <div class="launch-row">
         <button id="play-desktop-btn" class="primary-btn" type="button">
           Start 5-Stage Grand Prix Cup
@@ -919,6 +1356,7 @@
       </div>
       <div class="hud-actions">
         <button id="btn-open-menu" class="mini-btn" type="button">Stages / Menu</button>
+        <button id="btn-toggle-vr-lb" class="mini-btn" type="button">Holo LB</button>
         <button id="btn-ctrl-mode" class="mini-btn" type="button">Mode: Tactile VR</button>
         <button id="btn-audio-output" class="mini-btn" type="button">Out: Headphones</button>
         <button id="btn-recenter" class="mini-btn" type="button">Reset View</button>
@@ -942,6 +1380,19 @@
     <div class="kente-strip" aria-hidden="true"></div>
     <h2 id="result-title">RACE COMPLETE</h2>
     <p id="result-sub"></p>
+    <div id="result-rank-celebration" class="rank-celebration-banner hidden" role="status"></div>
+    <div id="result-challenge-card" class="challenge-code-card hidden">
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:var(--cyan);">SHAREABLE 30-DAY RIVAL CHALLENGE CODE</div>
+      <div id="result-challenge-code" class="challenge-code-display">------</div>
+      <div id="result-challenge-meta" style="font-size:11px;color:var(--muted);"></div>
+      <div class="challenge-actions">
+        <span class="copy">
+          <button id="btn-copy-challenge-code" type="button" class="copy-button" command="--copy" commandfor="result-challenge-code" aria-label="Copy challenge code to clipboard">COPY CODE</button>
+          <span class="tip" role="status"></span>
+        </span>
+        <button id="btn-show-large-code" type="button" class="mini-btn">Show Large</button>
+      </div>
+    </div>
     <div id="standings-list"></div>
     <div class="result-actions">
       <button id="btn-retry-stage" class="mini-btn" style="flex:1;padding:12px;" type="button">Retry Stage</button>
@@ -961,6 +1412,17 @@
     const TRACK_SAMPLES = 360;
     const CUP_POINTS = [15, 12, 9, 6];
     const SAVE_KEY = 'sankofa_drift_vr_save_v1';
+    const LOCAL_CHALLENGES_KEY = 'sankofa_local_challenges_v1';
+    const CALLSIGN_PRESETS = ['SOLAR-01', 'SANKOFA', 'AKOMA', 'NYAME', 'ASHANTI', 'NUBIA'];
+
+    function sanitizeCallsign(raw) {
+      const cleaned = String(raw || '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, '')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 12);
+      return cleaned.length >= 3 ? cleaned : 'SOLAR-01';
+    }
 
     const PLAYABLE_SKIFFS = [
       {
@@ -1374,6 +1836,7 @@
 
     function getDefaultSaveData() {
       return {
+        callsign: 'SOLAR-01',
         unlockedStage: 0,
         unlockedSkiffs: ['kaelo'],
         selectedSkiff: 'kaelo',
@@ -1429,6 +1892,7 @@
           : [];
 
         return {
+          callsign: sanitizeCallsign(parsed.callsign),
           unlockedStage: clamp(Number(parsed.unlockedStage) || 0, 0, 4),
           unlockedSkiffs,
           selectedSkiff,
@@ -1461,6 +1925,657 @@
       } catch {
         // Ignore storage quota / private mode failures gracefully
       }
+    }
+
+    // =========================================================================
+    // 1B. ASYNCHRONOUS SOCIAL API, OFFLINE FALLBACK & INT16ARRAY GHOST CODEC
+    // =========================================================================
+    const MAX_GHOST_ENCODE_FRAMES = 1480; // 12 + 1480*8 = 11,852 bytes (< 12 KB)
+    const LOCAL_SEED_PILOTS = [
+      { callsign: 'SANKOFA', skiffId: 'kwame', liveryId: 'kente', mult: 1.000 },
+      { callsign: 'NYAME', skiffId: 'zuri', liveryId: 'eclipse', mult: 1.024 },
+      { callsign: 'ASHANTI', skiffId: 'kaelo', liveryId: 'ndebele', mult: 1.048 },
+      { callsign: 'NUBIA', skiffId: 'zuri', liveryId: 'sahel', mult: 1.075 },
+      { callsign: 'AKOMA', skiffId: 'kaelo', liveryId: 'vanguard', mult: 1.104 },
+      { callsign: 'SOLAR-01', skiffId: 'kwame', liveryId: 'eclipse', mult: 1.135 },
+      { callsign: 'MEROE-IX', skiffId: 'kaelo', liveryId: 'kente', mult: 1.168 },
+      { callsign: 'ADINKRA', skiffId: 'zuri', liveryId: 'ndebele', mult: 1.202 },
+      { callsign: 'KILIMA', skiffId: 'kwame', liveryId: 'sahel', mult: 1.238 },
+      { callsign: 'SAVANNA', skiffId: 'kaelo', liveryId: 'vanguard', mult: 1.275 },
+    ];
+    const LOCAL_GOLD_BASE_MS = {
+      meroe: 68400,
+      serengeti: 70200,
+      kilimanjaro: 69100,
+      victoria: 72600,
+      caldera: 74800,
+    };
+
+    function encodeGhostFramesToBase64(frames) {
+      if (!Array.isArray(frames) || frames.length < 4) return null;
+      let sampled = frames;
+      let hzTenths = 150;
+      if (frames.length > MAX_GHOST_ENCODE_FRAMES) {
+        const resampled = [];
+        const step = (frames.length - 1) / (MAX_GHOST_ENCODE_FRAMES - 1);
+        for (let i = 0; i < MAX_GHOST_ENCODE_FRAMES; i++) {
+          resampled.push(frames[Math.min(frames.length - 1, Math.round(i * step))]);
+        }
+        const totalSec = Math.max(1, frames.length / 15);
+        hzTenths = clamp(Math.round((resampled.length / totalSec) * 10), 10, 150);
+        sampled = resampled;
+      }
+
+      const count = sampled.length;
+      const i16 = new Int16Array(6 + count * 4);
+      const x0 = clamp(Math.round(sampled[0][0] || 0), -32767, 32767);
+      const y0 = clamp(Math.round(sampled[0][1] || 0), -32767, 32767);
+      const z0 = clamp(Math.round(sampled[0][2] || 0), -32767, 32767);
+
+      i16[0] = 0x5344;
+      i16[1] = (1 & 0x0f) | ((hzTenths & 0x0fff) << 4);
+      i16[2] = count;
+      i16[3] = x0;
+      i16[4] = y0;
+      i16[5] = z0;
+
+      let accX = x0;
+      let accY = y0;
+      let accZ = z0;
+
+      for (let i = 0; i < count; i++) {
+        const f = sampled[i];
+        const curX = Math.round(f[0] || 0);
+        const curY = Math.round(f[1] || 0);
+        const curZ = Math.round(f[2] || 0);
+        const dx = clamp(curX - accX, -127, 127);
+        const dy = clamp(curY - accY, -127, 127);
+        const dz = clamp(curZ - accZ, -127, 127);
+        accX += dx;
+        accY += dy;
+        accZ += dz;
+
+        const p7 = clamp(Math.round((f[4] || 0) * 0.4), -63, 63);
+        const boostBit = f[6] ? 0x80 : 0;
+        const hRad = (f[3] || 0) * 0.01;
+        const hWrap = Math.atan2(Math.sin(hRad), Math.cos(hRad));
+        const hMrad = clamp(Math.round(hWrap * 1000), -3142, 3142);
+        const bMrad = clamp(Math.round((f[5] || 0) * 10), -3142, 3142);
+
+        const base = 6 + i * 4;
+        i16[base] = (dx & 0xff) | ((dy & 0xff) << 8);
+        i16[base + 1] = (dz & 0xff) | (((boostBit | (p7 & 0x7f)) & 0xff) << 8);
+        i16[base + 2] = hMrad;
+        i16[base + 3] = bMrad;
+      }
+
+      const bytes = new Uint8Array(i16.buffer, i16.byteOffset, i16.byteLength);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 8192) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      return btoa(bin);
+    }
+
+    function decodeGhostPayloadFromBase64(b64) {
+      if (typeof b64 !== 'string' || b64.length < 16) return null;
+      try {
+        const bin = atob(b64);
+        const byteLen = bin.length - (bin.length % 2);
+        if (byteLen < 12) return null;
+        const bytes = new Uint8Array(byteLen);
+        for (let i = 0; i < byteLen; i++) bytes[i] = bin.charCodeAt(i);
+        const i16 = new Int16Array(bytes.buffer);
+        if ((i16[0] & 0xffff) !== 0x5344) return null;
+        const hzTenths = ((i16[1] & 0xffff) >>> 4) || 150;
+        const hz = hzTenths / 10;
+        const maxCount = Math.floor((i16.length - 6) / 4);
+        const count = clamp(i16[2], 0, maxCount);
+        if (count < 4) return null;
+
+        let accX = i16[3];
+        let accY = i16[4];
+        let accZ = i16[5];
+        const frames = new Array(count);
+
+        for (let i = 0; i < count; i++) {
+          const base = 6 + i * 4;
+          const w0 = i16[base];
+          const w1 = i16[base + 1];
+          const dx = ((w0 & 0xff) << 24) >> 24;
+          const dy = (((w0 >> 8) & 0xff) << 24) >> 24;
+          const dz = ((w1 & 0xff) << 24) >> 24;
+          const hi = (w1 >> 8) & 0xff;
+          const boost = (hi & 0x80) !== 0 ? 1 : 0;
+          const rawP = hi & 0x7f;
+          const p7 = rawP & 0x40 ? rawP - 128 : rawP;
+          accX += dx;
+          accY += dy;
+          accZ += dz;
+          const hCrad = Math.round(i16[base + 2] * 0.1);
+          const pCrad = Math.round(p7 / 0.4);
+          const bCrad = Math.round(i16[base + 3] * 0.1);
+          frames[i] = [accX, accY, accZ, hCrad, pCrad, bCrad, boost];
+        }
+        return { hz, frames };
+      } catch {
+        return null;
+      }
+    }
+
+    async function apiFetchJson(url, options = {}, timeoutMs = 5000) {
+      if (window.location.protocol === 'file:') {
+        throw new Error('Offline file protocol');
+      }
+      const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(timeoutMs)
+        : undefined;
+      let fallbackController = null;
+      let timerId = null;
+      if (!signal && typeof AbortController !== 'undefined') {
+        fallbackController = new AbortController();
+        timerId = setTimeout(() => fallbackController.abort(), timeoutMs);
+      }
+      try {
+        const res = await fetch(url, {
+          ...options,
+          signal: signal || fallbackController?.signal,
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.error || `HTTP ${res.status}`);
+        }
+        return await res.json();
+      } finally {
+        if (timerId !== null) clearTimeout(timerId);
+      }
+    }
+
+    function readLocalChallengesMap() {
+      try {
+        const raw = window.localStorage?.getItem(LOCAL_CHALLENGES_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalChallengeDoc(doc) {
+      if (!doc || !doc.code) return;
+      try {
+        const map = readLocalChallengesMap();
+        map[doc.code] = doc;
+        const keys = Object.keys(map);
+        if (keys.length > 24) {
+          keys.sort((a, b) => (map[a].timestamp || 0) - (map[b].timestamp || 0));
+          for (let i = 0; i < keys.length - 24; i++) delete map[keys[i]];
+        }
+        window.localStorage?.setItem(LOCAL_CHALLENGES_KEY, JSON.stringify(map));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function generateOfflineChallengeCode() {
+      const roots = ['KENTE', 'MEROE', 'AKOMA', 'NYAME', 'NUBIA', 'SOLAR', 'SAHEL'];
+      const digits = '23456789';
+      const root = roots[Math.floor(Math.random() * roots.length)];
+      const d = digits[Math.floor(Math.random() * digits.length)];
+      return `${root}${d}`;
+    }
+
+    function getCurrentTrackApiParams() {
+      const st = STAGES[typeof gpState !== 'undefined' ? gpState.stageIndex : 0] || STAGES[0];
+      const flags = typeof getActiveTrackVariantFlags === 'function'
+        ? getActiveTrackVariantFlags()
+        : { isReverse: false, isNightStorm: false };
+      return {
+        stageIndex: st.index,
+        track: st.theme,
+        dir: flags.isReverse ? 'rev' : 'fwd',
+        weather: flags.isNightStorm ? 'night' : 'day',
+      };
+    }
+
+    function getTrackConfigKey(track, dir, weather) {
+      return `${track}:${dir}:${weather}`;
+    }
+
+    function buildLocalOfflineLeaderboard(track, dir, weather) {
+      const base = LOCAL_GOLD_BASE_MS[track] || 70000;
+      const variantFactor = (dir === 'rev' ? 1.018 : 1.0) * (weather === 'night' ? 1.025 : 1.0);
+      const entries = LOCAL_SEED_PILOTS.map((p, idx) => {
+        const lapTimeMs = Math.round(base * variantFactor * p.mult);
+        const splitTimesMs = [];
+        for (let s = 1; s <= 12; s++) splitTimesMs.push(Math.round((lapTimeMs * s) / 12));
+        return {
+          callsign: p.callsign,
+          skiffId: p.skiffId,
+          liveryId: p.liveryId,
+          lapTimeMs,
+          bestLapMs: Math.round(lapTimeMs * 0.326),
+          splitTimesMs,
+          hasGhost: true,
+          isSeed: true,
+          ghostId: `seed_${track}_${dir}_${weather}_${idx}`,
+          timestamp: Date.now() - idx * 3600000,
+        };
+      });
+
+      const stIdx = STAGES.findIndex((s) => s.theme === track);
+      if (stIdx >= 0 && typeof getTTVariantKey === 'function') {
+        const vKey = `s${stIdx}_${dir === 'rev' ? 'rev' : 'fwd'}${weather === 'night' ? '_ns' : '_day'}`;
+        const localRec = saveData.ttRecords?.[vKey];
+        if (localRec && Number.isFinite(localRec.bestTime)) {
+          entries.push({
+            callsign: sanitizeCallsign(saveData.callsign),
+            skiffId: saveData.selectedSkiff || 'kaelo',
+            liveryId: saveData.selectedLivery || 'vanguard',
+            lapTimeMs: Math.round(localRec.bestTime * 1000),
+            bestLapMs: Math.round((localRec.bestLap || localRec.bestTime / 3) * 1000),
+            splitTimesMs: Array.isArray(localRec.splits) ? localRec.splits.map((s) => Math.round(s * 1000)) : [],
+            hasGhost: Array.isArray(localRec.frames) && localRec.frames.length > 8,
+            isSeed: false,
+            isLocalPB: true,
+            localFrames: localRec.frames || null,
+            ghostId: `local_pb_${vKey}`,
+            timestamp: Date.now(),
+          });
+        }
+      }
+
+      entries.sort((a, b) => a.lapTimeMs - b.lapTimeMs);
+      return entries.slice(0, 10).map((r, i) => ({ ...r, rank: i + 1 }));
+    }
+
+    const socialState = {
+      online: false,
+      loading: false,
+      statusText: 'SYNCING...',
+      cacheByKey: {},
+      activeKey: '',
+      activeRecords: [],
+      selectedRivalByKey: {},
+      loadedRivalGhost: null,
+      ghostPayloadCache: {},
+      lastSubmission: null,
+      lastChallengeCode: null,
+      keypadTarget: 'callsign', // 'callsign' | 'challenge'
+      keypadOpen: false,
+    };
+
+    function getSelectedRivalForCurrentTrack() {
+      const { track, dir, weather } = getCurrentTrackApiParams();
+      const key = getTrackConfigKey(track, dir, weather);
+      return socialState.selectedRivalByKey[key] || null;
+    }
+
+    async function selectRivalGhost(record, autoFetch = true) {
+      const { track, dir, weather } = getCurrentTrackApiParams();
+      const key = getTrackConfigKey(track, dir, weather);
+      if (!record) {
+        delete socialState.selectedRivalByKey[key];
+        socialState.loadedRivalGhost = null;
+        if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+        if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+        return null;
+      }
+
+      const prev = socialState.selectedRivalByKey[key];
+      const isSame = prev && ((record.ghostId && prev.ghostId === record.ghostId) || (!record.ghostId && prev.callsign === record.callsign && prev.rank === record.rank));
+      if (isSame && !record.isChallenge && !autoFetch) {
+        delete socialState.selectedRivalByKey[key];
+        socialState.loadedRivalGhost = null;
+        if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+        if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+        return null;
+      }
+
+      socialState.selectedRivalByKey[key] = record;
+      let decoded = null;
+
+      if (record.decodedFrames && record.decodedFrames.length > 4) {
+        decoded = { hz: record.ghostHz || 15, frames: record.decodedFrames };
+      } else if (record.localFrames && record.localFrames.length > 4) {
+        decoded = { hz: 15, frames: record.localFrames };
+      } else if (record.ghostId && !record.isSeed && !String(record.ghostId).startsWith('local_')) {
+        if (socialState.ghostPayloadCache[record.ghostId]) {
+          decoded = socialState.ghostPayloadCache[record.ghostId];
+        } else if (autoFetch) {
+          try {
+            const ghostDoc = await apiFetchJson(`/api/ghost/${encodeURIComponent(record.ghostId)}`, {}, 5000);
+            if (ghostDoc && ghostDoc.ghostPayload) {
+              decoded = decodeGhostPayloadFromBase64(ghostDoc.ghostPayload);
+              if (decoded) socialState.ghostPayloadCache[record.ghostId] = decoded;
+            }
+          } catch {
+            // Fall back smoothly to deterministic rival pace simulation
+          }
+        }
+      }
+
+      socialState.loadedRivalGhost = {
+        key,
+        rank: record.rank || null,
+        callsign: sanitizeCallsign(record.callsign),
+        skiffId: record.skiffId || 'kaelo',
+        liveryId: record.liveryId || 'vanguard',
+        lapTimeMs: record.lapTimeMs,
+        splitTimesMs: Array.isArray(record.splitTimesMs) ? record.splitTimesMs : [],
+        isSeed: Boolean(record.isSeed),
+        isChallenge: Boolean(record.isChallenge),
+        challengeCode: record.challengeCode || null,
+        frames: decoded?.frames || null,
+        hz: decoded?.hz || 15,
+      };
+
+      if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+      if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+      return socialState.loadedRivalGhost;
+    }
+
+    async function fetchTrackLeaderboard(force = false) {
+      const { track, dir, weather } = getCurrentTrackApiParams();
+      const key = getTrackConfigKey(track, dir, weather);
+      socialState.activeKey = key;
+
+      if (!force && socialState.cacheByKey[key] && Date.now() - socialState.cacheByKey[key].fetchedAt < 12000) {
+        socialState.activeRecords = socialState.cacheByKey[key].records;
+        if (!socialState.selectedRivalByKey[key] && socialState.activeRecords.length > 0) {
+          await selectRivalGhost(socialState.activeRecords[0], false);
+        }
+        if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+        if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+        return socialState.activeRecords;
+      }
+
+      socialState.loading = true;
+      socialState.statusText = 'SYNCING...';
+      if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+
+      try {
+        const qs = new URLSearchParams({ track, dir, weather }).toString();
+        const data = await apiFetchJson(`/api/leaderboard?${qs}`, {}, 5000);
+        const records = Array.isArray(data?.records) ? data.records : buildLocalOfflineLeaderboard(track, dir, weather);
+        socialState.online = true;
+        socialState.statusText = 'CLOUDFLARE KV LIVE';
+        socialState.cacheByKey[key] = { records, fetchedAt: Date.now() };
+        socialState.activeRecords = records;
+      } catch {
+        socialState.online = false;
+        socialState.statusText = 'OFFLINE LOCAL';
+        const fallback = buildLocalOfflineLeaderboard(track, dir, weather);
+        socialState.activeRecords = fallback;
+      } finally {
+        socialState.loading = false;
+      }
+
+      if (!socialState.selectedRivalByKey[key] && socialState.activeRecords.length > 0) {
+        await selectRivalGhost(socialState.activeRecords[0], false);
+      } else if (socialState.selectedRivalByKey[key] && socialState.loadedRivalGhost?.key !== key) {
+        await selectRivalGhost(socialState.selectedRivalByKey[key], false);
+      }
+
+      if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+      if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+      return socialState.activeRecords;
+    }
+
+    async function loadChallengeByCode(rawCode) {
+      const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length !== 6) {
+        return { ok: false, error: 'Enter a 6-character challenge code (e.g. KENTE7).' };
+      }
+
+      let doc = null;
+      try {
+        doc = await apiFetchJson(`/api/challenge/${encodeURIComponent(code)}`, {}, 5000);
+        socialState.online = true;
+      } catch {
+        const localMap = readLocalChallengesMap();
+        doc = localMap[code] || null;
+      }
+
+      if (!doc) {
+        return { ok: false, error: `Challenge code ${code} not found or expired.` };
+      }
+
+      const stageIdx = Math.max(0, STAGES.findIndex((s) => s.theme === doc.track));
+      const isRev = doc.dir === 'rev';
+      const isNight = doc.weather === 'night';
+
+      if (typeof gpState !== 'undefined') {
+        gpState.stageIndex = stageIdx;
+        if (isRev && gpState.cupClass === '150cc') {
+          gpState.isReverse = true;
+        } else if (!isRev && gpState.cupClass === '200cc_mirror') {
+          gpState.cupClass = '200cc';
+          saveData.cupClass = '200cc';
+        }
+        gpState.isReverse = isRev;
+        gpState.weatherMode = isNight ? 'nightStorm' : 'day';
+        gpState.mode = 'timeTrial';
+      }
+
+      const decoded = doc.ghostPayload ? decodeGhostPayloadFromBase64(doc.ghostPayload) : null;
+      const challengeRecord = {
+        rank: null,
+        callsign: sanitizeCallsign(doc.callsign),
+        skiffId: doc.skiffId || 'kaelo',
+        liveryId: doc.liveryId || 'vanguard',
+        lapTimeMs: Number(doc.lapTimeMs) || 70000,
+        bestLapMs: Number(doc.bestLapMs) || 23000,
+        splitTimesMs: Array.isArray(doc.splitTimesMs) ? doc.splitTimesMs : [],
+        hasGhost: Boolean(decoded),
+        isSeed: false,
+        isChallenge: true,
+        challengeCode: code,
+        ghostId: doc.ghostId || null,
+        decodedFrames: decoded?.frames || null,
+        ghostHz: decoded?.hz || 15,
+      };
+
+      const cfgKey = getTrackConfigKey(STAGES[stageIdx].theme, doc.dir || 'fwd', doc.weather || 'day');
+      socialState.selectedRivalByKey[cfgKey] = challengeRecord;
+      socialState.loadedRivalGhost = {
+        key: cfgKey,
+        rank: null,
+        callsign: challengeRecord.callsign,
+        skiffId: challengeRecord.skiffId,
+        liveryId: challengeRecord.liveryId,
+        lapTimeMs: challengeRecord.lapTimeMs,
+        splitTimesMs: challengeRecord.splitTimesMs,
+        isSeed: false,
+        isChallenge: true,
+        challengeCode: code,
+        frames: decoded?.frames || null,
+        hz: decoded?.hz || 15,
+      };
+
+      if (typeof setRaceMode === 'function') setRaceMode('timeTrial');
+      if (typeof gpState !== 'undefined' && gpState.phase === 'menu' && typeof buildStageEnvironment === 'function') {
+        buildStageEnvironment(stageIdx);
+        placeRacersOnGrid();
+        refreshVariantControlsUI();
+        renderStageButtons();
+      }
+      await fetchTrackLeaderboard(true);
+      return { ok: true, challenge: challengeRecord };
+    }
+
+    async function submitTimeTrialScore({ lapTimeMs, bestLapMs, splitTimesMs, frames }) {
+      const { track, dir, weather } = getCurrentTrackApiParams();
+      const callsign = sanitizeCallsign(saveData.callsign);
+      const skiffId = saveData.selectedSkiff || 'kaelo';
+      const liveryId = saveData.selectedLivery || 'vanguard';
+      const ghostPayload = encodeGhostFramesToBase64(frames);
+
+      try {
+        const res = await apiFetchJson(
+          '/api/score',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              track,
+              dir,
+              weather,
+              callsign,
+              skiffId,
+              liveryId,
+              lapTimeMs: Math.round(lapTimeMs),
+              bestLapMs: Math.round(bestLapMs),
+              splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
+              ghostPayload,
+            }),
+          },
+          5000
+        );
+        socialState.online = true;
+        socialState.statusText = 'CLOUDFLARE KV LIVE';
+        const key = getTrackConfigKey(track, dir, weather);
+        if (Array.isArray(res.records)) {
+          socialState.cacheByKey[key] = { records: res.records, fetchedAt: Date.now() };
+          socialState.activeRecords = res.records;
+        }
+        socialState.lastSubmission = res;
+        socialState.lastChallengeCode = res.challengeCode || null;
+        if (res.challengeCode && ghostPayload) {
+          saveLocalChallengeDoc({
+            code: res.challengeCode,
+            track,
+            dir,
+            weather,
+            callsign,
+            skiffId,
+            liveryId,
+            lapTimeMs: Math.round(lapTimeMs),
+            bestLapMs: Math.round(bestLapMs),
+            splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
+            ghostPayload,
+            timestamp: Date.now(),
+          });
+        }
+        if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+        if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+        return { ...res, offline: false };
+      } catch {
+        socialState.online = false;
+        socialState.statusText = 'OFFLINE LOCAL';
+        const localBoard = buildLocalOfflineLeaderboard(track, dir, weather);
+        const myEntry = localBoard.find((r) => r.callsign === callsign && !r.isSeed);
+        const offlineCode = generateOfflineChallengeCode();
+        if (ghostPayload) {
+          saveLocalChallengeDoc({
+            code: offlineCode,
+            track,
+            dir,
+            weather,
+            callsign,
+            skiffId,
+            liveryId,
+            lapTimeMs: Math.round(lapTimeMs),
+            bestLapMs: Math.round(bestLapMs),
+            splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
+            ghostPayload,
+            timestamp: Date.now(),
+          });
+        }
+        const fallbackRes = {
+          ok: true,
+          offline: true,
+          track,
+          dir,
+          weather,
+          callsign,
+          lapTimeMs: Math.round(lapTimeMs),
+          rank: myEntry ? myEntry.rank : null,
+          previousRank: null,
+          improvedRank: Boolean(myEntry),
+          challengeCode: offlineCode,
+          records: localBoard,
+        };
+        socialState.lastSubmission = fallbackRes;
+        socialState.lastChallengeCode = offlineCode;
+        socialState.activeRecords = localBoard;
+        if (typeof renderGlobalLeaderboardUI === 'function') renderGlobalLeaderboardUI();
+        if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+        return fallbackRes;
+      }
+    }
+
+    async function requestChallengeCode({ lapTimeMs, bestLapMs, splitTimesMs, frames }) {
+      const { track, dir, weather } = getCurrentTrackApiParams();
+      const callsign = sanitizeCallsign(saveData.callsign);
+      const skiffId = saveData.selectedSkiff || 'kaelo';
+      const liveryId = saveData.selectedLivery || 'vanguard';
+      const ghostPayload = encodeGhostFramesToBase64(frames);
+      if (!ghostPayload) return { ok: false, error: 'No ghost frames available.' };
+
+      try {
+        const res = await apiFetchJson(
+          '/api/challenge',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              track,
+              dir,
+              weather,
+              callsign,
+              skiffId,
+              liveryId,
+              lapTimeMs: Math.round(lapTimeMs),
+              bestLapMs: Math.round(bestLapMs),
+              splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
+              ghostPayload,
+            }),
+          },
+          5000
+        );
+        socialState.lastChallengeCode = res.code;
+        saveLocalChallengeDoc({
+          code: res.code,
+          track,
+          dir,
+          weather,
+          callsign,
+          skiffId,
+          liveryId,
+          lapTimeMs: Math.round(lapTimeMs),
+          bestLapMs: Math.round(bestLapMs),
+          splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
+          ghostPayload,
+          timestamp: Date.now(),
+        });
+        return { ok: true, code: res.code, offline: false };
+      } catch {
+        const code = generateOfflineChallengeCode();
+        socialState.lastChallengeCode = code;
+        saveLocalChallengeDoc({
+          code,
+          track,
+          dir,
+          weather,
+          callsign,
+          skiffId,
+          liveryId,
+          lapTimeMs: Math.round(lapTimeMs),
+          bestLapMs: Math.round(bestLapMs),
+          splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
+          ghostPayload,
+          timestamp: Date.now(),
+        });
+        return { ok: true, code, offline: true };
+      }
+    }
+
+    function setPilotCallsign(raw) {
+      saveData.callsign = sanitizeCallsign(raw);
+      persistSaveData();
+      if (typeof renderPilotCallsignUI === 'function') renderPilotCallsignUI();
+      if (typeof markVRSocialTerminalDirty === 'function') markVRSocialTerminalDirty();
+      return saveData.callsign;
     }
 
     function getPartById(slot, id) {
@@ -4938,7 +6053,7 @@
       throttleGroup.add(throttleLeverPivot);
       body.add(throttleGroup);
 
-      // Three Interactive Tactile Console Buttons: Adinkra Horn, Instant VR Recenter, Control Mode Toggle
+      // Four Interactive Tactile Console Buttons: Adinkra Horn, VR Recenter, Control Mode, Holo Leaderboard
       const btnPlaqueCanvas = document.createElement('canvas');
       btnPlaqueCanvas.width = 512;
       btnPlaqueCanvas.height = 128;
@@ -4949,13 +6064,15 @@
       bpCtx.lineWidth = 4;
       bpCtx.strokeRect(3, 3, 506, 122);
       bpCtx.textAlign = 'center';
-      bpCtx.font = '800 22px system-ui, sans-serif';
+      bpCtx.font = '800 18px system-ui, sans-serif';
       bpCtx.fillStyle = '#f5c542';
-      bpCtx.fillText('HORN', 96, 106);
+      bpCtx.fillText('HORN', 76, 106);
       bpCtx.fillStyle = '#10b981';
-      bpCtx.fillText('RECENTER', 256, 106);
+      bpCtx.fillText('RECENTER', 196, 106);
       bpCtx.fillStyle = '#38bdf8';
-      bpCtx.fillText('TACTILE / STICK', 416, 106);
+      bpCtx.fillText('MODE', 316, 106);
+      bpCtx.fillStyle = '#c084fc';
+      bpCtx.fillText('HOLO LB', 436, 106);
       const btnPlaqueTex = new THREE.CanvasTexture(btnPlaqueCanvas);
       btnPlaqueTex.colorSpace = THREE.SRGBColorSpace;
 
@@ -4963,19 +6080,20 @@
       consoleBtnCluster.position.set(0, 0.562, -0.665);
       consoleBtnCluster.rotation.x = -0.35;
       const btnPlaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.46, 0.115),
+        new THREE.PlaneGeometry(0.52, 0.115),
         new THREE.MeshBasicMaterial({ map: btnPlaqueTex, transparent: true })
       );
       btnPlaque.rotation.x = -Math.PI / 2;
       btnPlaque.position.y = 0.002;
       consoleBtnCluster.add(btnPlaque);
 
-      const btnBaseGeo = new THREE.CylinderGeometry(0.036, 0.042, 0.016, 16);
-      const btnCapGeo = new THREE.CylinderGeometry(0.028, 0.03, 0.02, 16);
+      const btnBaseGeo = new THREE.CylinderGeometry(0.032, 0.038, 0.016, 16);
+      const btnCapGeo = new THREE.CylinderGeometry(0.025, 0.027, 0.02, 16);
       const consoleButtonSpecs = [
-        { id: 'horn', x: -0.145, color: 0xf5c542 },
-        { id: 'recenter', x: 0.0, color: 0x10b981 },
-        { id: 'modeToggle', x: 0.145, color: 0x38bdf8 },
+        { id: 'horn', x: -0.18, color: 0xf5c542 },
+        { id: 'recenter', x: -0.06, color: 0x10b981 },
+        { id: 'modeToggle', x: 0.06, color: 0x38bdf8 },
+        { id: 'social', x: 0.18, color: 0xc084fc },
       ];
       const consoleButtons = [];
       for (const spec of consoleButtonSpecs) {
@@ -5252,14 +6370,22 @@
               (player.pos.z - radarCenter.z) * radarScale
             );
             blip.material.color.set(player.def.hex);
-          } else if (i === 1 && ghostState.active) {
+          } else if (i === 1 && ghostState.pb.active) {
             blip.visible = true;
             blip.position.set(
-              (ghostSkiffMesh.position.x - radarCenter.x) * radarScale,
-              (ghostSkiffMesh.position.y - radarCenter.y) * radarScale + 0.006,
-              (ghostSkiffMesh.position.z - radarCenter.z) * radarScale
+              (pbGhostMesh.position.x - radarCenter.x) * radarScale,
+              (pbGhostMesh.position.y - radarCenter.y) * radarScale + 0.006,
+              (pbGhostMesh.position.z - radarCenter.z) * radarScale
             );
-            blip.material.color.setHex(ghostState.isPersonalBest ? 0xf5c542 : 0x38bdf8);
+            blip.material.color.setHex(0x38bdf8);
+          } else if (i === 2 && ghostState.rival.active) {
+            blip.visible = true;
+            blip.position.set(
+              (rivalGhostMesh.position.x - radarCenter.x) * radarScale,
+              (rivalGhostMesh.position.y - radarCenter.y) * radarScale + 0.006,
+              (rivalGhostMesh.position.z - radarCenter.z) * radarScale
+            );
+            blip.material.color.setHex(0xf5c542);
           } else {
             blip.visible = false;
           }
@@ -5418,6 +6544,363 @@
       ctx.fillText(footer, w / 2, 472);
       holoTex.needsUpdate = true;
       cupHoloBoard.visible = true;
+    }
+
+    // In-World 3D Diegetic Holo-Leaderboard & VR Laser-Pointer Callsign/Challenge Terminal
+    const vrSocialCanvas = document.createElement('canvas');
+    vrSocialCanvas.width = 1024;
+    vrSocialCanvas.height = 680;
+    const vrSocialCtx = vrSocialCanvas.getContext('2d');
+    const vrSocialTex = new THREE.CanvasTexture(vrSocialCanvas);
+    vrSocialTex.colorSpace = THREE.SRGBColorSpace;
+
+    const vrSocialTerminal = new THREE.Group();
+    vrSocialTerminal.position.set(0, 1.28, -1.85);
+    vrSocialTerminal.visible = false;
+    const vrSocialPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.88, 1.24),
+      new THREE.MeshBasicMaterial({ map: vrSocialTex, transparent: true, side: THREE.DoubleSide })
+    );
+    const vrSocialFrame = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.94, 1.30),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+    );
+    vrSocialFrame.position.z = -0.01;
+    vrSocialTerminal.add(vrSocialFrame, vrSocialPlane);
+    cockpitRig.add(vrSocialTerminal);
+
+    // VR Menu Laser Beam & Reticle Dot (visible only when Holo-Leaderboard Terminal is open in XR)
+    const vrMenuLaserGeo = new THREE.CylinderGeometry(0.003, 0.005, 1.0, 6);
+    vrMenuLaserGeo.rotateX(Math.PI / 2);
+    vrMenuLaserGeo.translate(0, 0, -0.5);
+    const vrMenuLaser = new THREE.Mesh(
+      vrMenuLaserGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xf5c542,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    vrMenuLaser.visible = false;
+    scene.add(vrMenuLaser);
+
+    const vrMenuDot = new THREE.Mesh(
+      new THREE.RingGeometry(0.012, 0.022, 16),
+      new THREE.MeshBasicMaterial({
+        color: 0xf5c542,
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthTest: false,
+      })
+    );
+    vrMenuDot.visible = false;
+    scene.add(vrMenuDot);
+
+    const _vrRaycaster = new THREE.Raycaster();
+    const _vrMouseNDC = new THREE.Vector2();
+
+    const vrTerminalState = {
+      mode: 'leaderboard', // 'leaderboard' | 'keypad'
+      keypadTarget: 'callsign', // 'callsign' | 'challenge'
+      keypadBuffer: '',
+      hoveredId: null,
+      dirty: true,
+      buttons: [],
+      triggerLatch: false,
+      statusMsg: 'POINT LASER & PULL TRIGGER TO SELECT CALLSIGN OR RACE GHOST',
+    };
+
+    function markVRSocialTerminalDirty() {
+      vrTerminalState.dirty = true;
+    }
+
+    function toggleVRSocialTerminal(forceOpen = null) {
+      const next = forceOpen === null ? !vrSocialTerminal.visible : Boolean(forceOpen);
+      vrSocialTerminal.visible = next;
+      if (next) {
+        cupHoloBoard.visible = false;
+        vrTerminalState.dirty = true;
+        fetchTrackLeaderboard();
+      } else {
+        vrMenuLaser.visible = false;
+        vrMenuDot.visible = false;
+      }
+      if (btnToggleVrLb) {
+        btnToggleVrLb.textContent = next ? 'Close LB' : 'Holo LB';
+      }
+    }
+
+    function addVRTermButton(id, x, y, w, h, onClick) {
+      vrTerminalState.buttons.push({ id, x, y, w, h, onClick });
+    }
+
+    function drawVRTermBtn(ctx, id, x, y, w, h, label, opts = {}) {
+      const hovered = vrTerminalState.hoveredId === id;
+      const active = Boolean(opts.active);
+      ctx.fillStyle = hovered
+        ? 'rgba(245, 197, 66, 0.36)'
+        : active
+        ? opts.activeFill || 'rgba(56, 189, 248, 0.28)'
+        : opts.fill || 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = hovered
+        ? '#fff8df'
+        : active
+        ? opts.activeBorder || '#f5c542'
+        : opts.border || 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = hovered || active ? 3 : 1.5;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = opts.textColor || '#f8fafc';
+      ctx.font = opts.font || '800 17px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x + w / 2, y + h / 2 + 6);
+    }
+
+    function renderVRSocialTerminal() {
+      if (!vrSocialTerminal.visible || !vrTerminalState.dirty) return;
+      vrTerminalState.dirty = false;
+      vrTerminalState.buttons = [];
+
+      const ctx = vrSocialCtx;
+      const W = 1024;
+      const H = 680;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(8, 7, 22, 0.94)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#f5c542';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, W - 6, H - 6);
+
+      // Top Kente ribbon
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(6, 6, 338, 8);
+      ctx.fillStyle = '#f5c542';
+      ctx.fillRect(344, 6, 336, 8);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(680, 6, 338, 8);
+
+      // Header Row: Pilot Badge + Online State + Action Buttons
+      const pilotTag = sanitizeCallsign(saveData.callsign);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '800 16px system-ui, sans-serif';
+      ctx.fillText('PILOT CALLSIGN', 28, 44);
+      ctx.fillStyle = '#f5c542';
+      ctx.font = '900 28px system-ui, sans-serif';
+      ctx.fillText(pilotTag, 28, 76);
+
+      ctx.fillStyle = socialState.online ? '#10b981' : '#f59e0b';
+      ctx.font = '800 14px system-ui, sans-serif';
+      ctx.fillText(socialState.online ? '● CLOUDFLARE KV LIVE' : '● OFFLINE LOCAL GHOSTS', 250, 74);
+
+      drawVRTermBtn(ctx, 'hdr_edit_tag', 460, 32, 134, 46, 'EDIT TAG', { border: '#38bdf8' });
+      addVRTermButton('hdr_edit_tag', 460, 32, 134, 46, () => {
+        vrTerminalState.mode = 'keypad';
+        vrTerminalState.keypadTarget = 'callsign';
+        vrTerminalState.keypadBuffer = sanitizeCallsign(saveData.callsign);
+        markVRSocialTerminalDirty();
+      });
+
+      drawVRTermBtn(ctx, 'hdr_code', 606, 32, 138, 46, 'ENTER CODE', { border: '#f5c542' });
+      addVRTermButton('hdr_code', 606, 32, 138, 46, () => {
+        vrTerminalState.mode = 'keypad';
+        vrTerminalState.keypadTarget = 'challenge';
+        vrTerminalState.keypadBuffer = '';
+        markVRSocialTerminalDirty();
+      });
+
+      drawVRTermBtn(ctx, 'hdr_race_tt', 756, 32, 146, 46, 'RACE TT NOW', {
+        active: true,
+        activeFill: 'rgba(16, 185, 129, 0.28)',
+        activeBorder: '#10b981',
+      });
+      addVRTermButton('hdr_race_tt', 756, 32, 146, 46, () => {
+        setRaceMode('timeTrial');
+        toggleVRSocialTerminal(false);
+        startStageRace(gpState.stageIndex);
+      });
+
+      drawVRTermBtn(ctx, 'hdr_close', 914, 32, 82, 46, 'CLOSE', { border: '#ef4444' });
+      addVRTermButton('hdr_close', 914, 32, 82, 46, () => toggleVRSocialTerminal(false));
+
+      // Preset Callsign Strip
+      CALLSIGN_PRESETS.forEach((preset, idx) => {
+        const bx = 28 + idx * 162;
+        const by = 92;
+        const bw = 152;
+        const bh = 36;
+        const bid = `preset_${idx}`;
+        drawVRTermBtn(ctx, bid, bx, by, bw, bh, preset, {
+          active: pilotTag === preset,
+          activeBorder: '#38bdf8',
+          font: '800 16px system-ui, sans-serif',
+        });
+        addVRTermButton(bid, bx, by, bw, bh, () => {
+          setPilotCallsign(preset);
+          vrTerminalState.statusMsg = `PILOT CALLSIGN SET TO ${preset}`;
+          markVRSocialTerminalDirty();
+        });
+      });
+
+      if (vrTerminalState.mode === 'keypad') {
+        const isChallenge = vrTerminalState.keypadTarget === 'challenge';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f5c542';
+        ctx.font = '900 22px system-ui, sans-serif';
+        ctx.fillText(isChallenge ? 'ENTER 6-CHARACTER RIVAL CHALLENGE CODE' : 'CUSTOMIZE PILOT CALLSIGN (3–12 CHARS)', 28, 166);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fillRect(28, 182, 968, 56);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(28, 182, 968, 56);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff8df';
+        ctx.font = '900 32px ui-monospace, monospace';
+        ctx.fillText(vrTerminalState.keypadBuffer || (isChallenge ? '______' : 'SOLAR-01'), W / 2, 220);
+
+        const rows = [
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+          ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+          ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', '-'],
+          ['Z', 'X', 'C', 'V', 'B', 'N', 'M', 'DEL', 'CLR', 'OK'],
+        ];
+        rows.forEach((row, rIdx) => {
+          row.forEach((key, cIdx) => {
+            const kw = 88;
+            const kh = 68;
+            const kx = 28 + cIdx * 97;
+            const ky = 258 + rIdx * 80;
+            const kid = `vk_${rIdx}_${cIdx}`;
+            const isAction = key === 'DEL' || key === 'CLR' || key === 'OK';
+            drawVRTermBtn(ctx, kid, kx, ky, kw, kh, key, {
+              active: key === 'OK',
+              activeFill: 'rgba(16, 185, 129, 0.34)',
+              activeBorder: '#10b981',
+              border: isAction ? '#38bdf8' : 'rgba(255,255,255,0.22)',
+              font: '900 24px system-ui, sans-serif',
+            });
+            addVRTermButton(kid, kx, ky, kw, kh, async () => {
+              const maxLen = isChallenge ? 6 : 12;
+              if (key === 'DEL') {
+                vrTerminalState.keypadBuffer = vrTerminalState.keypadBuffer.slice(0, -1);
+              } else if (key === 'CLR') {
+                vrTerminalState.keypadBuffer = '';
+              } else if (key === 'OK') {
+                if (isChallenge) {
+                  const res = await loadChallengeByCode(vrTerminalState.keypadBuffer);
+                  vrTerminalState.statusMsg = res.ok
+                    ? `LOADED RIVAL CODE ${res.challenge.challengeCode} (${res.challenge.callsign})`
+                    : res.error || 'CODE NOT FOUND';
+                } else {
+                  const saved = setPilotCallsign(vrTerminalState.keypadBuffer);
+                  vrTerminalState.statusMsg = `CALLSIGN SAVED: ${saved}`;
+                }
+                vrTerminalState.mode = 'leaderboard';
+              } else if (!(isChallenge && key === '-') && vrTerminalState.keypadBuffer.length < maxLen) {
+                vrTerminalState.keypadBuffer += key;
+              }
+              markVRSocialTerminalDirty();
+            });
+          });
+        });
+
+        drawVRTermBtn(ctx, 'vk_back', 28, 586, 220, 48, 'BACK TO LEADERBOARD', { border: '#f5c542' });
+        addVRTermButton('vk_back', 28, 586, 220, 48, () => {
+          vrTerminalState.mode = 'leaderboard';
+          markVRSocialTerminalDirty();
+        });
+      } else {
+        const { stageIndex, dir, weather } = getCurrentTrackApiParams();
+        const activeRival = getSelectedRivalForCurrentTrack();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f5c542';
+        ctx.font = '900 20px system-ui, sans-serif';
+        ctx.fillText(
+          `TOP 10 WORLD RECORDS · ${STAGES[stageIndex].short.toUpperCase()} (${dir === 'rev' ? 'REV' : 'FWD'} · ${weather === 'night' ? 'NIGHT' : 'DAY'})`,
+          28,
+          164
+        );
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 16px system-ui, sans-serif';
+        ctx.fillText(
+          activeRival ? `GOLD GHOST: ${activeRival.callsign} (${(activeRival.lapTimeMs / 1000).toFixed(2)}s)` : 'GOLD GHOST: NONE',
+          996,
+          164
+        );
+
+        const recs = (socialState.activeRecords || []).slice(0, 10);
+        recs.forEach((rec, idx) => {
+          const ry = 178 + idx * 43;
+          const isSel = Boolean(
+            activeRival &&
+            ((rec.ghostId && activeRival.ghostId === rec.ghostId) ||
+              (!rec.ghostId && activeRival.callsign === rec.callsign && activeRival.rank === rec.rank))
+          );
+          ctx.fillStyle = isSel ? 'rgba(245, 197, 66, 0.2)' : 'rgba(255, 255, 255, 0.05)';
+          ctx.fillRect(28, ry, 800, 38);
+          ctx.strokeStyle = isSel ? '#f5c542' : 'rgba(255, 255, 255, 0.12)';
+          ctx.lineWidth = isSel ? 2 : 1;
+          ctx.strokeRect(28, ry, 800, 38);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = rec.rank === 1 ? '#facc15' : rec.rank <= 3 ? '#cbd5e1' : '#94a3b8';
+          ctx.font = '900 19px system-ui, sans-serif';
+          ctx.fillText(`#${rec.rank}`, 42, ry + 26);
+
+          ctx.fillStyle = '#fff8df';
+          ctx.fillText(`${rec.callsign}${rec.isSeed ? ' ★' : ''}`, 102, ry + 26);
+
+          const skDef = getSkiffById(rec.skiffId);
+          const livDef = LIVERIES.find((l) => l.id === rec.liveryId) || LIVERIES[0];
+          ctx.fillStyle = skDef.hex;
+          ctx.fillRect(360, ry + 11, 14, 14);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '700 16px system-ui, sans-serif';
+          ctx.fillText(`${skDef.short} · ${livDef.short.split(' ')[0]}`, 384, ry + 25);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '900 20px system-ui, sans-serif';
+          ctx.fillText(`${(rec.lapTimeMs / 1000).toFixed(2)}s`, 812, ry + 26);
+
+          const gBtnId = `race_ghost_${idx}`;
+          drawVRTermBtn(ctx, gBtnId, 836, ry, 160, 38, isSel ? 'ACTIVE ★' : 'RACE GHOST', {
+            active: isSel,
+            activeFill: 'rgba(245, 197, 66, 0.34)',
+            activeBorder: '#f5c542',
+            border: '#38bdf8',
+            font: '800 15px system-ui, sans-serif',
+          });
+          addVRTermButton(gBtnId, 836, ry, 160, 38, async () => {
+            await selectRivalGhost(isSel ? null : rec, true);
+            vrTerminalState.statusMsg = isSel ? 'RIVAL GHOST CLEARED' : `LOCKED GOLD GHOST: ${rec.callsign}`;
+            markVRSocialTerminalDirty();
+          });
+        });
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = '700 16px system-ui, sans-serif';
+      ctx.fillText(vrTerminalState.statusMsg, W / 2, H - 18);
+
+      vrSocialTex.needsUpdate = true;
+    }
+
+    function handleVRTerminalCanvasClick(cx, cy) {
+      for (const btn of vrTerminalState.buttons) {
+        if (cx >= btn.x && cx <= btn.x + btn.w && cy >= btn.y && cy <= btn.y + btn.h) {
+          sound.playButtonChime(700);
+          btn.onClick();
+          return true;
+        }
+      }
+      return false;
     }
 
     // Sculpted Obsidian-and-Gold Touch Controller Gauntlets synced to getController(0) & (1)
@@ -5930,6 +7413,7 @@
 
       g.add(tagSprite, rivalGlider, aegis);
       g.userData = {
+        tagSprite,
         tagCanvas,
         tagCtx: tagCanvas.getContext('2d'),
         tagTex,
@@ -7887,68 +9371,89 @@
     const player = racers[0];
     applyPlayerSkiffStyle(getSelectedSkiff());
 
-    // Translucent Shimmering Holographic Ghost Skiff (zero collision, additive Fresnel scanline shader)
-    const ghostUniforms = {
-      uTime: globalShaderTime,
-      uColor: { value: new THREE.Color(0x38bdf8) },
-      uBoost: { value: 0.0 },
-    };
-    const ghostHoloMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      uniforms: ghostUniforms,
-      vertexShader: `
-        varying vec3 vNormalV;
-        varying vec3 vViewPos;
-        varying vec3 vLocalPos;
-        void main() {
-          vLocalPos = position;
-          vNormalV = normalize(normalMatrix * normal);
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vViewPos = -mv.xyz;
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vNormalV;
-        varying vec3 vViewPos;
-        varying vec3 vLocalPos;
-        uniform float uTime;
-        uniform vec3 uColor;
-        uniform float uBoost;
-        void main() {
-          float fres = pow(1.0 - clamp(abs(dot(normalize(vNormalV), normalize(vViewPos))), 0.0, 1.0), 1.85);
-          float scan = 0.72 + 0.28 * sin(vLocalPos.y * 42.0 - uTime * 9.0 + vLocalPos.z * 8.0);
-          vec3 col = mix(uColor, vec3(1.0, 0.92, 0.65), uBoost * 0.55) * (0.45 + fres * 1.45) * scan;
-          float alpha = clamp((0.16 + fres * 0.68) * scan, 0.08, 0.86);
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-    });
+    // Dual Shimmering Holographic Ghost Skiffs (Cyan = Personal Best, 24k Gold = World Rival / Challenge Code)
+    function createGhostHoloMaterial(hexColor) {
+      const uniforms = {
+        uTime: globalShaderTime,
+        uColor: { value: new THREE.Color(hexColor) },
+        uBoost: { value: 0.0 },
+      };
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms,
+        vertexShader: `
+          varying vec3 vNormalV;
+          varying vec3 vViewPos;
+          varying vec3 vLocalPos;
+          void main() {
+            vLocalPos = position;
+            vNormalV = normalize(normalMatrix * normal);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vNormalV;
+          varying vec3 vViewPos;
+          varying vec3 vLocalPos;
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uBoost;
+          void main() {
+            float fres = pow(1.0 - clamp(abs(dot(normalize(vNormalV), normalize(vViewPos))), 0.0, 1.0), 1.85);
+            float scan = 0.72 + 0.28 * sin(vLocalPos.y * 42.0 - uTime * 9.0 + vLocalPos.z * 8.0);
+            vec3 col = mix(uColor, vec3(1.0, 0.92, 0.65), uBoost * 0.55) * (0.45 + fres * 1.45) * scan;
+            float alpha = clamp((0.16 + fres * 0.68) * scan, 0.08, 0.86);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+      });
+      return { mat, uniforms };
+    }
 
-    const ghostSkiffMesh = buildRivalSkiffMesh({
-      id: 'ghost',
-      name: 'Sovereign Ghost',
-      short: 'DEV GHOST',
-      primary: 0x38bdf8,
-      accent: 0xf5c542,
-      rimHex: 0x38bdf8,
-      hex: '#38bdf8',
-      isPlayer: false,
-    });
-    ghostSkiffMesh.traverse((child) => {
-      if (child.isMesh && child !== ghostSkiffMesh.userData.tagSprite) {
-        if (child.parent === ghostSkiffMesh.userData.shadowObj) {
-          child.visible = false;
-        } else {
-          child.material = ghostHoloMat;
+    function buildGhostSkiffInstance(name, shortTag, hexColor, hexStr) {
+      const { mat, uniforms } = createGhostHoloMaterial(hexColor);
+      const mesh = buildRivalSkiffMesh({
+        id: 'ghost',
+        name,
+        short: shortTag,
+        primary: hexColor,
+        accent: 0xf5c542,
+        rimHex: hexColor,
+        hex: hexStr,
+        isPlayer: false,
+      });
+      mesh.traverse((child) => {
+        if (child.isMesh && child !== mesh.userData.tagSprite) {
+          if (child.parent === mesh.userData.shadowObj) {
+            child.visible = false;
+          } else {
+            child.material = mat;
+          }
         }
-      }
-    });
-    ghostSkiffMesh.visible = false;
-    scene.add(ghostSkiffMesh);
+      });
+      // Upgrade floating nameplate canvas to crisp 512x80 for `[WR #1] CALLSIGN -0.34s`
+      const ud = mesh.userData;
+      ud.tagCanvas.width = 512;
+      ud.tagCanvas.height = 80;
+      ud.tagSprite.position.set(0, 2.2, 0);
+      ud.tagSprite.scale.set(3.6, 0.56, 1);
+      mesh.visible = false;
+      scene.add(mesh);
+      return { mesh, uniforms };
+    }
+
+    const pbGhostBuilt = buildGhostSkiffInstance('Personal Best Ghost', 'PB GHOST', 0x38bdf8, '#38bdf8');
+    const pbGhostMesh = pbGhostBuilt.mesh;
+    const pbGhostUniforms = pbGhostBuilt.uniforms;
+
+    const rivalGhostBuilt = buildGhostSkiffInstance('World Rival Ghost', 'WR GHOST', 0xf5c542, '#f5c542');
+    const rivalGhostMesh = rivalGhostBuilt.mesh;
+    const rivalGhostUniforms = rivalGhostBuilt.uniforms;
 
     const ghostState = {
       active: false,
@@ -7956,7 +9461,29 @@
       label: 'DEV GOLD GHOST',
       targetMedals: { gold: 90, silver: 98, bronze: 108 },
       targetSplits: [],
-      playbackFrames: null,
+      pb: {
+        active: false,
+        frames: null,
+        hz: 15,
+        splitsSec: [],
+        totalTimeSec: 90,
+        liveDeltaSec: null,
+        label: 'PB GHOST',
+      },
+      rival: {
+        active: false,
+        isSeed: true,
+        isChallenge: false,
+        rank: 1,
+        callsign: 'SANKOFA',
+        challengeCode: null,
+        frames: null,
+        hz: 15,
+        splitsSec: [],
+        totalTimeSec: 90,
+        liveDeltaSec: null,
+        label: '[WR #1] SANKOFA',
+      },
       recordBuffer: [],
       recordAccum: 0,
       runSplits: [],
@@ -7964,7 +9491,9 @@
       lapStartClock: 0,
       bestLapThisRun: Infinity,
       lastSplitDelta: null,
+      lastPbSplitDelta: null,
       splitBannerTimer: 0,
+      tagRedrawAccum: 0,
     };
 
     function getTTVariantKey(stageIdx = gpState.stageIndex, isRev = Boolean(currentStage?.isReverse)) {
@@ -7987,28 +9516,67 @@
       return { gold, silver, bronze, splits };
     }
 
-    function updateGhostTagLabel(text, hexStr) {
-      const ud = ghostSkiffMesh.userData;
-      if (!ud || ud.lastTagText === text) return;
-      ud.lastTagText = text;
+    function updateGhostNameplate(mesh, prefix, callsign, deltaSec, borderHex) {
+      const ud = mesh.userData;
+      const deltaStr = deltaSec === null ? '' : `${deltaSec <= 0 ? '' : '+'}${deltaSec.toFixed(2)}s`;
+      const fullKey = `${prefix}|${callsign}|${deltaStr}|${borderHex}`;
+      if (!ud || ud.lastTagText === fullKey) return;
+      ud.lastTagText = fullKey;
       const ctx = ud.tagCtx;
-      ctx.clearRect(0, 0, 256, 64);
-      ctx.fillStyle = 'rgba(8, 12, 28, 0.84)';
-      ctx.fillRect(6, 8, 244, 48);
-      ctx.strokeStyle = hexStr;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(6, 8, 244, 48);
-      ctx.fillStyle = '#f0f9ff';
-      ctx.font = '800 20px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(text, 128, 40);
+      const w = ud.tagCanvas.width;
+      const h = ud.tagCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(8, 10, 26, 0.88)';
+      ctx.fillRect(6, 6, w - 12, h - 12);
+      ctx.strokeStyle = borderHex;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = borderHex;
+      ctx.font = '900 24px system-ui, sans-serif';
+      ctx.fillText(prefix, 22, 48);
+
+      const prefixW = ctx.measureText(prefix).width;
+      ctx.fillStyle = '#fff8df';
+      ctx.font = '900 26px system-ui, sans-serif';
+      ctx.fillText(callsign, 22 + prefixW + 12, 49);
+
+      if (deltaStr) {
+        ctx.textAlign = 'right';
+        ctx.fillStyle = deltaSec <= 0 ? '#10b981' : '#ef4444';
+        ctx.font = '900 28px system-ui, sans-serif';
+        ctx.fillText(deltaStr, w - 22, 50);
+      }
       ud.tagTex.needsUpdate = true;
+    }
+
+    function expectedGhostTimeAt(splitsSec, totalTimeSec, normProg) {
+      const u = clamp(normProg, 0, 1);
+      if (Array.isArray(splitsSec) && splitsSec.length >= 4) {
+        const count = splitsSec.length;
+        const scaled = u * count;
+        const idx = Math.floor(scaled);
+        if (idx <= 0) {
+          return (splitsSec[0] || totalTimeSec / count) * scaled;
+        }
+        if (idx >= count) {
+          return splitsSec[count - 1] || totalTimeSec;
+        }
+        const prevT = splitsSec[idx - 1] || ((totalTimeSec * idx) / count);
+        const nextT = splitsSec[idx] || ((totalTimeSec * (idx + 1)) / count);
+        return lerp(prevT, nextT, scaled - idx);
+      }
+      return totalTimeSec * u;
     }
 
     function setupTimeTrialGhost() {
       if (gpState.mode !== 'timeTrial') {
         ghostState.active = false;
-        ghostSkiffMesh.visible = false;
+        ghostState.pb.active = false;
+        ghostState.rival.active = false;
+        pbGhostMesh.visible = false;
+        rivalGhostMesh.visible = false;
         return;
       }
       const medals = computeStageTargetMedals();
@@ -8020,25 +9588,81 @@
       ghostState.lapStartClock = 0;
       ghostState.bestLapThisRun = Infinity;
       ghostState.lastSplitDelta = null;
+      ghostState.lastPbSplitDelta = null;
+      ghostState.tagRedrawAccum = 1;
 
+      // 1. Personal Best Ghost (Cyan Hologram)
       const vKey = getTTVariantKey();
       const rec = saveData.ttRecords?.[vKey];
       if (rec && Array.isArray(rec.frames) && rec.frames.length > 8) {
         ghostState.isPersonalBest = true;
-        ghostState.playbackFrames = rec.frames;
-        ghostState.targetSplits = Array.isArray(rec.splits) && rec.splits.length === TOTAL_LAPS * 4 ? rec.splits : medals.splits;
-        ghostState.label = `PB GHOST ${rec.bestTime.toFixed(2)}s`;
-        ghostUniforms.uColor.value.setHex(0xf5c542);
+        ghostState.pb.active = true;
+        ghostState.pb.frames = rec.frames;
+        ghostState.pb.hz = 15;
+        ghostState.pb.totalTimeSec = rec.bestTime;
+        ghostState.pb.splitsSec = Array.isArray(rec.splits) && rec.splits.length === TOTAL_LAPS * 4 ? rec.splits : medals.splits;
+        ghostState.pb.liveDeltaSec = 0;
+        ghostState.pb.label = `[PB] ${sanitizeCallsign(saveData.callsign)}`;
+        pbGhostMesh.visible = true;
       } else {
         ghostState.isPersonalBest = false;
-        ghostState.playbackFrames = null;
-        ghostState.targetSplits = medals.splits;
-        ghostState.label = `DEV GOLD ${medals.gold.toFixed(1)}s`;
-        ghostUniforms.uColor.value.setHex(0x38bdf8);
+        ghostState.pb.active = false;
+        ghostState.pb.frames = null;
+        pbGhostMesh.visible = false;
       }
-      ghostState.active = true;
-      ghostSkiffMesh.visible = true;
-      updateGhostRacer(0);
+
+      // 2. Selected World Rival / Challenge Code Ghost (24k Gold Hologram)
+      const loadedRival = socialState.loadedRivalGhost;
+      const selectedRec = loadedRival || getSelectedRivalForCurrentTrack() || socialState.activeRecords?.[0] || null;
+      if (selectedRec) {
+        const totalSec = Number(((selectedRec.lapTimeMs || medals.gold * 1000) / 1000).toFixed(2));
+        const splitsMs = Array.isArray(selectedRec.splitTimesMs) && selectedRec.splitTimesMs.length > 0
+          ? selectedRec.splitTimesMs.map((ms) => ms / 1000)
+          : Array.from({ length: TOTAL_LAPS * 4 }, (_, i) => Number(((totalSec * (i + 1)) / (TOTAL_LAPS * 4)).toFixed(2)));
+        ghostState.rival.active = true;
+        ghostState.rival.isSeed = Boolean(selectedRec.isSeed);
+        ghostState.rival.isChallenge = Boolean(selectedRec.isChallenge);
+        ghostState.rival.rank = selectedRec.rank || 1;
+        ghostState.rival.callsign = sanitizeCallsign(selectedRec.callsign || 'SANKOFA');
+        ghostState.rival.challengeCode = selectedRec.challengeCode || null;
+        ghostState.rival.frames = Array.isArray(selectedRec.frames) && selectedRec.frames.length > 4
+          ? selectedRec.frames
+          : Array.isArray(selectedRec.decodedFrames) && selectedRec.decodedFrames.length > 4
+          ? selectedRec.decodedFrames
+          : Array.isArray(selectedRec.localFrames) && selectedRec.localFrames.length > 4
+          ? selectedRec.localFrames
+          : null;
+        ghostState.rival.hz = selectedRec.hz || selectedRec.ghostHz || 15;
+        ghostState.rival.totalTimeSec = totalSec;
+        ghostState.rival.splitsSec = splitsMs;
+        ghostState.rival.liveDeltaSec = 0;
+        const prefix = selectedRec.isChallenge && selectedRec.challengeCode
+          ? `[CODE ${selectedRec.challengeCode}]`
+          : `[WR #${selectedRec.rank || 1}]`;
+        ghostState.rival.label = `${prefix} ${ghostState.rival.callsign}`;
+        ghostState.targetSplits = splitsMs;
+        ghostState.label = ghostState.rival.label;
+        rivalGhostMesh.visible = true;
+      } else {
+        ghostState.rival.active = true;
+        ghostState.rival.isSeed = true;
+        ghostState.rival.isChallenge = false;
+        ghostState.rival.rank = 1;
+        ghostState.rival.callsign = 'SOVEREIGN';
+        ghostState.rival.challengeCode = null;
+        ghostState.rival.frames = null;
+        ghostState.rival.hz = 15;
+        ghostState.rival.totalTimeSec = medals.gold;
+        ghostState.rival.splitsSec = medals.splits;
+        ghostState.rival.liveDeltaSec = 0;
+        ghostState.rival.label = '[DEV GOLD] SOVEREIGN';
+        ghostState.targetSplits = medals.splits;
+        ghostState.label = ghostState.rival.label;
+        rivalGhostMesh.visible = true;
+      }
+
+      ghostState.active = ghostState.pb.active || ghostState.rival.active;
+      updateGhostRacer(0, 1);
     }
 
     function recordTimeTrialGhostSample(dt) {
@@ -8064,74 +9688,128 @@
       ghostState.lastSectorRecorded = sectorIndex;
       const nowSec = Number(gpState.raceClock.toFixed(2));
       ghostState.runSplits[sectorIndex] = nowSec;
-      const targetSec = ghostState.targetSplits[sectorIndex];
-      if (Number.isFinite(targetSec)) {
-        const delta = nowSec - targetSec;
+      const rivalTarget = ghostState.rival.active ? ghostState.rival.splitsSec[sectorIndex] : ghostState.targetSplits[sectorIndex];
+      if (Number.isFinite(rivalTarget)) {
+        const delta = nowSec - rivalTarget;
         ghostState.lastSplitDelta = delta;
         ghostState.splitBannerTimer = 2.4;
         const sign = delta <= 0 ? '' : '+';
-        showBanner(`SECTOR ${sectorIndex + 1}: ${sign}${delta.toFixed(2)}s`, 1.15);
+        const rivalTag = ghostState.rival.active ? ghostState.rival.callsign : 'GOLD';
+        showBanner(`S${sectorIndex + 1} VS ${rivalTag}: ${sign}${delta.toFixed(2)}s`, 1.25);
+      }
+      if (ghostState.pb.active && Number.isFinite(ghostState.pb.splitsSec[sectorIndex])) {
+        ghostState.lastPbSplitDelta = nowSec - ghostState.pb.splitsSec[sectorIndex];
       }
     }
 
-    function updateGhostRacer(clockSec) {
+    function sampleRecordedGhostPose(mesh, uniforms, frames, hz, clockSec) {
+      const fFloat = clockSec * (hz || 15);
+      const idx0 = clamp(Math.floor(fFloat), 0, frames.length - 1);
+      const idx1 = clamp(idx0 + 1, 0, frames.length - 1);
+      const t = fFloat - Math.floor(fFloat);
+      const f0 = frames[idx0];
+      const f1 = frames[idx1];
+      const gx = lerp(f0[0], f1[0], t) * 0.1;
+      const gy = lerp(f0[1], f1[1], t) * 0.1;
+      const gz = lerp(f0[2], f1[2], t) * 0.1;
+      const h0 = f0[3] * 0.01;
+      const h1 = f1[3] * 0.01;
+      const gh = h0 + shortestAngleDiff(h0, h1) * t;
+      const gp = lerp(f0[4], f1[4], t) * 0.01;
+      const gb = lerp(f0[5], f1[5], t) * 0.01;
+      mesh.position.set(gx, gy, gz);
+      mesh.rotation.set(gp * 0.4, gh + Math.PI, gb);
+      uniforms.uBoost.value = f0[6] ? 1.0 : 0.0;
+    }
+
+    function sampleSplineGhostPose(mesh, uniforms, totalTimeSec, clockSec) {
+      const totalDur = Math.max(15, totalTimeSec || 70);
+      const totalLapsProg = clamp(clockSec / totalDur, 0, 1.02) * TOTAL_LAPS;
+      const u = ((totalLapsProg % 1) + 1) % 1;
+      const idxFloat = u * TRACK_SAMPLES;
+      const i0 = Math.floor(idxFloat) % TRACK_SAMPLES;
+      const i1 = (i0 + 1) % TRACK_SAMPLES;
+      const frac = idxFloat - Math.floor(idxFloat);
+      _v1.lerpVectors(trackPts[i0], trackPts[i1], frac);
+      const tan = trackTangents[i0];
+      const bin = trackBinormals[i0];
+      const apexLat = Math.sin(u * Math.PI * 6) * 2.1;
+      _v1.addScaledVector(bin, apexLat);
+      let extraY = 0.08;
+      for (const sc of activeAerialShortcuts) {
+        if (u >= sc.start && u <= sc.end) {
+          const st = (u - sc.start) / Math.max(0.01, sc.end - sc.start);
+          extraY += sc.height * Math.sin(Math.min(1, st * 1.25) * Math.PI * 0.5);
+          break;
+        }
+      }
+      mesh.position.set(_v1.x, _v1.y + extraY, _v1.z);
+      const yaw = Math.atan2(tan.x, tan.z);
+      const roll = trackRolls[i0] || 0;
+      mesh.rotation.set(0, yaw + Math.PI, roll * 1.15);
+      uniforms.uBoost.value = trackZones[i0] === 'boost' || extraY > 1.5 ? 1.0 : 0.0;
+    }
+
+    function updateGhostRacer(clockSec, dt = 0.016) {
       if (!ghostState.active || gpState.mode !== 'timeTrial' || gpState.phase === 'podium') {
-        ghostSkiffMesh.visible = false;
+        pbGhostMesh.visible = false;
+        rivalGhostMesh.visible = false;
         return;
       }
-      ghostSkiffMesh.visible = true;
-      const frames = ghostState.playbackFrames;
-      if (frames && frames.length > 2) {
-        const fFloat = clockSec * 15;
-        const idx0 = clamp(Math.floor(fFloat), 0, frames.length - 1);
-        const idx1 = clamp(idx0 + 1, 0, frames.length - 1);
-        const t = fFloat - Math.floor(fFloat);
-        const f0 = frames[idx0];
-        const f1 = frames[idx1];
-        const gx = lerp(f0[0], f1[0], t) * 0.1;
-        const gy = lerp(f0[1], f1[1], t) * 0.1;
-        const gz = lerp(f0[2], f1[2], t) * 0.1;
-        const h0 = f0[3] * 0.01;
-        const h1 = f1[3] * 0.01;
-        const gh = h0 + shortestAngleDiff(h0, h1) * t;
-        const gp = lerp(f0[4], f1[4], t) * 0.01;
-        const gb = lerp(f0[5], f1[5], t) * 0.01;
-        ghostSkiffMesh.position.set(gx, gy, gz);
-        ghostSkiffMesh.rotation.set(gp * 0.4, gh + Math.PI, gb);
-        ghostUniforms.uBoost.value = f0[6] ? 1.0 : 0.0;
-      } else {
-        // Pre-seeded Sovereign Developer Gold Ghost trajectory along spline + aerial arcs
-        const goldTotal = Math.max(15, ghostState.targetMedals.gold);
-        const totalLapsProg = clamp(clockSec / goldTotal, 0, 1.02) * TOTAL_LAPS;
-        const u = ((totalLapsProg % 1) + 1) % 1;
-        const idxFloat = u * TRACK_SAMPLES;
-        const i0 = Math.floor(idxFloat) % TRACK_SAMPLES;
-        const i1 = (i0 + 1) % TRACK_SAMPLES;
-        const frac = idxFloat - Math.floor(idxFloat);
-        _v1.lerpVectors(trackPts[i0], trackPts[i1], frac);
-        const tan = trackTangents[i0];
-        const bin = trackBinormals[i0];
-        const apexLat = Math.sin(u * Math.PI * 6) * 2.1;
-        _v1.addScaledVector(bin, apexLat);
-        let extraY = 0.08;
-        for (const sc of activeAerialShortcuts) {
-          if (u >= sc.start && u <= sc.end) {
-            const st = (u - sc.start) / Math.max(0.01, sc.end - sc.start);
-            extraY += sc.height * Math.sin(Math.min(1, st * 1.25) * Math.PI * 0.5);
-            break;
-          }
+
+      const normProg = clamp((player?.totalProgress || 0) / TOTAL_LAPS, 0, 1);
+      ghostState.tagRedrawAccum += dt;
+      const shouldRedrawTag = ghostState.tagRedrawAccum >= 0.2;
+      if (shouldRedrawTag) ghostState.tagRedrawAccum = 0;
+
+      if (ghostState.pb.active && ghostState.pb.frames && ghostState.pb.frames.length > 2) {
+        pbGhostMesh.visible = true;
+        sampleRecordedGhostPose(pbGhostMesh, pbGhostUniforms, ghostState.pb.frames, ghostState.pb.hz, clockSec);
+        if (gpState.phase === 'racing') {
+          const expPb = expectedGhostTimeAt(ghostState.pb.splitsSec, ghostState.pb.totalTimeSec, normProg);
+          ghostState.pb.liveDeltaSec = clockSec - expPb;
         }
-        ghostSkiffMesh.position.set(_v1.x, _v1.y + extraY, _v1.z);
-        const yaw = Math.atan2(tan.x, tan.z);
-        const roll = trackRolls[i0] || 0;
-        ghostSkiffMesh.rotation.set(0, yaw + Math.PI, roll * 1.15);
-        ghostUniforms.uBoost.value = trackZones[i0] === 'boost' || extraY > 1.5 ? 1.0 : 0.0;
+        if (shouldRedrawTag) {
+          updateGhostNameplate(
+            pbGhostMesh,
+            '[PB]',
+            sanitizeCallsign(saveData.callsign),
+            gpState.phase === 'racing' ? ghostState.pb.liveDeltaSec : null,
+            '#38bdf8'
+          );
+        }
+      } else {
+        pbGhostMesh.visible = false;
       }
-      const dist = Math.round(ghostSkiffMesh.position.distanceTo(player.pos));
-      updateGhostTagLabel(
-        `${ghostState.isPersonalBest ? 'PB GHOST' : 'DEV GHOST'} · ${dist}m`,
-        ghostState.isPersonalBest ? '#f5c542' : '#38bdf8'
-      );
+
+      if (ghostState.rival.active) {
+        rivalGhostMesh.visible = true;
+        if (ghostState.rival.frames && ghostState.rival.frames.length > 2) {
+          sampleRecordedGhostPose(rivalGhostMesh, rivalGhostUniforms, ghostState.rival.frames, ghostState.rival.hz, clockSec);
+        } else {
+          sampleSplineGhostPose(rivalGhostMesh, rivalGhostUniforms, ghostState.rival.totalTimeSec, clockSec);
+        }
+        if (gpState.phase === 'racing') {
+          const expRival = expectedGhostTimeAt(ghostState.rival.splitsSec, ghostState.rival.totalTimeSec, normProg);
+          ghostState.rival.liveDeltaSec = clockSec - expRival;
+        }
+        if (shouldRedrawTag) {
+          const prefix = ghostState.rival.isChallenge && ghostState.rival.challengeCode
+            ? `[CODE ${ghostState.rival.challengeCode}]`
+            : ghostState.rival.isSeed && !socialState.online
+            ? '[DEV WR]'
+            : `[WR #${ghostState.rival.rank || 1}]`;
+          updateGhostNameplate(
+            rivalGhostMesh,
+            prefix,
+            ghostState.rival.callsign,
+            gpState.phase === 'racing' ? ghostState.rival.liveDeltaSec : null,
+            '#f5c542'
+          );
+        }
+      } else {
+        rivalGhostMesh.visible = false;
+      }
     }
 
     function rebuildRacersForSkiff(skiffId) {
@@ -9000,9 +10678,356 @@
     const btnNextStage = document.getElementById('btn-next-stage');
     const btnReturnMenu = document.getElementById('btn-return-menu');
     const btnOpenMenu = document.getElementById('btn-open-menu');
+    const btnToggleVrLb = document.getElementById('btn-toggle-vr-lb');
     const btnRecenter = document.getElementById('btn-recenter');
     const btnAudio = document.getElementById('btn-audio');
     const audioBalanceInput = document.getElementById('audio-balance');
+    const pilotCallsignBadge = document.getElementById('pilot-callsign-badge');
+    const pilotPresetRow = document.getElementById('pilot-preset-row');
+    const btnToggleKeypad = document.getElementById('btn-toggle-keypad');
+    const virtualKeypadPanel = document.getElementById('virtual-keypad-panel');
+    const keypadModeLabel = document.getElementById('keypad-mode-label');
+    const btnCloseKeypad = document.getElementById('btn-close-keypad');
+    const keypadTextInput = document.getElementById('keypad-text-input');
+    const virtualKeypadGrid = document.getElementById('virtual-keypad-grid');
+    const lbConfigLabel = document.getElementById('lb-config-label');
+    const lbStatusPill = document.getElementById('lb-status-pill');
+    const btnLbRefresh = document.getElementById('btn-lb-refresh');
+    const lbActiveRivalPill = document.getElementById('lb-active-rival-pill');
+    const lbRecordsList = document.getElementById('lb-records-list');
+    const challengeCodeInput = document.getElementById('challenge-code-input');
+    const btnChallengeKeypad = document.getElementById('btn-challenge-keypad');
+    const btnLoadChallenge = document.getElementById('btn-load-challenge');
+    const challengeCodeStatus = document.getElementById('challenge-code-status');
+    const resultRankCelebration = document.getElementById('result-rank-celebration');
+    const resultChallengeCard = document.getElementById('result-challenge-card');
+    const resultChallengeCode = document.getElementById('result-challenge-code');
+    const resultChallengeMeta = document.getElementById('result-challenge-meta');
+    const btnCopyChallengeCode = document.getElementById('btn-copy-challenge-code');
+    const btnShowLargeCode = document.getElementById('btn-show-large-code');
+
+    function renderPilotCallsignUI() {
+      const tag = sanitizeCallsign(saveData.callsign);
+      if (pilotCallsignBadge) pilotCallsignBadge.textContent = tag;
+      if (pilotPresetRow) {
+        const chips = CALLSIGN_PRESETS.map((preset) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'preset-chip';
+          chip.textContent = preset;
+          chip.setAttribute('aria-pressed', String(tag === preset));
+          chip.addEventListener('click', () => {
+            sound.unlock();
+            setPilotCallsign(preset);
+            if (keypadTextInput && socialState.keypadTarget === 'callsign') {
+              keypadTextInput.value = preset;
+            }
+            sound.playButtonChime(660);
+          });
+          return chip;
+        });
+        pilotPresetRow.replaceChildren(...chips);
+      }
+    }
+
+    function applyVirtualKeypadConfirm() {
+      if (!keypadTextInput) return;
+      if (socialState.keypadTarget === 'challenge') {
+        const code = keypadTextInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        if (challengeCodeInput) challengeCodeInput.value = code;
+        closeVirtualKeypad();
+        if (code.length === 6) triggerLoadChallengeCode(code);
+      } else {
+        const next = setPilotCallsign(keypadTextInput.value);
+        keypadTextInput.value = next;
+        closeVirtualKeypad();
+      }
+    }
+
+    function renderVirtualKeypad() {
+      if (!virtualKeypadGrid || !keypadTextInput || !keypadModeLabel) return;
+      const isChallenge = socialState.keypadTarget === 'challenge';
+      keypadModeLabel.textContent = isChallenge ? 'ENTER 6-CHAR RIVAL CHALLENGE CODE' : 'EDIT PILOT CALLSIGN (3–12 CHARS)';
+      keypadTextInput.maxLength = isChallenge ? 6 : 12;
+
+      const keyChars = [
+        '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
+        'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
+        'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', '-',
+        'Z', 'X', 'C', 'V', 'B', 'N', 'M',
+      ];
+      const nodes = keyChars.map((ch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'keypad-key';
+        btn.textContent = ch;
+        btn.addEventListener('click', () => {
+          sound.unlock();
+          const maxLen = isChallenge ? 6 : 12;
+          if (isChallenge && ch === '-') return;
+          if (keypadTextInput.value.length < maxLen) {
+            keypadTextInput.value = (keypadTextInput.value + ch).toUpperCase();
+            sound.playButtonChime(520);
+          }
+        });
+        return btn;
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'keypad-key action';
+      delBtn.textContent = 'DEL';
+      delBtn.addEventListener('click', () => {
+        sound.unlock();
+        keypadTextInput.value = keypadTextInput.value.slice(0, -1);
+      });
+
+      const clrBtn = document.createElement('button');
+      clrBtn.type = 'button';
+      clrBtn.className = 'keypad-key action';
+      clrBtn.textContent = 'CLR';
+      clrBtn.addEventListener('click', () => {
+        sound.unlock();
+        keypadTextInput.value = '';
+      });
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'keypad-key confirm';
+      saveBtn.textContent = isChallenge ? 'LOAD CODE' : 'SAVE TAG';
+      saveBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playButtonChime(740);
+        applyVirtualKeypadConfirm();
+      });
+
+      nodes.push(delBtn, clrBtn, saveBtn);
+      virtualKeypadGrid.replaceChildren(...nodes);
+    }
+
+    function openVirtualKeypad(target = 'callsign') {
+      socialState.keypadTarget = target === 'challenge' ? 'challenge' : 'callsign';
+      socialState.keypadOpen = true;
+      if (keypadTextInput) {
+        keypadTextInput.value = socialState.keypadTarget === 'challenge'
+          ? (challengeCodeInput?.value || '').toUpperCase()
+          : sanitizeCallsign(saveData.callsign);
+      }
+      renderVirtualKeypad();
+      virtualKeypadPanel?.classList.remove('hidden');
+      btnToggleKeypad?.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeVirtualKeypad() {
+      socialState.keypadOpen = false;
+      virtualKeypadPanel?.classList.add('hidden');
+      btnToggleKeypad?.setAttribute('aria-expanded', 'false');
+    }
+
+    function renderGlobalLeaderboardUI() {
+      if (!lbRecordsList) return;
+      const { stageIndex, dir, weather } = getCurrentTrackApiParams();
+      if (lbConfigLabel) {
+        lbConfigLabel.textContent = `${STAGES[stageIndex].short} · ${dir === 'rev' ? 'Reverse' : 'Forward'} · ${weather === 'night' ? 'Night/Storm' : 'Day'}`;
+      }
+      if (lbStatusPill) {
+        lbStatusPill.textContent = socialState.statusText;
+        lbStatusPill.classList.toggle('offline', !socialState.online);
+      }
+
+      const activeRival = getSelectedRivalForCurrentTrack();
+      if (lbActiveRivalPill) {
+        if (activeRival) {
+          const rankPrefix = activeRival.isChallenge
+            ? `CODE ${activeRival.challengeCode}`
+            : `WR #${activeRival.rank || 1}`;
+          lbActiveRivalPill.textContent = `[${rankPrefix}] ${activeRival.callsign} · ${(activeRival.lapTimeMs / 1000).toFixed(2)}s`;
+        } else {
+          lbActiveRivalPill.textContent = 'PB / Dev Ghost Only';
+        }
+      }
+
+      const rows = (socialState.activeRecords || []).map((rec) => {
+        const row = document.createElement('div');
+        const isSelected = Boolean(
+          activeRival &&
+          ((rec.ghostId && activeRival.ghostId === rec.ghostId) ||
+            (!rec.ghostId && activeRival.callsign === rec.callsign && activeRival.rank === rec.rank))
+        );
+        row.className = `lb-row${isSelected ? ' active-rival' : ''}`;
+
+        const rankSpan = document.createElement('span');
+        rankSpan.className = `lb-rank${rec.rank <= 3 ? ` r${rec.rank}` : ''}`;
+        rankSpan.textContent = `#${rec.rank}`;
+
+        const pilotSpan = document.createElement('span');
+        pilotSpan.className = 'lb-pilot';
+        pilotSpan.textContent = `${rec.callsign}${rec.isSeed ? ' ★' : ''}`;
+
+        const skiffDef = getSkiffById(rec.skiffId);
+        const livDef = LIVERIES.find((l) => l.id === rec.liveryId) || LIVERIES[0];
+        const rigBadge = document.createElement('span');
+        rigBadge.className = 'lb-rig-badge';
+        const dot = document.createElement('span');
+        dot.className = 'lb-rig-dot';
+        dot.style.background = livDef.swatch;
+        const rigTxt = document.createElement('span');
+        rigTxt.textContent = `${skiffDef.short} · ${livDef.short.split(' ')[0]}`;
+        rigBadge.append(dot, rigTxt);
+
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'lb-time';
+        timeSpan.textContent = `${(rec.lapTimeMs / 1000).toFixed(2)}s`;
+
+        const ghostBtn = document.createElement('button');
+        ghostBtn.type = 'button';
+        ghostBtn.className = 'lb-ghost-btn';
+        ghostBtn.setAttribute('aria-pressed', String(isSelected));
+        ghostBtn.textContent = isSelected ? 'RACING ★' : 'RACE GHOST';
+        ghostBtn.addEventListener('click', async () => {
+          sound.unlock();
+          sound.playButtonChime(isSelected ? 480 : 720);
+          if (isSelected) {
+            await selectRivalGhost(null, false);
+          } else {
+            await selectRivalGhost(rec, true);
+          }
+        });
+
+        row.append(rankSpan, pilotSpan, rigBadge, timeSpan, ghostBtn);
+        return row;
+      });
+
+      lbRecordsList.replaceChildren(...rows);
+    }
+
+    async function triggerLoadChallengeCode(rawCode) {
+      if (challengeCodeStatus) challengeCodeStatus.textContent = 'Loading challenge ghost...';
+      const res = await loadChallengeByCode(rawCode);
+      if (!res.ok) {
+        if (challengeCodeStatus) {
+          challengeCodeStatus.style.color = '#fca5a5';
+          challengeCodeStatus.textContent = res.error || 'Code not found';
+        }
+        sound.playButtonChime(240);
+        return;
+      }
+      const ch = res.challenge;
+      if (challengeCodeStatus) {
+        challengeCodeStatus.style.color = '#a7f3d0';
+        challengeCodeStatus.textContent = `Loaded [${ch.challengeCode}] ${ch.callsign} (${(ch.lapTimeMs / 1000).toFixed(2)}s)!`;
+      }
+      sound.playButtonChime(780);
+    }
+
+    // Modern Web Guidance Copy-Button Pattern (Invoker Commands + Async Clipboard + legacyCopy fallback)
+    const copyFeedbackTimers = new WeakMap();
+    function reportCopyFeedback(button, ok) {
+      if (!button) return;
+      const tip = button.nextElementSibling;
+      clearTimeout(copyFeedbackTimers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+      const message = ok ? 'Copied' : 'Copy failed';
+      if (tip) tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => {
+        if (tip) tip.textContent = message;
+      });
+      copyFeedbackTimers.set(button, setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        if (tip) tip.textContent = '';
+      }, 2000));
+    }
+
+    function legacyCopyText(text) {
+      const previousFocus = document.activeElement;
+      const field = Object.assign(document.createElement('textarea'), { value: text });
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      try {
+        return document.execCommand('copy');
+      } finally {
+        field.remove();
+        previousFocus?.focus({ preventScroll: true });
+      }
+    }
+
+    async function copyTargetElementText(button, target) {
+      if (!target) return;
+      const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopyFeedback(button, true);
+      } catch {
+        if (legacyCopyText(text)) {
+          reportCopyFeedback(button, true);
+        } else {
+          reportCopyFeedback(button, false);
+        }
+      }
+    }
+
+    document.addEventListener('command', (event) => {
+      if (typeof event.command === 'string' && event.command.startsWith('--copy')) {
+        copyTargetElementText(event.source, event.target);
+      }
+    }, true);
+
+    if (!('CommandEvent' in window)) {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target?.closest?.('button[command^="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (target) copyTargetElementText(button, target);
+      });
+    }
+
+    btnToggleKeypad?.addEventListener('click', () => {
+      sound.unlock();
+      if (socialState.keypadOpen && socialState.keypadTarget === 'callsign') closeVirtualKeypad();
+      else openVirtualKeypad('callsign');
+    });
+    btnCloseKeypad?.addEventListener('click', () => {
+      sound.unlock();
+      applyVirtualKeypadConfirm();
+    });
+    keypadTextInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyVirtualKeypadConfirm();
+      }
+    });
+    btnLbRefresh?.addEventListener('click', () => {
+      sound.unlock();
+      fetchTrackLeaderboard(true);
+    });
+    btnChallengeKeypad?.addEventListener('click', () => {
+      sound.unlock();
+      if (socialState.keypadOpen && socialState.keypadTarget === 'challenge') closeVirtualKeypad();
+      else openVirtualKeypad('challenge');
+    });
+    btnLoadChallenge?.addEventListener('click', () => {
+      sound.unlock();
+      triggerLoadChallengeCode(challengeCodeInput?.value || '');
+    });
+    challengeCodeInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        triggerLoadChallengeCode(challengeCodeInput.value);
+      }
+    });
+    btnShowLargeCode?.addEventListener('click', () => {
+      sound.unlock();
+      const enlarged = resultChallengeCode?.classList.toggle('large');
+      if (btnShowLargeCode) btnShowLargeCode.textContent = enlarged ? 'Standard Size' : 'Show Large';
+    });
 
     function getStageVariantSubtitle(stageIdx = gpState.stageIndex) {
       const base = STAGES[stageIdx];
@@ -9241,6 +11266,7 @@
       }
       refreshVariantControlsUI();
       renderCupTrophyBanner();
+      fetchTrackLeaderboard();
     }
 
     function setTrackDirection(isRev) {
@@ -9250,6 +11276,7 @@
         placeRacersOnGrid();
       }
       refreshVariantControlsUI();
+      fetchTrackLeaderboard();
     }
 
     function setWeatherMode(wMode) {
@@ -9259,6 +11286,7 @@
         placeRacersOnGrid();
       }
       refreshVariantControlsUI();
+      fetchTrackLeaderboard();
     }
 
     function setRaceMode(mode) {
@@ -9271,6 +11299,7 @@
       }
       refreshVariantControlsUI();
       renderStageButtons();
+      fetchTrackLeaderboard();
     }
 
     function renderStageButtons() {
@@ -9431,6 +11460,7 @@
       sound.unlock();
       disposePodiumGroup();
       cupHoloBoard.visible = false;
+      toggleVRSocialTerminal(false);
       gpState.stageIndex = stageIndex;
       gpState.raceShardsEarned = 0;
       gpState.playerSpinCount = 0;
@@ -9459,7 +11489,8 @@
     function returnToMenu() {
       disposePodiumGroup();
       cupHoloBoard.visible = false;
-      ghostSkiffMesh.visible = false;
+      pbGhostMesh.visible = false;
+      rivalGhostMesh.visible = false;
       btnRetryStage.textContent = 'Retry Stage';
       gpState.phase = 'menu';
       resultModal.classList.add('hidden');
@@ -9472,6 +11503,7 @@
       refreshVariantControlsUI();
       renderCupTrophyBanner();
       renderStageButtons();
+      fetchTrackLeaderboard();
     }
 
     playDesktopBtn.addEventListener('click', () => {
@@ -9480,6 +11512,10 @@
     });
     btnOpenMenu.addEventListener('click', returnToMenu);
     btnReturnMenu.addEventListener('click', returnToMenu);
+    btnToggleVrLb?.addEventListener('click', () => {
+      sound.unlock();
+      toggleVRSocialTerminal();
+    });
     btnRecenter.addEventListener('click', () => {
       mouseLook.yaw = 0;
       mouseLook.pitch = 0;
@@ -9502,6 +11538,9 @@
 
     // Desktop Keyboard & Drag Mouse Look
     window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) {
+        return;
+      }
       sound.unlock();
       keys.add(e.code);
       if (e.code === 'KeyM') {
@@ -9511,6 +11550,8 @@
         triggerAdinkraHorn();
       } else if (e.code === 'KeyC' && !e.repeat) {
         setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
+      } else if (e.code === 'KeyL' && !e.repeat) {
+        toggleVRSocialTerminal();
       } else if (e.code === 'Space' && !e.repeat) {
         if (gpState.phase === 'racing') {
           const rear = keys.has('KeyX');
@@ -9522,9 +11563,23 @@
     });
     window.addEventListener('keyup', (e) => keys.delete(e.code));
 
-    renderer.domElement.addEventListener('pointerdown', () => {
+    renderer.domElement.addEventListener('pointerdown', (e) => {
       if (renderer.xr.isPresenting) return;
       sound.unlock();
+      if (vrSocialTerminal.visible) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        _vrMouseNDC.set(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        _vrRaycaster.setFromCamera(_vrMouseNDC, camera);
+        const hits = _vrRaycaster.intersectObject(vrSocialPlane, false);
+        if (hits.length > 0 && hits[0].uv) {
+          const cx = hits[0].uv.x * 1024;
+          const cy = (1 - hits[0].uv.y) * 680;
+          if (handleVRTerminalCanvasClick(cx, cy)) return;
+        }
+      }
       mouseLook.dragging = true;
     });
     window.addEventListener('pointerup', () => {
@@ -9644,6 +11699,9 @@
       }
 
       if (!inXR) {
+        vrMenuLaser.visible = false;
+        vrMenuDot.visible = false;
+        if (vrSocialTerminal.visible) renderVRSocialTerminal();
         releaseTactileGrabs(dt);
         tactileState.yokeAngle = lerp(tactileState.yokeAngle, rawInputs.steer * 0.785, clamp(dt * 12, 0, 1));
         tactileState.yokePitch = lerp(tactileState.yokePitch, rawInputs.gliderPitch, clamp(dt * 10, 0, 1));
@@ -9827,9 +11885,73 @@
             } else if (btn.id === 'modeToggle') {
               sound.playButtonChime(587);
               setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
+            } else if (btn.id === 'social') {
+              sound.playButtonChime(780);
+              toggleVRSocialTerminal();
             }
           }
         }
+      }
+
+      // 2B. VR Laser-Pointer Interaction for In-World 3D Holo-Leaderboard Terminal
+      if (vrSocialTerminal.visible) {
+        renderVRSocialTerminal();
+        const ptrHand = handInfo.right.slot ? 'right' : handInfo.left.slot ? 'left' : null;
+        const ptrInfo = ptrHand ? handInfo[ptrHand] : null;
+        if (ptrInfo?.slot) {
+          ptrInfo.slot.ctrl.getWorldPosition(_tV1);
+          ptrInfo.slot.ctrl.getWorldQuaternion(_tQ1);
+          _tV2.set(0, 0, -1).applyQuaternion(_tQ1).normalize();
+          _vrRaycaster.set(_tV1, _tV2);
+          const hits = _vrRaycaster.intersectObject(vrSocialPlane, false);
+          if (hits.length > 0 && hits[0].uv) {
+            const hit = hits[0];
+            vrMenuLaser.visible = true;
+            vrMenuLaser.position.copy(_tV1);
+            vrMenuLaser.quaternion.copy(_tQ1);
+            vrMenuLaser.scale.z = Math.max(0.1, hit.distance);
+            vrMenuDot.visible = true;
+            vrMenuDot.position.copy(hit.point).addScaledVector(_tV2, -0.008);
+            vrMenuDot.quaternion.copy(vrSocialTerminal.getWorldQuaternion(_tQ2));
+
+            const cx = hit.uv.x * 1024;
+            const cy = (1 - hit.uv.y) * 680;
+            let nextHover = null;
+            for (const b of vrTerminalState.buttons) {
+              if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
+                nextHover = b.id;
+                break;
+              }
+            }
+            if (nextHover !== vrTerminalState.hoveredId) {
+              vrTerminalState.hoveredId = nextHover;
+              markVRSocialTerminalDirty();
+            }
+            const trigDown = ptrInfo.trigger > 0.65;
+            if (trigDown && !vrTerminalState.triggerLatch) {
+              vrTerminalState.triggerLatch = true;
+              if (handleVRTerminalCanvasClick(cx, cy)) {
+                haptics.pulse(ptrHand, 0.35, 35, true);
+              }
+            } else if (!trigDown) {
+              vrTerminalState.triggerLatch = false;
+            }
+          } else {
+            vrMenuLaser.visible = true;
+            vrMenuLaser.position.copy(_tV1);
+            vrMenuLaser.quaternion.copy(_tQ1);
+            vrMenuLaser.scale.z = 2.2;
+            vrMenuDot.visible = false;
+            if (vrTerminalState.hoveredId !== null) {
+              vrTerminalState.hoveredId = null;
+              markVRSocialTerminalDirty();
+            }
+            if (ptrInfo.trigger <= 0.65) vrTerminalState.triggerLatch = false;
+          }
+        }
+      } else {
+        vrMenuLaser.visible = false;
+        vrMenuDot.visible = false;
       }
 
       // 3. Hand & Finger Pose Animation
@@ -10394,10 +12516,18 @@
         };
         btnNextStage.style.display = '';
 
+        resultRankCelebration?.classList.add('hidden');
+        resultChallengeCard?.classList.add('hidden');
+        resultChallengeCode?.classList.remove('large');
+        if (btnShowLargeCode) btnShowLargeCode.textContent = 'Show Large';
+
+        const rivalLabel = ghostState.rival.active
+          ? `${ghostState.rival.label} (${ghostState.rival.totalTimeSec.toFixed(2)}s)`
+          : 'SOVEREIGN GOLD';
         const ttRows = [
-          { left: `YOUR RUN (${getStageVariantSubtitle()})`, right: `${finishSec.toFixed(2)}s · ${medal.toUpperCase()}`, isPlayer: true },
-          { left: 'PERSONAL BEST GHOST', right: `${pbBest.toFixed(2)}s`, isPlayer: false },
-          { left: 'SOVEREIGN DEV GOLD / SILVER / BRONZE', right: `${gold.toFixed(1)}s / ${silver.toFixed(1)}s / ${bronze.toFixed(1)}s`, isPlayer: false },
+          { left: `YOUR RUN (${sanitizeCallsign(saveData.callsign)})`, right: `${finishSec.toFixed(2)}s · ${medal.toUpperCase()}`, isPlayer: true },
+          { left: 'PERSONAL BEST GHOST (CYAN)', right: `${pbBest.toFixed(2)}s`, isPlayer: false },
+          { left: 'WORLD RIVAL GHOST (GOLD)', right: rivalLabel, isPlayer: false },
           { left: 'SOLAR SHARDS EARNED', right: `+${gpState.raceShardsEarned} ☀`, isPlayer: false },
         ];
         standingsList.innerHTML = ttRows
@@ -10412,7 +12542,7 @@
 
         renderCupHoloBoard(
           `TIME TRIAL — ${finishSec.toFixed(2)}s (${medal.toUpperCase()})`,
-          `${isNewPB ? 'NEW PERSONAL BEST GHOST SAVED!' : `PB: ${pbBest.toFixed(2)}s`} · +${gpState.raceShardsEarned} ☀ SHARDS`,
+          `SYNCING GLOBAL RANK & CHALLENGE CODE...`,
           ttRows,
           'PRESS GRIP / A / SPACE TO RACE YOUR HOLOGRAPHIC GHOST AGAIN'
         );
@@ -10420,8 +12550,54 @@
         if (!renderer.xr.isPresenting) {
           resultModal.classList.remove('hidden');
         }
+
+        // Submit Time Trial run asynchronously to /api/score & display Global Rank + 6-char Challenge Code
+        const capturedSplits = ghostState.runSplits.slice(0, TOTAL_LAPS * 4);
+        const capturedFrames = ghostState.recordBuffer.slice();
+        submitTimeTrialScore({
+          lapTimeMs: Math.round(finishSec * 1000),
+          bestLapMs: Math.round(bestLapSec * 1000),
+          splitTimesMs: capturedSplits,
+          frames: capturedFrames,
+        }).then((subRes) => {
+          if (gpState.phase !== 'finished' || gpState.mode !== 'timeTrial') return;
+          const rankTxt = subRes.rank ? `WORLD RANK #${subRes.rank}` : 'OUTSIDE TOP 10';
+          if (subRes.improvedRank && subRes.rank && resultRankCelebration) {
+            resultRankCelebration.textContent = `🏆 NEW WORLD RANK #${subRes.rank}! (${subRes.offline ? 'LOCAL BOARD' : 'GLOBAL KV'})`;
+            resultRankCelebration.classList.remove('hidden');
+            sound.playLapFanfare(true);
+            spawnVoxelBurst(player.pos, 0xf5c542, 24);
+          } else if (subRes.rank && resultRankCelebration) {
+            resultRankCelebration.textContent = `🌐 ${rankTxt} · ${sanitizeCallsign(saveData.callsign)}`;
+            resultRankCelebration.classList.remove('hidden');
+          }
+
+          if (subRes.challengeCode && resultChallengeCard && resultChallengeCode) {
+            resultChallengeCode.textContent = subRes.challengeCode;
+            if (resultChallengeMeta) {
+              resultChallengeMeta.textContent = `${STAGES[gpState.stageIndex].short} · ${finishSec.toFixed(2)}s · ${subRes.offline ? 'Saved Locally (Offline)' : 'Live 30-Day KV Share Link'}`;
+            }
+            resultChallengeCard.classList.remove('hidden');
+          }
+
+          const codeTag = subRes.challengeCode ? `CODE: ${subRes.challengeCode}` : 'GHOST SAVED';
+          renderCupHoloBoard(
+            `TIME TRIAL — ${finishSec.toFixed(2)}s (${medal.toUpperCase()})`,
+            `${subRes.improvedRank && subRes.rank ? `NEW WORLD RANK #${subRes.rank}!` : rankTxt} · ${codeTag}`,
+            [
+              { left: `YOUR RUN (${sanitizeCallsign(saveData.callsign)})`, right: `${finishSec.toFixed(2)}s · ${rankTxt}`, isPlayer: true },
+              { left: 'PERSONAL BEST GHOST (CYAN)', right: `${pbBest.toFixed(2)}s`, isPlayer: false },
+              { left: 'RIVAL CHALLENGE CODE (30D)', right: subRes.challengeCode || '------', isPlayer: false },
+              { left: 'SOLAR SHARDS EARNED', right: `+${gpState.raceShardsEarned} ☀`, isPlayer: false },
+            ],
+            'SHARE YOUR 6-CHAR CODE · PRESS GRIP / A / SPACE TO RETRY'
+          );
+        });
         return;
       }
+
+      resultRankCelebration?.classList.add('hidden');
+      resultChallengeCard?.classList.add('hidden');
 
       btnNextStage.onclick = null;
       const qualified = player.rank <= 2;
@@ -10996,24 +13172,33 @@
       ctx.font = '900 72px system-ui, sans-serif';
       ctx.fillText(`${dispLap}/${TOTAL_LAPS}`, 32, 146);
 
-      // Column 2: RANK (or TIME TRIAL LIVE CLOCK & SPLIT-SECTOR DELTA)
+      // Column 2: RANK (or TIME TRIAL LIVE CLOCK & RIVAL SECTOR SPLIT COMPARISON)
       ctx.textAlign = 'center';
       if (gpState.mode === 'timeTrial') {
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = '700 22px system-ui, sans-serif';
-        ctx.fillText('TIME TRIAL · SPLIT', 355, 56);
+        ctx.fillStyle = '#f5c542';
+        ctx.font = '800 18px system-ui, sans-serif';
+        const rivalTitle = ghostState.rival.active ? `VS ${ghostState.rival.label}` : 'TIME TRIAL · SPLIT';
+        ctx.fillText(rivalTitle.slice(0, 24), 355, 52);
         ctx.fillStyle = '#fff8df';
-        ctx.font = '900 54px system-ui, sans-serif';
-        ctx.fillText(`${gpState.raceClock.toFixed(2)}s`, 355, 118);
-        if (ghostState.lastSplitDelta !== null) {
-          const d = ghostState.lastSplitDelta;
-          ctx.fillStyle = d <= 0 ? '#10b981' : '#ef4444';
-          ctx.font = '900 32px system-ui, sans-serif';
-          ctx.fillText(`${d <= 0 ? '' : '+'}${d.toFixed(2)}s`, 355, 162);
+        ctx.font = '900 52px system-ui, sans-serif';
+        ctx.fillText(`${gpState.raceClock.toFixed(2)}s`, 355, 114);
+        const liveD = ghostState.rival.active && gpState.phase === 'racing'
+          ? ghostState.rival.liveDeltaSec
+          : ghostState.lastSplitDelta;
+        if (liveD !== null && Number.isFinite(liveD)) {
+          ctx.fillStyle = liveD <= 0 ? '#10b981' : '#ef4444';
+          ctx.font = '900 30px system-ui, sans-serif';
+          ctx.fillText(`RIVAL ${liveD <= 0 ? '' : '+'}${liveD.toFixed(2)}s`, 355, 156);
         } else {
-          ctx.fillStyle = '#f5c542';
+          ctx.fillStyle = '#38bdf8';
           ctx.font = '700 20px system-ui, sans-serif';
-          ctx.fillText(`GOLD ${ghostState.targetMedals.gold.toFixed(1)}s`, 355, 158);
+          ctx.fillText(`GOLD ${ghostState.targetMedals.gold.toFixed(1)}s`, 355, 154);
+        }
+        if (ghostState.lastPbSplitDelta !== null) {
+          const pbd = ghostState.lastPbSplitDelta;
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '700 16px system-ui, sans-serif';
+          ctx.fillText(`PB SPLIT ${pbd <= 0 ? '' : '+'}${pbd.toFixed(2)}s`, 355, 184);
         }
       } else {
         ctx.fillStyle = '#c4b5fd';
@@ -11074,16 +13259,19 @@
       } else if (gpState.mode === 'timeTrial') {
         const flares = player.ttFlaresLeft || 0;
         ctx.fillStyle = flares > 0 ? '#f97316' : '#64748b';
-        ctx.font = '900 26px system-ui, sans-serif';
-        ctx.fillText('SOLAR FLARES', 872, 74);
+        ctx.font = '900 24px system-ui, sans-serif';
+        ctx.fillText('SOLAR FLARES', 872, 68);
         ctx.fillStyle = '#fff8df';
-        ctx.font = '900 44px system-ui, sans-serif';
-        ctx.fillText(`${flares} / 3`, 872, 126);
-        ctx.fillStyle = '#f5c542';
-        ctx.font = '700 18px system-ui, sans-serif';
-        ctx.fillText(`☀ ${saveData.solarShards || 0} SHARDS`, 872, 162);
+        ctx.font = '900 42px system-ui, sans-serif';
+        ctx.fillText(`${flares} / 3`, 872, 118);
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText(ghostState.isPersonalBest ? 'VS PB GHOST' : 'VS DEV GHOST', 872, 192);
+        ctx.font = '700 16px system-ui, sans-serif';
+        ctx.fillText(ghostState.pb.active ? 'CYAN: PB GHOST ON' : 'CYAN: NO PB YET', 872, 152);
+        ctx.fillStyle = '#f5c542';
+        ctx.fillText(ghostState.rival.active ? `GOLD: ${ghostState.rival.callsign}` : 'GOLD: DEV GHOST', 872, 180);
+        ctx.fillStyle = socialState.online ? '#10b981' : '#cbd5e1';
+        ctx.font = '700 14px system-ui, sans-serif';
+        ctx.fillText(`PILOT: ${sanitizeCallsign(saveData.callsign)}`, 872, 206);
       } else if (player.rouletteTimer > 0) {
         const wDef = WEAPON_DEFS[WEAPON_KEYS[player.rouletteDisplayIdx]];
         ctx.fillStyle = wDef.color;
@@ -11158,17 +13346,20 @@
         const revHud = currentStage.isReverse ? ' [R]' : '';
         const cupHud = gpState.mode === 'cup' ? ` · ${gpState.cupPoints[player.def.id] || 0}P` : '';
         const clsHud = (CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc']).short;
-        ctx.fillText(`${currentStage.short.toUpperCase()}${revHud} · ${clsHud}${cupHud}`, 32, 214);
+        ctx.fillText(`${currentStage.short.toUpperCase()}${revHud} · ${clsHud}${cupHud} · ${sanitizeCallsign(saveData.callsign)}`, 32, 214);
       }
 
       hudTex.needsUpdate = true;
 
       if (gpState.mode === 'timeTrial') {
+        const rivalDelta = ghostState.rival.active && gpState.phase === 'racing'
+          ? ghostState.rival.liveDeltaSec
+          : ghostState.lastSplitDelta;
         const splitStr =
-          ghostState.lastSplitDelta !== null
-            ? ` · Split: ${ghostState.lastSplitDelta <= 0 ? '' : '+'}${ghostState.lastSplitDelta.toFixed(2)}s`
+          rivalDelta !== null && Number.isFinite(rivalDelta)
+            ? ` · Rival: ${rivalDelta <= 0 ? '' : '+'}${rivalDelta.toFixed(2)}s`
             : '';
-        domTelemetry.textContent = `Time: ${gpState.raceClock.toFixed(2)}s${splitStr} · Lap: ${dispLap}/${TOTAL_LAPS} · Speed: ${kmh} km/h · Flares: ${player.ttFlaresLeft || 0}/3 · ☀ ${saveData.solarShards || 0} · FPS: ${fps}`;
+        domTelemetry.textContent = `Pilot: ${sanitizeCallsign(saveData.callsign)} · Time: ${gpState.raceClock.toFixed(2)}s${splitStr} · Lap: ${dispLap}/${TOTAL_LAPS} · Speed: ${kmh} km/h · Flares: ${player.ttFlaresLeft || 0}/3 · FPS: ${fps}`;
       } else {
         const cupDom = gpState.mode === 'cup' ? ` · Cup: ${gpState.cupPoints[player.def.id] || 0} pts` : '';
         domTelemetry.textContent = `Rank: ${ordinal(player.rank)}/4 · Lap: ${dispLap}/${TOTAL_LAPS} · Speed: ${kmh} km/h · Weapon: ${
@@ -11186,11 +13377,13 @@
     renderSkiffSelector();
     renderWorkshopUI();
     renderCupTrophyBanner();
+    renderPilotCallsignUI();
     setRaceMode('cup');
     setControlMode(saveData.controlMode);
     setAudioOutputMode(saveData.audioOutputMode);
     refreshVariantControlsUI();
     renderStageButtons();
+    fetchTrackLeaderboard();
 
     let lastTime = performance.now();
     let fpsFrames = 0;
@@ -11252,7 +13445,7 @@
 
         if (gpState.mode === 'timeTrial') {
           recordTimeTrialGhostSample(dt);
-          updateGhostRacer(gpState.raceClock);
+          updateGhostRacer(gpState.raceClock, dt);
         }
 
         if (gpState.phase === 'racing' || gpState.phase === 'finished') {
@@ -11421,6 +13614,14 @@
       badges: saveData.badges,
       ghostActive: ghostState.active,
       ghostIsPB: ghostState.isPersonalBest,
+      pbGhostActive: ghostState.pb.active,
+      rivalGhostActive: ghostState.rival.active,
+      rivalGhostLabel: ghostState.rival.label,
+      pilotCallsign: sanitizeCallsign(saveData.callsign),
+      onlineStatus: socialState.online,
+      lastChallengeCode: socialState.lastChallengeCode,
+      lastGlobalRank: socialState.lastSubmission?.rank ?? null,
+      vrSocialTerminalOpen: typeof vrSocialTerminal !== 'undefined' ? vrSocialTerminal.visible : false,
       controlMode: gpState.controlMode,
       hazards: stageHazards.length,
       aerialShortcuts: activeAerialShortcuts.length,
