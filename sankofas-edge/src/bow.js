@@ -204,6 +204,7 @@ export async function createBowSystem({
       prevPos: new THREE.Vector3(),
       vel: new THREE.Vector3(),
       life: 0,
+      whoosh: null,
     });
   }
   let arrowCursor = 0;
@@ -211,6 +212,10 @@ export async function createBowSystem({
   function fireArrow(origin, dir, speed) {
     const a = arrowPool[arrowCursor];
     arrowCursor = (arrowCursor + 1) % arrowPool.length;
+    if (a.whoosh) {
+      sound.stopArrowWhoosh(a.whoosh);
+      a.whoosh = null;
+    }
     a.active = true;
     a.stuck = false;
     a.life = 0;
@@ -221,6 +226,7 @@ export async function createBowSystem({
     a.mesh.lookAt(_v1.copy(origin).add(a.vel));
     a.mesh.visible = true;
     a.trailMesh.visible = true;
+    a.whoosh = sound.startArrowWhoosh(origin);
     for (const h of a.history) h.copy(origin);
     modes.registerShot();
   }
@@ -236,6 +242,7 @@ export async function createBowSystem({
 
   function updateArrows(dt, elapsed) {
     const targets = enemies.activeTargets;
+    const listenerPos = camera.getWorldPosition(_v4);
     for (const a of arrowPool) {
       if (!a.active) continue;
       a.life += dt;
@@ -248,6 +255,7 @@ export async function createBowSystem({
         continue;
       }
       if (a.life >= 5.5) {
+        if (a.whoosh) { sound.stopArrowWhoosh(a.whoosh); a.whoosh = null; }
         a.active = false;
         a.mesh.visible = false;
         a.trailMesh.visible = false;
@@ -259,6 +267,10 @@ export async function createBowSystem({
       a.pos.addScaledVector(a.vel, dt);
       a.mesh.position.copy(a.pos);
       a.mesh.lookAt(_v1.copy(a.pos).add(a.vel));
+
+      if (a.whoosh) {
+        sound.updateArrowWhoosh(a.whoosh, a.pos, a.vel, listenerPos);
+      }
 
       // Shift trail history & build spiraling plasma ribbon
       for (let s = TRAIL_LEN - 1; s > 0; s--) {
@@ -291,6 +303,7 @@ export async function createBowSystem({
         const t = targets[i];
         const d = segmentSphereHit(a.prevPos, a.pos, t.group.position);
         if (d <= t.radius) {
+          if (a.whoosh) { sound.stopArrowWhoosh(a.whoosh); a.whoosh = null; }
           enemies.hitTargetAt(i, d);
           a.active = false;
           a.mesh.visible = false;
@@ -310,6 +323,7 @@ export async function createBowSystem({
         if (uiHits.length > 0) {
           const btn = modes.menuButtons.find((b) => b.mesh === uiHits[0].object);
           if (btn) {
+            if (a.whoosh) { sound.stopArrowWhoosh(a.whoosh); a.whoosh = null; }
             modes.setMode(btn.key, true);
             enemies.spawnShatterVfx(uiHits[0].point, false, true);
             a.active = false;
@@ -320,11 +334,12 @@ export async function createBowSystem({
         }
         const envHits = _raycaster.intersectObjects([...arena.teleportFloorMeshes, ...arena.blockerMeshes], true);
         if (envHits.length > 0) {
+          if (a.whoosh) { sound.stopArrowWhoosh(a.whoosh); a.whoosh = null; }
           a.pos.copy(envHits[0].point);
           a.mesh.position.copy(a.pos);
           a.stuck = true;
           a.life = 0;
-          sound.playUiClick(true);
+          sound.playStoneImpact(a.pos);
         }
       }
     }
@@ -410,8 +425,9 @@ export async function createBowSystem({
     playerRig.position.z += targetPos.z - _v1.z;
     playerRig.position.y = targetPos.y;
     teleportState.fadeTimer = 0.14;
-    sound.playTeleport();
-    triggerHaptic(getLeftSlot(), 0.45, 65);
+    sound.playTeleport(targetPos);
+    triggerHaptic(getLeftSlot(), 0.70, 140);
+    triggerHaptic(getRightSlot(), 0.70, 140);
   }
 
   function snapTurnRig(angleRad) {
@@ -554,8 +570,8 @@ export async function createBowSystem({
           _v3.subVectors(_v1, _v2).normalize();
           fireArrow(_v1, _v3, 18 + bowState.drawAmount * 38);
           sound.playArrowRelease(bowState.drawAmount);
-          triggerHaptic(getRightSlot(), 0.72, 60);
-          triggerHaptic(getLeftSlot(), 0.48, 45);
+          triggerHaptic(getRightSlot(), 0.85, 65);
+          triggerHaptic(getLeftSlot(), 0.60, 55);
         } else {
           sound.stopDraw();
         }
@@ -634,11 +650,12 @@ export async function createBowSystem({
       bowGlb.worldToLocal(_nockLocal.copy(rightSlot.controller.getWorldPosition(_v4)));
       updateBowVisuals(bowState.drawAmount, _nockLocal);
       sound.updateDraw(bowState.drawAmount);
-      const step = Math.floor(bowState.drawAmount * 4);
+      const step = Math.floor(bowState.drawAmount * 5);
       if (step > bowState.lastHapticStep) {
         bowState.lastHapticStep = step;
-        triggerHaptic(rightSlot, 0.35 + step * 0.1, 25);
-        triggerHaptic(leftSlot, 0.25 + step * 0.08, 20);
+        const tensionIntensity = clamp(0.12 + step * 0.055, 0.12, 0.35);
+        triggerHaptic(rightSlot, tensionIntensity, 28);
+        triggerHaptic(leftSlot, tensionIntensity * 0.8, 22);
       }
     }
   }

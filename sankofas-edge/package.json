@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Sankofa's Edge — Afrofuturist WebXR Kinetic Archery & Sky-Sanctuary",
   "scripts": {
-    "build:assets": "node scripts/build-assets.mjs"
+    "build:assets": "node scripts/build-assets.mjs",
+    "build:audio": "node scripts/build-audio.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.0.10",

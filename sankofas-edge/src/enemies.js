@@ -309,13 +309,24 @@ export async function createEnemySystem(scene, playerRig, sound, getModeConfig, 
     target.ampY = cfg.id === 'zen' ? 0.45 : wide ? 1.8 : 1.05;
     target.pattern = Math.random() < 0.5 ? 'figure8' : 'orbit';
     target.ttl = kind === 'bonus' ? 11.0 : Infinity;
+    target.humHandle = null;
+    target.chargeTimer = 4.5 + Math.random() * 5.0;
+    if (kind === 'drone') {
+      const activeHums = activeTargets.filter((x) => x.humHandle).length;
+      if (activeHums < 4) {
+        target.humHandle = sound.createConstructEmitter(target.anchor);
+      }
+    }
 
     scene.add(target.group);
     activeTargets.push(target);
   }
 
   function clearTargets() {
-    for (const t of activeTargets) scene.remove(t.group);
+    for (const t of activeTargets) {
+      if (t.humHandle) sound.stopConstructEmitter(t.humHandle);
+      scene.remove(t.group);
+    }
     activeTargets.length = 0;
   }
 
@@ -338,6 +349,10 @@ export async function createEnemySystem(scene, playerRig, sound, getModeConfig, 
     spawnScorePopup(hitPos, `+${result.pts}`, sub, isBonus ? '#fff3a1' : isBullseye ? '#f5c542' : '#e9d5ff');
     sound.playTargetHit(hitPos, result.streak, isBonus, isBullseye);
 
+    if (t.humHandle) {
+      sound.stopConstructEmitter(t.humHandle);
+      t.humHandle = null;
+    }
     scene.remove(t.group);
     activeTargets.splice(idx, 1);
   }
@@ -361,6 +376,7 @@ export async function createEnemySystem(scene, playerRig, sound, getModeConfig, 
       if (t.ttl !== Infinity) {
         t.ttl -= dt;
         if (t.ttl <= 0) {
+          if (t.humHandle) sound.stopConstructEmitter(t.humHandle);
           scene.remove(t.group);
           activeTargets.splice(i, 1);
           continue;
@@ -382,6 +398,14 @@ export async function createEnemySystem(scene, playerRig, sound, getModeConfig, 
         }
         if (t.gyro2) t.gyro2.rotation.z -= dt * 2.2;
         if (t.core) t.core.rotation.y += dt * 2.8;
+        if (t.humHandle) sound.updateConstructEmitter(t.humHandle, t.group.position);
+        if (cfg.id === 'eclipse') {
+          t.chargeTimer -= dt;
+          if (t.chargeTimer <= 0) {
+            t.chargeTimer = 6.5 + Math.random() * 5.0;
+            sound.playConstructCharge(t.group.position);
+          }
+        }
       } else {
         t.disc.rotation.z += dt * 0.9;
         t.halo.rotation.x = Math.sin(t.phase) * 0.45;

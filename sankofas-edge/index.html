@@ -133,7 +133,22 @@
     .hud-value { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
     .hud-perf { margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 11px; color: #b7abcc; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 10px; }
 
-    #hud-actions { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; pointer-events: auto; }
+    #hud-actions { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
+    .hud-btn-row { display: flex; gap: 8px; }
+    .hud-mix-panel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--obsidian-soft);
+      border: 1px solid var(--gold-dim);
+      font-size: 11px;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+    .hud-mix-panel label { display: inline-flex; align-items: center; gap: 6px; }
+    .hud-mix-panel input[type="range"] { width: 68px; accent-color: var(--gold); cursor: pointer; }
     .hud-btn { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--gold-dim); background: var(--obsidian-soft); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
     .hud-btn.active { border-color: var(--gold); color: var(--gold); }
     #crosshair { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); opacity: 0.9; }
@@ -204,10 +219,16 @@
     </div>
 
     <div id="hud-actions">
-      <button id="btn-mode-zen" class="hud-btn active" type="button">1 · Zen</button>
-      <button id="btn-mode-vanguard" class="hud-btn" type="button">2 · Vanguard</button>
-      <button id="btn-mode-eclipse" class="hud-btn" type="button">3 · Eclipse</button>
-      <button id="btn-mute" class="hud-btn" type="button">Audio: On</button>
+      <div class="hud-btn-row">
+        <button id="btn-mode-zen" class="hud-btn active" type="button">1 · Zen</button>
+        <button id="btn-mode-vanguard" class="hud-btn" type="button">2 · Vanguard</button>
+        <button id="btn-mode-eclipse" class="hud-btn" type="button">3 · Eclipse</button>
+        <button id="btn-mute" class="hud-btn" type="button">Audio: On</button>
+      </div>
+      <div class="hud-mix-panel" aria-label="Sanctuary Audio Mix">
+        <label>Music <input id="slider-music" type="range" min="0" max="100" value="55" /></label>
+        <label>SFX <input id="slider-sfx" type="range" min="0" max="100" value="85" /></label>
+      </div>
     </div>
 
     <svg id="crosshair" viewBox="0 0 48 48" aria-hidden="true">
@@ -246,6 +267,8 @@
     const desktopHud = document.getElementById('desktop-hud');
     const crosshairRing = document.getElementById('crosshair-ring');
     const muteBtn = document.getElementById('btn-mute');
+    const musicSlider = document.getElementById('slider-music');
+    const sfxSlider = document.getElementById('slider-sfx');
     const teleportFadeEl = document.getElementById('teleport-fade');
     const diagBanner = document.getElementById('diag-banner');
 
@@ -318,6 +341,14 @@
       sound.setMuted(!sound.muted);
       muteBtn.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
       muteBtn.classList.toggle('active', sound.muted);
+    });
+    musicSlider.addEventListener('input', () => {
+      sound.unlock();
+      sound.setMusicVolume(Number(musicSlider.value) / 100);
+    });
+    sfxSlider.addEventListener('input', () => {
+      sound.unlock();
+      sound.setSfxVolume(Number(sfxSlider.value) / 100);
     });
 
     async function bootstrap() {
@@ -544,7 +575,7 @@
         bow.updateArrows(dt, game.elapsed);
         modes.update(dt);
 
-        sound.updateListener(camera);
+        sound.updateListener(renderer.xr.isPresenting ? renderer.xr.getCamera() : camera);
         sound.updateAmbient(dt, game.mode);
 
         fpsFrames++;
