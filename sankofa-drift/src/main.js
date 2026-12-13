@@ -43,7 +43,46 @@ import {
   submitTimeTrialScore,
   setPilotCallsign,
 } from './network.js';
-import { sound, haptics, pulseAllHaptics } from './audio.js';
+import {
+  sound,
+  haptics,
+  pulseAllHaptics,
+} from './audio.js';
+import {
+  pauseMenuGroup,
+  pauseMenuPlane,
+  pauseMenuState,
+  togglePauseMenu,
+  renderPauseMenu,
+  handlePauseMenuClick,
+  updatePauseMenuHover,
+  updateComfortVignette,
+  triggerFadeTransition,
+  updateFadeTransition,
+  isTransitioning,
+  markPauseMenuDirty,
+} from './comfort.js';
+import {
+  hangarState,
+  initHangarBay,
+  enterHangarBay,
+  leaveHangarBay,
+  refreshHangarSkiff,
+  markAllHangarConsolesDirty,
+  setHangarStation,
+  triggerHangarLaunch,
+  updateHangar,
+  handleHangarPointerClick,
+  handleHangarPointerMove,
+} from './hangar.js';
+import {
+  tutorialState,
+  startTutorialFlightCheck,
+  updateTutorial,
+  cleanupTutorial,
+  skipTutorial,
+  getTutorialHudStatus,
+} from './tutorial.js';
 import {
   graphicsState,
   renderer,
@@ -66,6 +105,7 @@ import {
   playerSkiffRoot,
   cockpitRig,
   buildOpenCockpitMesh,
+  applyCockpitHandedness,
   applyPlayerSkiffStyle,
   initCockpitRadarBlips,
   updateCockpitRadar,
@@ -96,6 +136,7 @@ import {
   updateGhostRacer,
 } from './skiffs.js';
 import {
+  stageGroup,
   getCurrentStage,
   trackPts,
   stageHazards,
@@ -135,6 +176,21 @@ const _vrMouseNDC = new THREE.Vector2();
 // DOM Elements
 const titleOverlay = document.getElementById('title-overlay');
 const assetStatusBadge = document.getElementById('asset-status-badge');
+const hangarUi = document.getElementById('hangar-ui');
+const firstRunWelcome = document.getElementById('first-run-welcome');
+const hangarProfileSummary = document.getElementById('hangar-profile-summary');
+const hangarRaceSummary = document.getElementById('hangar-race-summary');
+const btnHangarAudio = document.getElementById('btn-hangar-audio');
+const btnWelcomeTutorial = document.getElementById('btn-welcome-tutorial');
+const btnWelcomeSkip = document.getElementById('btn-welcome-skip');
+const hangarDock = document.getElementById('hangar-dock');
+const btnDockTutorial = document.getElementById('btn-dock-tutorial');
+const btnDockLaunch = document.getElementById('btn-dock-launch');
+const btnPause = document.getElementById('btn-pause');
+const tutorialHud = document.getElementById('tutorial-hud');
+const tutStepTitle = document.getElementById('tut-step-title');
+const tutStepDetail = document.getElementById('tut-step-detail');
+const btnSkipTutorial = document.getElementById('btn-skip-tutorial');
 const ctrlTactileBtn = document.getElementById('ctrl-tactile-btn');
 const ctrlArcadeBtn = document.getElementById('ctrl-arcade-btn');
 const outHeadphonesBtn = document.getElementById('out-headphones-btn');
@@ -206,6 +262,61 @@ let bannerTimer = 0;
 function showBanner(text, dur = 1.5) {
   if (centerAnnounce) centerAnnounce.textContent = text;
   bannerTimer = dur;
+}
+
+function recenterSeatedView() {
+  mouseLook.yaw = 0;
+  mouseLook.pitch = 0;
+  gpState.xrCalibrated = false;
+  sound.playButtonChime(740);
+  showBanner('VR VIEW RECENTERED!', 1.0);
+}
+
+function syncOverlayVisibility() {
+  const inHangar = gpState.phase === 'hangar' || gpState.phase === 'launching';
+  const inXR = Boolean(renderer.xr.isPresenting);
+
+  if (hangarUi) {
+    hangarUi.classList.toggle('hidden', !inHangar || inXR);
+  }
+  if (desktopHud) {
+    desktopHud.classList.toggle('hidden', inHangar);
+    desktopHud.classList.toggle('xr-hidden', inXR);
+  }
+  if (firstRunWelcome) {
+    const showWelcome = inHangar && !saveData.tutorialCompleted && !saveData.tutorialDismissed;
+    firstRunWelcome.classList.toggle('hidden', !showWelcome);
+  }
+  if (hangarDock) {
+    const dockBtns = hangarDock.querySelectorAll('[data-station]');
+    dockBtns.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-station') === hangarState.station));
+    });
+  }
+  if (hangarProfileSummary) {
+    hangarProfileSummary.textContent = `Pilot: ${sanitizeCallsign(saveData.callsign)} · ☀ ${saveData.solarShards || 0} Shards · ${getSelectedSkiff().name}`;
+  }
+  if (hangarRaceSummary) {
+    const cls = CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc'];
+    const modeName = gpState.mode === 'cup' ? 'Grand Prix Cup' : gpState.mode === 'timeTrial' ? 'Time Trial' : 'Single Stage';
+    hangarRaceSummary.textContent = `${cls.label} · ${modeName} · ${STAGES[gpState.stageIndex].short} (${getStageVariantSubtitle(gpState.stageIndex)})`;
+  }
+  if (btnHangarAudio) {
+    btnHangarAudio.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
+  }
+  if (btnDockTutorial) {
+    btnDockTutorial.textContent = saveData.tutorialCompleted ? '60s Tutorial' : '60s Tutorial (+500☀)';
+  }
+
+  const tutStatus = getTutorialHudStatus();
+  if (tutorialHud) {
+    const showTut = Boolean(tutStatus && tutorialState.step < 4 && !inXR);
+    tutorialHud.classList.toggle('hidden', !showTut);
+    if (showTut && tutStatus) {
+      if (tutStepTitle) tutStepTitle.textContent = tutStatus.title;
+      if (tutStepDetail) tutStepDetail.textContent = tutStatus.detail;
+    }
+  }
 }
 
 function renderPilotCallsignUI() {
@@ -767,33 +878,27 @@ function setCupClass(classId) {
   if (cls.forceReverse) gpState.isReverse = true;
   gpState.weatherMode = cls.defaultWeather;
   persistSaveData();
-  if (gpState.phase === 'menu' && racers.length > 0) {
-    buildStageEnvironment(gpState.stageIndex);
-    placeRacersOnGrid();
-  }
   refreshVariantControlsUI();
   renderCupTrophyBanner();
   fetchTrackLeaderboard();
+  markAllHangarConsolesDirty();
+  syncOverlayVisibility();
 }
 
 function setTrackDirection(isRev) {
   gpState.isReverse = Boolean(isRev);
-  if (gpState.phase === 'menu' && racers.length > 0) {
-    buildStageEnvironment(gpState.stageIndex);
-    placeRacersOnGrid();
-  }
   refreshVariantControlsUI();
   fetchTrackLeaderboard();
+  markAllHangarConsolesDirty();
+  syncOverlayVisibility();
 }
 
 function setWeatherMode(wMode) {
   gpState.weatherMode = wMode === 'nightStorm' ? 'nightStorm' : 'day';
-  if (gpState.phase === 'menu' && racers.length > 0) {
-    buildStageEnvironment(gpState.stageIndex);
-    placeRacersOnGrid();
-  }
   refreshVariantControlsUI();
   fetchTrackLeaderboard();
+  markAllHangarConsolesDirty();
+  syncOverlayVisibility();
 }
 
 function setRaceMode(mode) {
@@ -801,12 +906,11 @@ function setRaceMode(mode) {
   modeCupBtn?.setAttribute('aria-pressed', String(gpState.mode === 'cup'));
   modeSingleBtn?.setAttribute('aria-pressed', String(gpState.mode === 'single'));
   modeTTBtn?.setAttribute('aria-pressed', String(gpState.mode === 'timeTrial'));
-  if (gpState.phase === 'menu' && racers.length > 0) {
-    placeRacersOnGrid();
-  }
   refreshVariantControlsUI();
   renderStageButtons();
   fetchTrackLeaderboard();
+  markAllHangarConsolesDirty();
+  syncOverlayVisibility();
 }
 
 function renderStageButtons() {
@@ -900,7 +1004,12 @@ function startGrandPrixCup() {
 
 function startStageRace(stageIndex) {
   sound.unlock();
+  cleanupTutorial();
   disposePodiumGroup();
+  stageGroup.visible = true;
+  leaveHangarBay();
+  togglePauseMenu(false);
+  sound.setPaused(false);
   cupHoloBoard.visible = false;
   toggleVRSocialTerminal(false);
   gpState.stageIndex = stageIndex;
@@ -908,7 +1017,11 @@ function startStageRace(stageIndex) {
   gpState.playerSpinCount = 0;
   gpState.aerialLandings = 0;
   gpState.newlyUnlockedBadges = [];
-  if (racers[0]) racers[0].def = getActivePilotDefs(saveData.selectedSkiff)[0];
+  if (racers[0]?.def?.id !== saveData.selectedSkiff) {
+    rebuildRacersForSkiff(saveData.selectedSkiff);
+  } else if (racers[0]) {
+    racers[0].def = getActivePilotDefs(saveData.selectedSkiff)[0];
+  }
   applyPlayerSkiffStyle(getSelectedSkiff());
 
   buildStageEnvironment(stageIndex);
@@ -932,26 +1045,53 @@ function startStageRace(stageIndex) {
   gpState.countdown = 3.2;
   gpState.lastBeepWhole = 4;
   gpState.raceClock = 0;
+  syncOverlayVisibility();
+}
+
+function launchSelectedFromHangar() {
+  if (gpState.mode === 'cup') startGrandPrixCup();
+  else startStageRace(gpState.stageIndex);
+}
+
+function launchTutorialWithFade() {
+  if (isTransitioning()) return;
+  sound.unlock();
+  togglePauseMenu(false);
+  triggerFadeTransition(() => {
+    leaveHangarBay();
+    disposePodiumGroup();
+    stageGroup.visible = true;
+    cupHoloBoard.visible = false;
+    resultModal?.classList.add('hidden');
+    if (racers[0]) racers[0].def = getActivePilotDefs(saveData.selectedSkiff)[0];
+    applyPlayerSkiffStyle(getSelectedSkiff());
+    startTutorialFlightCheck(placeRacersOnGrid, player);
+    if (domStageName) domStageName.textContent = 'Neo-Meroë Proving Ground · 60s Flight Check';
+    syncOverlayVisibility();
+  }, 0.4);
+}
+
+function returnToHangar() {
+  if (isTransitioning()) return;
+  sound.unlock();
+  togglePauseMenu(false);
+  if (gpState.phase === 'hangar') return;
+  triggerFadeTransition(() => {
+    cleanupTutorial();
+    disposePodiumGroup();
+    stageGroup.visible = false;
+    cupHoloBoard.visible = false;
+    resultModal?.classList.add('hidden');
+    if (centerAnnounce) centerAnnounce.textContent = '';
+    if (btnRetryStage) btnRetryStage.textContent = 'Retry Stage';
+    sound.setPaused(false);
+    enterHangarBay();
+    syncOverlayVisibility();
+  }, 0.4);
 }
 
 function returnToMenu() {
-  disposePodiumGroup();
-  cupHoloBoard.visible = false;
-  if (worldState.pbGhostMesh) worldState.pbGhostMesh.visible = false;
-  if (worldState.rivalGhostMesh) worldState.rivalGhostMesh.visible = false;
-  if (btnRetryStage) btnRetryStage.textContent = 'Retry Stage';
-  gpState.phase = 'menu';
-  resultModal?.classList.add('hidden');
-  titleOverlay?.classList.remove('hidden');
-  if (centerAnnounce) centerAnnounce.textContent = '';
-  buildStageEnvironment(gpState.stageIndex);
-  placeRacersOnGrid();
-  renderSkiffSelector();
-  renderWorkshopUI();
-  refreshVariantControlsUI();
-  renderCupTrophyBanner();
-  renderStageButtons();
-  fetchTrackLeaderboard();
+  returnToHangar();
 }
 
 // ---------------------------------------------------------------------------
@@ -979,6 +1119,10 @@ const tactileState = {
   prevLockId: null,
   aimTriggerLatch: false,
   prevGrip: { left: false, right: false },
+  prevB: false,
+  prevY: false,
+  yHoldTimer: 0,
+  yHoldTriggered: false,
 };
 const _tV1 = new THREE.Vector3();
 const _tV2 = new THREE.Vector3();
@@ -1016,6 +1160,59 @@ function snapGauntletToAnchor(slot, anchorObj) {
   slot.gauntlet.quaternion.copy(_tQ2);
 }
 
+function updateCockpitPanelLaser(planeObj, panelGroup, buttons, stateObj, onHoverDirty, onClickFn, ptrHand, ptrInfo) {
+  if (!ptrInfo?.slot) return;
+  ptrInfo.slot.ctrl.getWorldPosition(_tV1);
+  ptrInfo.slot.ctrl.getWorldQuaternion(_tQ1);
+  _tV2.set(0, 0, -1).applyQuaternion(_tQ1).normalize();
+  _vrRaycaster.set(_tV1, _tV2);
+  const hits = _vrRaycaster.intersectObject(planeObj, false);
+  if (hits.length > 0 && hits[0].uv) {
+    const hit = hits[0];
+    vrMenuLaser.visible = true;
+    vrMenuLaser.position.copy(_tV1);
+    vrMenuLaser.quaternion.copy(_tQ1);
+    vrMenuLaser.scale.z = Math.max(0.1, hit.distance);
+    vrMenuDot.visible = true;
+    vrMenuDot.position.copy(hit.point).addScaledVector(_tV2, -0.008);
+    vrMenuDot.quaternion.copy(panelGroup.getWorldQuaternion(_tQ2));
+
+    const cx = hit.uv.x * 1024;
+    const cy = (1 - hit.uv.y) * 680;
+    let nextHover = null;
+    for (const b of buttons) {
+      if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
+        nextHover = b.id;
+        break;
+      }
+    }
+    if (nextHover !== stateObj.hoveredId) {
+      stateObj.hoveredId = nextHover;
+      onHoverDirty();
+    }
+    const trigDown = ptrInfo.trigger > 0.65;
+    if (trigDown && !stateObj.triggerLatch) {
+      stateObj.triggerLatch = true;
+      if (onClickFn(cx, cy)) {
+        haptics.pulse(ptrHand, 0.35, 35, true);
+      }
+    } else if (!trigDown) {
+      stateObj.triggerLatch = false;
+    }
+  } else {
+    vrMenuLaser.visible = true;
+    vrMenuLaser.position.copy(_tV1);
+    vrMenuLaser.quaternion.copy(_tQ1);
+    vrMenuLaser.scale.z = 2.2;
+    vrMenuDot.visible = false;
+    if (stateObj.hoveredId !== null) {
+      stateObj.hoveredId = null;
+      onHoverDirty();
+    }
+    if (ptrInfo.trigger <= 0.65) stateObj.triggerLatch = false;
+  }
+}
+
 function updateTactileCockpit(dt, nowMs, rawInputs) {
   if (!playerSkiffBody) return;
   const ud = playerSkiffBody.userData;
@@ -1043,6 +1240,7 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
     vrMenuLaser.visible = false;
     vrMenuDot.visible = false;
     if (vrSocialTerminal.visible) renderVRSocialTerminal();
+    if (pauseMenuGroup.visible) renderPauseMenu();
     releaseTactileGrabs(dt);
     tactileState.yokeAngle = lerp(tactileState.yokeAngle, rawInputs.steer * 0.785, clamp(dt * 12, 0, 1));
     tactileState.yokePitch = lerp(tactileState.yokePitch, rawInputs.gliderPitch, clamp(dt * 10, 0, 1));
@@ -1090,52 +1288,59 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
     info.roll = Math.atan2(_tV3.y, _tV3.x);
   }
 
-  if (gpState.controlMode === 'tactile') {
+  const domHand = saveData.dominantHand === 'left' ? 'left' : 'right';
+  const thHand = domHand === 'left' ? 'right' : 'left';
+  const thInfo = handInfo[thHand];
+  const domInfo = handInfo[domHand];
+
+  if (gpState.controlMode === 'tactile' && !gpState.paused) {
     ud.throttleGripAnchor.getWorldPosition(_tV1).applyMatrix4(_tInvBody);
     ud.yokeGripAnchorL.getWorldPosition(_tV2).applyMatrix4(_tInvBody);
     ud.yokeGripAnchorR.getWorldPosition(_tV3).applyMatrix4(_tInvBody);
 
-    const lGripJustPressed = handInfo.left.grip && !tactileState.prevGrip.left;
-    if (lGripJustPressed) {
-      if (handInfo.left.pos.distanceTo(_tV1) < 0.25) {
+    const thGripJustPressed = thInfo.grip && !tactileState.prevGrip[thHand];
+    const thYokeGrabKey = thHand === 'left' ? 'yokeGrabL' : 'yokeGrabR';
+    if (thGripJustPressed) {
+      if (thInfo.pos.distanceTo(_tV1) < 0.25) {
         tactileState.throttleGrabbed = true;
         sound.playYokeLock(true);
-        haptics.pulse('left', 0.45, 35, true);
-      } else if (handInfo.left.pos.distanceTo(_tV2) < 0.28 || handInfo.left.pos.distanceTo(_tV3) < 0.28) {
-        tactileState.yokeGrabL = true;
-        tactileState.grabRef.left.startRoll = handInfo.left.roll;
-        tactileState.grabRef.left.startYokeAngle = tactileState.yokeAngle;
+        haptics.pulse(thHand, 0.45, 35, true);
+      } else if (thInfo.pos.distanceTo(_tV2) < 0.28 || thInfo.pos.distanceTo(_tV3) < 0.28) {
+        tactileState[thYokeGrabKey] = true;
+        tactileState.grabRef[thHand].startRoll = thInfo.roll;
+        tactileState.grabRef[thHand].startYokeAngle = tactileState.yokeAngle;
         sound.playYokeLock(true);
-        haptics.pulse('left', 0.45, 35, true);
+        haptics.pulse(thHand, 0.45, 35, true);
       }
-    } else if (!handInfo.left.grip) {
-      if (tactileState.throttleGrabbed || tactileState.yokeGrabL) sound.playYokeLock(false);
+    } else if (!thInfo.grip) {
+      if (tactileState.throttleGrabbed || tactileState[thYokeGrabKey]) sound.playYokeLock(false);
       tactileState.throttleGrabbed = false;
-      tactileState.yokeGrabL = false;
+      tactileState[thYokeGrabKey] = false;
     }
 
-    const rGripJustPressed = handInfo.right.grip && !tactileState.prevGrip.right;
-    if (rGripJustPressed) {
-      if (handInfo.right.pos.distanceTo(_tV3) < 0.28 || handInfo.right.pos.distanceTo(_tV2) < 0.28) {
-        tactileState.yokeGrabR = true;
-        tactileState.grabRef.right.startRoll = handInfo.right.roll;
-        tactileState.grabRef.right.startYokeAngle = tactileState.yokeAngle;
+    const domGripJustPressed = domInfo.grip && !tactileState.prevGrip[domHand];
+    const domYokeGrabKey = domHand === 'left' ? 'yokeGrabL' : 'yokeGrabR';
+    if (domGripJustPressed) {
+      if (domInfo.pos.distanceTo(_tV3) < 0.28 || domInfo.pos.distanceTo(_tV2) < 0.28) {
+        tactileState[domYokeGrabKey] = true;
+        tactileState.grabRef[domHand].startRoll = domInfo.roll;
+        tactileState.grabRef[domHand].startYokeAngle = tactileState.yokeAngle;
         sound.playYokeLock(true);
-        haptics.pulse('right', 0.45, 35, true);
+        haptics.pulse(domHand, 0.45, 35, true);
       }
-    } else if (!handInfo.right.grip) {
-      if (tactileState.yokeGrabR) sound.playYokeLock(false);
-      tactileState.yokeGrabR = false;
+    } else if (!domInfo.grip) {
+      if (tactileState[domYokeGrabKey]) sound.playYokeLock(false);
+      tactileState[domYokeGrabKey] = false;
     }
 
-    if (tactileState.throttleGrabbed && handInfo.left.slot) {
-      const tVal = clamp((-0.34 - handInfo.left.pos.z) / 0.24, 0, 1);
+    if (tactileState.throttleGrabbed && thInfo.slot) {
+      const tVal = clamp((-0.34 - thInfo.pos.z) / 0.24, 0, 1);
       tactileState.throttleValue = tVal;
       const detent = tVal >= 0.96 ? 2 : tVal >= 0.5 ? 1 : 0;
       if (detent !== tactileState.lastThrottleDetent) {
         tactileState.lastThrottleDetent = detent;
         sound.playThrottleDetent(detent);
-        haptics.pulse('left', 0.25, 20, true);
+        haptics.pulse(thHand, 0.25, 20, true);
       }
     }
 
@@ -1158,18 +1363,19 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
       tactileState.yokePitch = lerp(tactileState.yokePitch, 0, clamp(dt * 10, 0, 1));
     }
 
-    if (tactileState.throttleGrabbed && handInfo.left.slot) {
-      snapGauntletToAnchor(handInfo.left.slot, ud.throttleGripAnchor);
-    } else if (tactileState.yokeGrabL && handInfo.left.slot) {
+    if (tactileState.throttleGrabbed && thInfo.slot) {
+      snapGauntletToAnchor(thInfo.slot, ud.throttleGripAnchor);
+    }
+    if (tactileState.yokeGrabL && handInfo.left.slot && !(thHand === 'left' && tactileState.throttleGrabbed)) {
       snapGauntletToAnchor(handInfo.left.slot, ud.yokeGripAnchorL);
-    } else if (handInfo.left.slot) {
+    } else if (handInfo.left.slot && !(thHand === 'left' && tactileState.throttleGrabbed)) {
       handInfo.left.slot.gauntlet.position.lerp(_tV4.set(0, 0, 0), clamp(dt * 16, 0, 1));
       handInfo.left.slot.gauntlet.quaternion.slerp(_tQ2.identity(), clamp(dt * 16, 0, 1));
     }
 
-    if (tactileState.yokeGrabR && handInfo.right.slot) {
+    if (tactileState.yokeGrabR && handInfo.right.slot && !(thHand === 'right' && tactileState.throttleGrabbed)) {
       snapGauntletToAnchor(handInfo.right.slot, ud.yokeGripAnchorR);
-    } else if (handInfo.right.slot) {
+    } else if (handInfo.right.slot && !(thHand === 'right' && tactileState.throttleGrabbed)) {
       handInfo.right.slot.gauntlet.position.lerp(_tV4.set(0, 0, 0), clamp(dt * 16, 0, 1));
       handInfo.right.slot.gauntlet.quaternion.slerp(_tQ2.identity(), clamp(dt * 16, 0, 1));
     }
@@ -1191,12 +1397,36 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
   ud.yokeGlowR.material.opacity = tactileState.yokeGrabR ? 1.0 : 0.45;
   ud.throttleHandleMat.emissiveIntensity = tactileState.throttleGrabbed ? 1.15 : 0.45;
 
+  // Wrist-Tap Watch Plate Gesture for In-Race Pause Menu
+  pauseMenuState.wristTapCooldown = Math.max(0, pauseMenuState.wristTapCooldown - dt);
+  if (pauseMenuState.wristTapCooldown <= 0 && handInfo.left.slot && handInfo.right.slot) {
+    for (const [pokeH, watchH] of [
+      ['right', 'left'],
+      ['left', 'right'],
+    ]) {
+      const pSlot = handInfo[pokeH].slot;
+      const wSlot = handInfo[watchH].slot;
+      const wBadge = wSlot.gauntlet?.userData?.wristMenuBadge;
+      const pTip = pSlot.gauntlet?.userData?.fingerTipMarker;
+      if (wBadge && pTip) {
+        pTip.getWorldPosition(_tV1);
+        wBadge.getWorldPosition(_tV2);
+        if (_tV1.distanceTo(_tV2) < 0.08) {
+          pauseMenuState.wristTapCooldown = 0.85;
+          haptics.pulse('both', 0.45, 50, true);
+          togglePauseMenu();
+          break;
+        }
+      }
+    }
+  }
+
   for (const hand of ['left', 'right']) {
     const info = handInfo[hand];
     const isGrabbing =
-      (hand === 'left' && (tactileState.yokeGrabL || tactileState.throttleGrabbed)) ||
-      (hand === 'right' && tactileState.yokeGrabR);
-    if (!info.slot || isGrabbing) continue;
+      (hand === 'left' && (tactileState.yokeGrabL || (thHand === 'left' && tactileState.throttleGrabbed))) ||
+      (hand === 'right' && (tactileState.yokeGrabR || (thHand === 'right' && tactileState.throttleGrabbed)));
+    if (!info.slot || isGrabbing || gpState.paused) continue;
 
     info.slot.gauntlet.userData.fingerTipMarker.getWorldPosition(_tV1);
     for (const btn of ud.consoleButtons) {
@@ -1210,11 +1440,7 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
         if (btn.id === 'horn') {
           triggerAdinkraHorn();
         } else if (btn.id === 'recenter') {
-          sound.playButtonChime(740);
-          gpState.xrCalibrated = false;
-          mouseLook.yaw = 0;
-          mouseLook.pitch = 0;
-          showBanner('VR VIEW RECENTERED!', 1.0);
+          recenterSeatedView();
         } else if (btn.id === 'modeToggle') {
           sound.playButtonChime(587);
           setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
@@ -1226,61 +1452,32 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
     }
   }
 
-  if (vrSocialTerminal.visible) {
+  const ptrHand = handInfo[domHand].slot ? domHand : handInfo[thHand].slot ? thHand : null;
+  const ptrInfo = ptrHand ? handInfo[ptrHand] : null;
+  if (pauseMenuGroup.visible) {
+    renderPauseMenu();
+    updateCockpitPanelLaser(
+      pauseMenuPlane,
+      pauseMenuGroup,
+      pauseMenuState.buttons,
+      pauseMenuState,
+      markPauseMenuDirty,
+      handlePauseMenuClick,
+      ptrHand,
+      ptrInfo
+    );
+  } else if (vrSocialTerminal.visible) {
     renderVRSocialTerminal();
-    const ptrHand = handInfo.right.slot ? 'right' : handInfo.left.slot ? 'left' : null;
-    const ptrInfo = ptrHand ? handInfo[ptrHand] : null;
-    if (ptrInfo?.slot) {
-      ptrInfo.slot.ctrl.getWorldPosition(_tV1);
-      ptrInfo.slot.ctrl.getWorldQuaternion(_tQ1);
-      _tV2.set(0, 0, -1).applyQuaternion(_tQ1).normalize();
-      _vrRaycaster.set(_tV1, _tV2);
-      const hits = _vrRaycaster.intersectObject(vrSocialPlane, false);
-      if (hits.length > 0 && hits[0].uv) {
-        const hit = hits[0];
-        vrMenuLaser.visible = true;
-        vrMenuLaser.position.copy(_tV1);
-        vrMenuLaser.quaternion.copy(_tQ1);
-        vrMenuLaser.scale.z = Math.max(0.1, hit.distance);
-        vrMenuDot.visible = true;
-        vrMenuDot.position.copy(hit.point).addScaledVector(_tV2, -0.008);
-        vrMenuDot.quaternion.copy(vrSocialTerminal.getWorldQuaternion(_tQ2));
-
-        const cx = hit.uv.x * 1024;
-        const cy = (1 - hit.uv.y) * 680;
-        let nextHover = null;
-        for (const b of vrTerminalState.buttons) {
-          if (cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h) {
-            nextHover = b.id;
-            break;
-          }
-        }
-        if (nextHover !== vrTerminalState.hoveredId) {
-          vrTerminalState.hoveredId = nextHover;
-          markVRSocialTerminalDirty();
-        }
-        const trigDown = ptrInfo.trigger > 0.65;
-        if (trigDown && !vrTerminalState.triggerLatch) {
-          vrTerminalState.triggerLatch = true;
-          if (handleVRTerminalCanvasClick(cx, cy)) {
-            haptics.pulse(ptrHand, 0.35, 35, true);
-          }
-        } else if (!trigDown) {
-          vrTerminalState.triggerLatch = false;
-        }
-      } else {
-        vrMenuLaser.visible = true;
-        vrMenuLaser.position.copy(_tV1);
-        vrMenuLaser.quaternion.copy(_tQ1);
-        vrMenuLaser.scale.z = 2.2;
-        vrMenuDot.visible = false;
-        if (vrTerminalState.hoveredId !== null) {
-          vrTerminalState.hoveredId = null;
-          markVRSocialTerminalDirty();
-        }
-        if (ptrInfo.trigger <= 0.65) vrTerminalState.triggerLatch = false;
-      }
-    }
+    updateCockpitPanelLaser(
+      vrSocialPlane,
+      vrSocialTerminal,
+      vrTerminalState.buttons,
+      vrTerminalState,
+      markVRSocialTerminalDirty,
+      handleVRTerminalCanvasClick,
+      ptrHand,
+      ptrInfo
+    );
   } else {
     vrMenuLaser.visible = false;
     vrMenuDot.visible = false;
@@ -1291,14 +1488,15 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
     if (!info.slot) continue;
     const holding =
       hand === 'left'
-        ? tactileState.yokeGrabL || tactileState.throttleGrabbed || info.grip
-        : tactileState.yokeGrabR || info.grip;
+        ? tactileState.yokeGrabL || (thHand === 'left' && tactileState.throttleGrabbed) || info.grip
+        : tactileState.yokeGrabR || (thHand === 'right' && tactileState.throttleGrabbed) || info.grip;
     updateGauntletPose(info.slot.gauntlet, dt, holding ? 1 : 0, info.pointing ? 1 : 0);
   }
 
   const aimableWeapon =
     gpState.controlMode === 'tactile' &&
-    gpState.phase === 'racing' &&
+    !gpState.paused &&
+    (gpState.phase === 'racing' || gpState.phase === 'tutorial') &&
     player &&
     player.rouletteTimer <= 0 &&
     player.item &&
@@ -1306,8 +1504,10 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
 
   let aimHand = null;
   if (aimableWeapon) {
-    if (!tactileState.yokeGrabR && handInfo.right.slot) aimHand = 'right';
-    else if (!tactileState.yokeGrabL && !tactileState.throttleGrabbed && handInfo.left.slot) aimHand = 'left';
+    const domGrabbing = domHand === 'left' ? tactileState.yokeGrabL : tactileState.yokeGrabR;
+    const thGrabbing = (thHand === 'left' ? tactileState.yokeGrabL : tactileState.yokeGrabR) || tactileState.throttleGrabbed;
+    if (!domGrabbing && handInfo[domHand].slot) aimHand = domHand;
+    else if (!thGrabbing && handInfo[thHand].slot) aimHand = thHand;
   }
   tactileState.aimHand = aimHand;
 
@@ -1454,6 +1654,9 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
   if (keys.has('KeyX')) rearAim = true;
 
   const session = renderer.xr.getSession?.();
+  let bPressed = false;
+  let yPressed = false;
+  const isLeftDom = saveData.dominantHand === 'left';
   if (session) {
     for (const src of session.inputSources) {
       const gp = src?.gamepad;
@@ -1465,20 +1668,54 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
         if (Math.abs(sy) > 0.08) stickPitch = clamp(sy, -1, 1);
         if (sy > 0.55) rearAim = true;
         lTrig = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
+        if (gp.buttons[5]?.pressed) yPressed = true;
+        if (isLeftDom) {
+          if (gpState.controlMode === 'arcade') {
+            if (gp.buttons[1]?.pressed || gp.buttons[4]?.pressed) firePressed = true;
+          } else if (gp.buttons[4]?.pressed) {
+            firePressed = true;
+          }
+        }
       } else if (src.handedness === 'right') {
         rTrig = gp.buttons[0]?.value ?? (gp.buttons[0]?.pressed ? 1 : 0);
-        if (gpState.controlMode === 'arcade') {
-          if (gp.buttons[1]?.pressed || gp.buttons[4]?.pressed) firePressed = true;
-        } else {
-          if (gp.buttons[4]?.pressed) firePressed = true;
+        if (gp.buttons[5]?.pressed) bPressed = true;
+        if (!isLeftDom) {
+          if (gpState.controlMode === 'arcade') {
+            if (gp.buttons[1]?.pressed || gp.buttons[4]?.pressed) firePressed = true;
+          } else if (gp.buttons[4]?.pressed) {
+            firePressed = true;
+          }
         }
       }
     }
   }
 
+  if (bPressed && !tactileState.prevB) {
+    togglePauseMenu();
+  }
+  tactileState.prevB = bPressed;
+
+  if (yPressed) {
+    tactileState.yHoldTimer += dt;
+    if (tactileState.yHoldTimer >= 0.6 && !tactileState.yHoldTriggered) {
+      tactileState.yHoldTriggered = true;
+      recenterSeatedView();
+    }
+  } else {
+    if (tactileState.prevY && !tactileState.yHoldTriggered) {
+      togglePauseMenu();
+    }
+    tactileState.yHoldTimer = 0;
+    tactileState.yHoldTriggered = false;
+  }
+  tactileState.prevY = yPressed;
+
+  const gasTrig = isLeftDom ? lTrig : rTrig;
+  const driftTrig = isLeftDom ? rTrig : lTrig;
+
   updateTactileCockpit(dt, nowMs, {
     steer: clamp(steer + stickSteer, -1, 1),
-    throttle: Math.max(throttle, rTrig),
+    throttle: Math.max(throttle, gasTrig),
     gliderPitch: clamp(gliderPitch + stickPitch, -1, 1),
   });
 
@@ -1486,26 +1723,28 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
     const yokeHolding = tactileState.yokeGrabL || tactileState.yokeGrabR;
     steer = yokeHolding ? clamp(tactileState.yokeAngle / 0.785, -1, 1) : stickSteer;
     gliderPitch = yokeHolding ? tactileState.yokePitch : stickPitch;
-    const rGas = tactileState.aimHand === 'right' ? 0 : rTrig;
-    throttle = Math.max(tactileState.throttleValue, rGas);
-    if (lTrig > 0.1) {
-      drift = Math.max(drift, lTrig);
-      brake = Math.max(brake, lTrig);
+    const domHand = isLeftDom ? 'left' : 'right';
+    const domGas = tactileState.aimHand === domHand ? 0 : gasTrig;
+    throttle = Math.max(tactileState.throttleValue, domGas);
+    if (driftTrig > 0.1) {
+      drift = Math.max(drift, driftTrig);
+      brake = Math.max(brake, driftTrig);
     }
   } else {
     if (Math.abs(stickSteer) > 0.08) steer = stickSteer;
     if (Math.abs(stickPitch) > 0.08) gliderPitch = stickPitch;
-    if (lTrig > 0.1) {
-      drift = Math.max(drift, lTrig);
-      brake = Math.max(brake, lTrig);
+    if (driftTrig > 0.1) {
+      drift = Math.max(drift, driftTrig);
+      brake = Math.max(brake, driftTrig);
     }
-    if (rTrig > 0.05) throttle = Math.max(throttle, rTrig);
+    if (gasTrig > 0.05) throttle = Math.max(throttle, gasTrig);
   }
 
-  if (firePressed && !gpState.fireLatch) {
+  if (firePressed && !gpState.fireLatch && !gpState.paused) {
     gpState.fireLatch = true;
-    if (gpState.phase === 'racing') {
-      useEquippedWeapon(player, rearAim);
+    if (gpState.phase === 'racing' || gpState.phase === 'tutorial') {
+      if (gpState.phase === 'tutorial' && tutorialState.step === 4) returnToHangar();
+      else useEquippedWeapon(player, rearAim);
     } else if (gpState.phase === 'finished' || gpState.phase === 'podium') {
       handlePostRaceTrigger();
     }
@@ -1583,20 +1822,23 @@ function handlePostRaceTrigger() {
     return;
   }
   if (gpState.mode === 'timeTrial') {
-    startStageRace(gpState.stageIndex);
+    triggerFadeTransition(() => startStageRace(gpState.stageIndex), 0.35);
     return;
   }
   if (gpState.mode === 'cup') {
     const isFinalStage = gpState.stageIndex === STAGES.length - 1;
-    if (isFinalStage) enterSovereignPodium();
-    else startStageRace(gpState.stageIndex + 1);
+    if (isFinalStage) {
+      triggerFadeTransition(() => enterSovereignPodium(), 0.35);
+    } else {
+      triggerFadeTransition(() => startStageRace(gpState.stageIndex + 1), 0.35);
+    }
     return;
   }
   const qualified = player.rank <= 2;
   if (qualified || gpState.debugUnlockAll) {
-    startStageRace((gpState.stageIndex + 1) % STAGES.length);
+    triggerFadeTransition(() => startStageRace((gpState.stageIndex + 1) % STAGES.length), 0.35);
   } else {
-    startStageRace(gpState.stageIndex);
+    triggerFadeTransition(() => startStageRace(gpState.stageIndex), 0.35);
   }
 }
 
@@ -2093,7 +2335,9 @@ function renderCockpitDashboard(fps) {
   hudTex.needsUpdate = true;
 
   if (domTelemetry) {
-    if (gpState.mode === 'timeTrial') {
+    if (gpState.phase === 'tutorial') {
+      domTelemetry.textContent = `Proving Ground Flight Check · Speed: ${kmh} km/h · ☀ ${saveData.solarShards || 0} · FPS: ${fps}`;
+    } else if (gpState.mode === 'timeTrial') {
       const rivalDelta =
         ghostState.rival.active && gpState.phase === 'racing'
           ? ghostState.rival.liveDeltaSec
@@ -2197,21 +2441,50 @@ playDesktopBtn?.addEventListener('click', () => {
 document.getElementById('top-bar')?.addEventListener('click', (e) => {
   if (e.target?.closest?.('button')) e.target.closest('button').blur();
 });
-btnOpenMenu?.addEventListener('click', returnToMenu);
-btnReturnMenu?.addEventListener('click', returnToMenu);
+btnPause?.addEventListener('click', () => {
+  sound.unlock();
+  togglePauseMenu();
+});
+btnOpenMenu?.addEventListener('click', returnToHangar);
+btnReturnMenu?.addEventListener('click', returnToHangar);
+btnHangarAudio?.addEventListener('click', () => {
+  sound.unlock();
+  sound.setMuted(!sound.muted);
+  if (btnAudio) btnAudio.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
+  syncOverlayVisibility();
+});
+btnWelcomeTutorial?.addEventListener('click', launchTutorialWithFade);
+btnWelcomeSkip?.addEventListener('click', () => {
+  sound.unlock();
+  skipTutorial();
+  syncOverlayVisibility();
+});
+btnDockTutorial?.addEventListener('click', launchTutorialWithFade);
+btnDockLaunch?.addEventListener('click', () => triggerHangarLaunch());
+btnSkipTutorial?.addEventListener('click', () => {
+  skipTutorial();
+  returnToHangar();
+});
+hangarDock?.addEventListener('click', (e) => {
+  const btn = e.target?.closest?.('[data-station]');
+  if (!btn) return;
+  sound.unlock();
+  sound.playButtonChime(660);
+  setHangarStation(btn.getAttribute('data-station'));
+  btn.blur();
+});
 btnToggleVrLb?.addEventListener('click', () => {
   sound.unlock();
   toggleVRSocialTerminal();
 });
 btnRecenter?.addEventListener('click', () => {
-  mouseLook.yaw = 0;
-  mouseLook.pitch = 0;
-  gpState.xrCalibrated = false;
+  recenterSeatedView();
 });
 btnAudio?.addEventListener('click', () => {
   sound.unlock();
   sound.setMuted(!sound.muted);
   if (btnAudio) btnAudio.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
+  syncOverlayVisibility();
 });
 musicVolInput?.addEventListener('input', () => {
   sound.unlock();
@@ -2237,12 +2510,17 @@ for (const slider of [musicVolInput, sfxVolInput]) {
 });
 btnRetryStage?.addEventListener('click', () => {
   document.activeElement?.blur?.();
-  if (gpState.phase === 'podium') startGrandPrixCup();
+  if (gpState.phase === 'tutorial') launchTutorialWithFade();
+  else if (gpState.phase === 'podium') startGrandPrixCup();
   else startStageRace(gpState.stageIndex);
 });
 btnNextStage?.addEventListener('click', () => {
   document.activeElement?.blur?.();
-  handlePostRaceTrigger();
+  if (gpState.phase === 'tutorial') {
+    startStageRace(gpState.stageIndex);
+  } else {
+    handlePostRaceTrigger();
+  }
 });
 
 window.addEventListener('keydown', (e) => {
@@ -2260,7 +2538,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (
-    gpState.phase !== 'menu' &&
+    gpState.phase !== 'hangar' &&
     (e.code === 'ArrowUp' ||
       e.code === 'ArrowDown' ||
       e.code === 'ArrowLeft' ||
@@ -2271,18 +2549,23 @@ window.addEventListener('keydown', (e) => {
   }
   sound.unlock();
   keys.add(e.code);
-  if (e.code === 'KeyM') {
+  if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
+    togglePauseMenu();
+  } else if (e.code === 'KeyM') {
     sound.setMuted(!sound.muted);
     if (btnAudio) btnAudio.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
+    syncOverlayVisibility();
   } else if (e.code === 'KeyH' && !e.repeat) {
-    triggerAdinkraHorn();
+    if (gpState.phase !== 'hangar') triggerAdinkraHorn();
   } else if (e.code === 'KeyC' && !e.repeat) {
     setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
   } else if (e.code === 'KeyL' && !e.repeat) {
-    toggleVRSocialTerminal();
+    if (gpState.phase !== 'hangar') toggleVRSocialTerminal();
   } else if (e.code === 'Space' && !e.repeat) {
-    if (gpState.phase === 'racing' && player) {
-      useEquippedWeapon(player, keys.has('KeyX'));
+    if (gpState.paused) return;
+    if ((gpState.phase === 'racing' || gpState.phase === 'tutorial') && player) {
+      if (gpState.phase === 'tutorial' && tutorialState.step === 4) returnToHangar();
+      else useEquippedWeapon(player, keys.has('KeyX'));
     } else if (gpState.phase === 'finished' || gpState.phase === 'podium') {
       handlePostRaceTrigger();
     }
@@ -2306,13 +2589,25 @@ document.addEventListener('visibilitychange', () => {
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (renderer.xr.isPresenting) return;
   sound.unlock();
+  const rect = renderer.domElement.getBoundingClientRect();
+  _vrMouseNDC.set(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  _vrRaycaster.setFromCamera(_vrMouseNDC, camera);
+
+  if (pauseMenuGroup.visible) {
+    const hits = _vrRaycaster.intersectObject(pauseMenuPlane, false);
+    if (hits.length > 0 && hits[0].uv) {
+      const cx = hits[0].uv.x * 1024;
+      const cy = (1 - hits[0].uv.y) * 680;
+      if (handlePauseMenuClick(cx, cy)) return;
+    }
+  }
+  if (gpState.phase === 'hangar' && handleHangarPointerClick(_vrRaycaster)) {
+    return;
+  }
   if (vrSocialTerminal.visible) {
-    const rect = renderer.domElement.getBoundingClientRect();
-    _vrMouseNDC.set(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1
-    );
-    _vrRaycaster.setFromCamera(_vrMouseNDC, camera);
     const hits = _vrRaycaster.intersectObject(vrSocialPlane, false);
     if (hits.length > 0 && hits[0].uv) {
       const cx = hits[0].uv.x * 1024;
@@ -2326,30 +2621,48 @@ window.addEventListener('pointerup', () => {
   mouseLook.dragging = false;
 });
 window.addEventListener('mousemove', (e) => {
-  if (!mouseLook.dragging || renderer.xr.isPresenting) return;
-  mouseLook.yaw = clamp(mouseLook.yaw - e.movementX * 0.0024, -1.35, 1.35);
-  mouseLook.pitch = clamp(mouseLook.pitch - e.movementY * 0.002, -0.65, 0.75);
+  if (renderer.xr.isPresenting) return;
+  if (!mouseLook.dragging) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    _vrMouseNDC.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    _vrRaycaster.setFromCamera(_vrMouseNDC, camera);
+    if (pauseMenuGroup.visible) {
+      const hits = _vrRaycaster.intersectObject(pauseMenuPlane, false);
+      if (hits.length > 0 && hits[0].uv) {
+        updatePauseMenuHover(hits[0].uv.x * 1024, (1 - hits[0].uv.y) * 680);
+      }
+    } else if (gpState.phase === 'hangar') {
+      handleHangarPointerMove(_vrRaycaster);
+    }
+    return;
+  }
+  if (gpState.phase === 'hangar') {
+    hangarState.targetYaw -= e.movementX * 0.0028;
+    mouseLook.pitch = clamp(mouseLook.pitch - e.movementY * 0.002, -0.55, 0.55);
+  } else {
+    mouseLook.yaw = clamp(mouseLook.yaw - e.movementX * 0.0024, -1.35, 1.35);
+    mouseLook.pitch = clamp(mouseLook.pitch - e.movementY * 0.002, -0.65, 0.75);
+  }
 });
 
 renderer.xr.addEventListener('sessionstart', () => {
   sound.unlock();
   renderer.xr.setFoveation?.(1);
-  desktopHud?.classList.add('xr-hidden');
+  gpState.xrCalibrated = false;
+  syncOverlayVisibility();
   if (desktopGauntletL) desktopGauntletL.visible = false;
   if (desktopGauntletR) desktopGauntletR.visible = false;
-  gpState.xrCalibrated = false;
-  if (gpState.phase === 'menu') {
-    if (gpState.mode === 'cup') startGrandPrixCup();
-    else startStageRace(gpState.stageIndex);
-  }
 });
 
 renderer.xr.addEventListener('sessionend', () => {
-  desktopHud?.classList.remove('xr-hidden');
   if (desktopGauntletL) desktopGauntletL.visible = true;
   if (desktopGauntletR) desktopGauntletR.visible = true;
   cockpitRig.position.set(0, 0, 0);
   camera.position.set(0, 1.15, 0.22);
+  syncOverlayVisibility();
 });
 
 window.addEventListener('resize', () => {
@@ -2366,6 +2679,9 @@ worldState.onPlaceRacersOnGrid = placeRacersOnGrid;
 worldState.onRefreshVariantControlsUI = refreshVariantControlsUI;
 worldState.onRenderStageButtons = renderStageButtons;
 worldState.onSetRaceMode = setRaceMode;
+worldState.onSetCupClass = setCupClass;
+worldState.onSetTrackDirection = setTrackDirection;
+worldState.onSetWeatherMode = setWeatherMode;
 worldState.onRenderGlobalLeaderboardUI = renderGlobalLeaderboardUI;
 worldState.onMarkVRSocialTerminalDirty = markVRSocialTerminalDirty;
 worldState.onRenderPilotCallsignUI = renderPilotCallsignUI;
@@ -2373,6 +2689,50 @@ worldState.onShowBanner = showBanner;
 worldState.onFinishPlayerRace = finishPlayerRace;
 worldState.onCheckProgressionUnlocks = checkProgressionUnlocks;
 worldState.onPodiumEntered = handlePodiumModalUpdate;
+worldState.onTogglePause = togglePauseMenu;
+worldState.onRecenterView = recenterSeatedView;
+worldState.onStartTutorial = launchTutorialWithFade;
+worldState.onRestartCurrentRace = () => startStageRace(gpState.stageIndex);
+worldState.onSkipTutorial = () => {
+  skipTutorial();
+  returnToHangar();
+};
+worldState.onReturnToHangar = returnToHangar;
+worldState.onApplyComfortSettings = () => {
+  setControlMode(saveData.controlMode);
+  setAudioOutputMode(saveData.audioOutputMode);
+  syncOverlayVisibility();
+};
+worldState.onMarkHangarDirty = markAllHangarConsolesDirty;
+worldState.onTutorialCompletedUI = (bonus) => {
+  syncOverlayVisibility();
+  if (!renderer.xr.isPresenting && resultModal && resultTitle && resultSub && standingsList) {
+    resultRankCelebration?.classList.add('hidden');
+    resultChallengeCard?.classList.add('hidden');
+    resultTitle.textContent = 'ROOKIE FLIGHT CHECK COMPLETE!';
+    resultSub.textContent =
+      bonus > 0
+        ? `All 4 Proving Ground drills passed! Awarded +${bonus} ☀ Solar Shards (Total: ${saveData.solarShards} ☀).`
+        : 'All 4 Proving Ground flight drills verified!';
+    standingsList.innerHTML = [
+      ['1. Steering & Adinkra Gates', '3 / 3 PASSED'],
+      ['2. Stage 2 Power-Drift Boost', 'RELEASED'],
+      ['3. Solar Glider Sky Ring', 'CLEARED'],
+      ['4. Wrist-Cannon Target Drones', '3 / 3 BLASTED'],
+    ]
+      .map(
+        ([l, r]) =>
+          `<div class="standing-row player"><span>${l}</span><span class="cup-points-badge">${r}</span></div>`
+      )
+      .join('');
+    if (btnRetryStage) btnRetryStage.textContent = 'Replay Flight Check';
+    if (btnNextStage) {
+      btnNextStage.textContent = 'Launch Stage 1 Race';
+      btnNextStage.style.display = '';
+    }
+    resultModal.classList.remove('hidden');
+  }
+};
 bindTerminalHooks({ onStartStageRace: startStageRace, btnToggleVrLb });
 
 // =========================================================================
@@ -2382,13 +2742,17 @@ let lastTime = performance.now();
 let fpsFrames = 0;
 let fpsTimer = 0;
 let currentFps = 90;
+const _hangarMoveVec = new THREE.Vector3();
 
 function animate(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
   if (!graphicsState.bootComplete) return;
 
+  updateFadeTransition(dt);
+
   const currentStage = getCurrentStage();
+  const inHangar = gpState.phase === 'hangar' || gpState.phase === 'launching';
 
   if (renderer.xr.isPresenting) {
     const xrCam = renderer.xr.getCamera();
@@ -2398,7 +2762,12 @@ function animate(now) {
       gpState.xrCalibrated = true;
     }
   } else {
-    if (!mouseLook.dragging && gpState.phase === 'racing' && !vrSocialTerminal.visible) {
+    if (
+      !mouseLook.dragging &&
+      (gpState.phase === 'racing' || gpState.phase === 'tutorial') &&
+      !gpState.paused &&
+      !vrSocialTerminal.visible
+    ) {
       mouseLook.yaw = lerp(mouseLook.yaw, 0, clamp(dt * 3.5, 0, 1));
       mouseLook.pitch = lerp(mouseLook.pitch, 0, clamp(dt * 3.5, 0, 1));
       if (Math.abs(mouseLook.yaw) < 0.001) mouseLook.yaw = 0;
@@ -2407,6 +2776,40 @@ function animate(now) {
     camera.rotation.order = 'YXZ';
     camera.rotation.y = mouseLook.yaw;
     camera.rotation.x = mouseLook.pitch;
+  }
+
+  const secNow = now * 0.001;
+  globalShaderTime.value = secNow;
+  aegisUniforms.uTime.value = secNow;
+
+  if (sound.ctx && sound.ctx.state === 'running') {
+    const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+    sound.syncListenerToCamera(activeCam);
+  }
+
+  if (inHangar) {
+    _hangarMoveVec.set(
+      (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0),
+      0,
+      (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0)
+    );
+    updateHangar(dt, now, {
+      desktopMoveVec: _hangarMoveVec,
+      freeMoveActive: _hangarMoveVec.lengthSq() > 0.001,
+    });
+    updateComfortVignette(dt, player, false);
+    sound.updateSoundtrack(dt, false, false);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  if (gpState.paused) {
+    renderPauseMenu();
+    readPlayerInputs(dt, now);
+    updateComfortVignette(dt, player, false);
+    sound.updateSoundtrack(dt, false, false);
+    renderer.render(scene, camera);
+    return;
   }
 
   if (gpState.phase === 'countdown') {
@@ -2439,25 +2842,42 @@ function animate(now) {
     updateCombatEntities(dt);
   } else {
     for (const r of racers) {
-      if (gpState.mode === 'timeTrial' && !r.def.isPlayer) continue;
+      if ((gpState.mode === 'timeTrial' || gpState.phase === 'tutorial') && !r.def.isPlayer) continue;
       updateRacerPhysics(r, dt, r.def.isPlayer ? playerInput : null);
     }
 
-    if (gpState.mode === 'timeTrial') {
+    if (gpState.mode === 'timeTrial' && gpState.phase !== 'tutorial') {
       recordTimeTrialGhostSample(dt);
       updateGhostRacer(gpState.raceClock, dt);
     }
 
-    if (gpState.phase === 'racing' || gpState.phase === 'finished') {
+    if (gpState.phase === 'racing' || gpState.phase === 'finished' || gpState.phase === 'tutorial') {
       updateCombatEntities(dt);
+    }
+
+    if (gpState.phase === 'tutorial') {
+      updateTutorial(dt, now, player);
+      const tutStat = getTutorialHudStatus();
+      if (tutStat && tutorialState.step < 4) {
+        if (tutStepTitle) tutStepTitle.textContent = tutStat.title;
+        if (tutStepDetail) tutStepDetail.textContent = tutStat.detail;
+      } else if (tutorialHud && tutorialState.step >= 4) {
+        tutorialHud.classList.add('hidden');
+      }
     }
 
     updateStageHazards(dt, now);
     updateRankingsAndTags();
   }
 
-  // Update player-local sun shadow frustum center & stage lightning
-  if (player) updateSunShadowTarget(player.pos);
+  if (player) {
+    updateSunShadowTarget(player.pos);
+    updateComfortVignette(
+      dt,
+      player,
+      gpState.phase === 'racing' || gpState.phase === 'tutorial'
+    );
+  }
 
   if (currentStage.hasLightning && gpState.phase !== 'podium') {
     gpState.lightningTimer -= dt;
@@ -2472,9 +2892,6 @@ function animate(now) {
     skyUniforms.uLightning.value = 0;
   }
 
-  const secNow = now * 0.001;
-  globalShaderTime.value = secNow;
-  aegisUniforms.uTime.value = secNow;
   updateStageAnimations(dt, now);
   updateVFXPools(dt);
   updateCockpitRadar();
@@ -2482,10 +2899,9 @@ function animate(now) {
   updateWindLines(dt);
 
   if (sound.ctx && sound.ctx.state === 'running') {
-    const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
-    sound.syncListenerToCamera(activeCam);
     sound.attachRivalAudio(racers);
   }
+  const activeRun = gpState.phase === 'racing' || gpState.phase === 'tutorial';
   if (player) {
     const accelNorm = clamp((player.speed - player.prevSpeed) / Math.max(dt, 0.001) / 35, -0.5, 1.2);
     player.prevSpeed = player.speed;
@@ -2494,7 +2910,7 @@ function animate(now) {
       speedNorm: Math.abs(player.speed) / 52,
       accelNorm,
       throttle: clamp(Math.max(playerInput.throttle, tactileState.throttleValue), 0, 1),
-      isRacing: gpState.phase === 'racing',
+      isRacing: activeRun,
       isBoosting: player.boostTimer > 0,
       isDrifting: player.drifting,
       driftCharge: player.driftCharge,
@@ -2502,22 +2918,22 @@ function animate(now) {
       surfaceZone,
       isWet: Boolean(currentStage?.isNightStorm || currentStage?.theme === 'victoria'),
     });
-    sound.updateWallScrape(player.isWallScraping && gpState.phase === 'racing', Math.abs(player.speed) / 52);
-    sound.updateAegisHum(player.aegisTimer > 0 && gpState.phase === 'racing');
+    sound.updateWallScrape(player.isWallScraping && activeRun, Math.abs(player.speed) / 52);
+    sound.updateAegisHum(player.aegisTimer > 0 && activeRun);
     sound.updateRivalAudio(racers, player, gpState.phase === 'racing' && gpState.mode !== 'timeTrial');
     sound.syncSpatialCombatAudio(
       activeProjectiles,
       activeEmps,
       stageHazards,
       player,
-      gpState.phase === 'racing',
+      activeRun,
       now
     );
-    sound.updateSoundtrack(dt, gpState.phase === 'racing', player.lap >= TOTAL_LAPS);
+    sound.updateSoundtrack(dt, activeRun, player.lap >= TOTAL_LAPS);
     haptics.updateContinuous({
       dt,
       now,
-      isRacing: gpState.phase === 'racing',
+      isRacing: activeRun,
       speedNorm: Math.abs(player.speed) / 52,
       isDrifting: player.drifting,
       driftDir: player.driftDir,
@@ -2558,6 +2974,14 @@ window.__getRenderStats = () => {
     isMirror: Boolean(currentStage?.isMirror),
     isNightStorm: Boolean(currentStage?.isNightStorm),
     phase: gpState.phase,
+    paused: gpState.paused,
+    hangarStation: hangarState.station,
+    tutorialStep: tutorialState.step,
+    tutorialCompleted: Boolean(saveData.tutorialCompleted),
+    vignetteLevel: saveData.vignetteLevel,
+    horizonLock: Boolean(saveData.horizonLock),
+    dominantHand: saveData.dominantHand,
+    snapTurnMode: saveData.snapTurnMode,
     mode: gpState.mode,
     cupClass: gpState.cupClass,
     solarShards: saveData.solarShards,
@@ -2601,6 +3025,7 @@ async function boot() {
   upgradeSharedMaterialsWithPBR();
 
   playerSkiffBody = buildOpenCockpitMesh();
+  applyCockpitHandedness(saveData.dominantHand, playerSkiffBody);
   desktopGauntletL = buildControllerGauntlet(true);
   desktopGauntletL.position.set(-0.28, 0.58, -0.52);
   desktopGauntletL.rotation.set(0.15, -0.1, 0.15);
@@ -2616,13 +3041,13 @@ async function boot() {
   player = worldState.player;
   initDualGhosts();
 
+  initHangarBay({
+    onLaunchRace: launchSelectedFromHangar,
+    onStartTutorial: launchTutorialWithFade,
+    onSyncUI: syncOverlayVisibility,
+  });
+
   setCupClass(saveData.cupClass || '150cc');
-  buildStageEnvironment(0);
-  placeRacersOnGrid();
-  renderSkiffSelector();
-  renderWorkshopUI();
-  renderCupTrophyBanner();
-  renderPilotCallsignUI();
   setRaceMode('cup');
   setControlMode(saveData.controlMode);
   setAudioOutputMode(saveData.audioOutputMode);
@@ -2630,8 +3055,10 @@ async function boot() {
   if (sfxVolInput) sfxVolInput.value = String(Math.round((saveData.sfxVolume ?? 0.85) * 100));
   sound.setMusicVolume(saveData.musicVolume ?? 0.72);
   sound.setSfxVolume(saveData.sfxVolume ?? 0.85);
-  refreshVariantControlsUI();
-  renderStageButtons();
+
+  stageGroup.visible = false;
+  enterHangarBay();
+  syncOverlayVisibility();
   fetchTrackLeaderboard();
 
   graphicsState.bootComplete = true;

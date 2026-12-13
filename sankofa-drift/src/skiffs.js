@@ -646,11 +646,24 @@ export function buildOpenCockpitMesh() {
     yokeGlowL,
     yokeGlowR,
     throttleLeverPivot,
+    throttleGroup,
+    detentStrip,
     throttleGripAnchor,
     throttleHandleMat,
     consoleButtons,
   };
+  applyCockpitHandedness(saveData.dominantHand, body);
   return body;
+}
+
+export function applyCockpitHandedness(dominantHand = saveData.dominantHand, targetBody = worldState.playerSkiffBody) {
+  const ud = targetBody?.userData;
+  if (!ud?.throttleGroup) return;
+  const isLeftDom = dominantHand === 'left';
+  ud.throttleGroup.position.x = isLeftDom ? 0.44 : -0.44;
+  if (ud.detentStrip) {
+    ud.detentStrip.position.x = isLeftDom ? -0.032 : 0.032;
+  }
 }
 
 export function applyPlayerSkiffStyle(skiffDef = getSelectedSkiff()) {
@@ -1379,13 +1392,28 @@ export function buildControllerGauntlet(isLeft) {
   laserBeam.position.set(0, 0.004, -0.085);
   cannonGroup.add(railL, railR, emitterCore, laserBeam);
 
-  g.add(cuff, ring, gem, palmMesh, indexPivot, fingersPivot, thumbPivot, cannonGroup);
+  // Holographic Wrist-Tap Pause / Menu Watch Plate
+  const wristMenuBadge = new THREE.Group();
+  wristMenuBadge.position.set(isLeft ? 0.042 : -0.042, 0.025, 0.065);
+  const badgePlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.042, 0.012, 0.048),
+    new THREE.MeshBasicMaterial({ color: 0x0b1120 })
+  );
+  const badgeRim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.048, 0.008, 0.054),
+    cyanGlowMat
+  );
+  badgeRim.position.y = -0.001;
+  wristMenuBadge.add(badgeRim, badgePlate);
+
+  g.add(cuff, ring, gem, palmMesh, indexPivot, fingersPivot, thumbPivot, cannonGroup, wristMenuBadge);
   g.userData = {
     isLeft,
     indexPivot,
     fingersPivot,
     thumbPivot,
     fingerTipMarker,
+    wristMenuBadge,
     cannonGroup,
     laserBeam,
     laserMat,
@@ -1479,13 +1507,21 @@ export function buildRivalSkiffMesh(def, opts = {}) {
   );
 
   const accMat = new THREE.MeshStandardMaterial({
-    color: def.accent,
+    color: opts.showcasePal ? opts.showcasePal.accent : def.accent,
     map: gm ? gm.albedo : null,
     normalMap: gm ? gm.normal : null,
     roughnessMap: gm ? gm.roughness : null,
     roughness: 0.20,
     metalness: 0.88,
   });
+
+  if (opts.showcaseLiv) {
+    hullMat.map = getLiveryHullTexture(opts.showcaseLiv.id);
+    hullMat.color.setHex(opts.showcaseLiv.useSkiffColors ? def.primary : 0xffffff);
+    if (hullMat.userData.rimUniforms && opts.showcasePal) {
+      hullMat.userData.rimUniforms.uRimColor.value.setHex(opts.showcasePal.rimHex);
+    }
+  }
 
   const canopyMat = new THREE.MeshPhysicalMaterial({
     color: 0x0f172a,
@@ -1652,14 +1688,20 @@ export function buildRivalSkiffMesh(def, opts = {}) {
   g.add(shadowObj);
 
   // Overhead Rank & Distance Sprite
-  const tagCanvas = document.createElement('canvas');
-  tagCanvas.width = 256;
-  tagCanvas.height = 64;
-  const tagTex = new THREE.CanvasTexture(tagCanvas);
-  tagTex.colorSpace = THREE.SRGBColorSpace;
-  const tagSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex, transparent: true, depthTest: false }));
-  tagSprite.position.set(0, 2.05, 0);
-  tagSprite.scale.set(2.5, 0.62, 1);
+  let tagSprite = null;
+  let tagCanvas = null;
+  let tagTex = null;
+  if (!opts.isShowcase) {
+    tagCanvas = document.createElement('canvas');
+    tagCanvas.width = 256;
+    tagCanvas.height = 64;
+    tagTex = new THREE.CanvasTexture(tagCanvas);
+    tagTex.colorSpace = THREE.SRGBColorSpace;
+    tagSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex, transparent: true, depthTest: false }));
+    tagSprite.position.set(0, 2.05, 0);
+    tagSprite.scale.set(2.5, 0.62, 1);
+    g.add(tagSprite);
+  }
 
   const rivalGlider = new THREE.Group();
   rivalGlider.position.set(0, 0.56, 0.05);
@@ -1684,11 +1726,11 @@ export function buildRivalSkiffMesh(def, opts = {}) {
   aegis.position.y = 0.55;
   aegis.visible = false;
 
-  g.add(tagSprite, rivalGlider, aegis);
+  g.add(rivalGlider, aegis);
   g.userData = {
     tagSprite,
     tagCanvas,
-    tagCtx: tagCanvas.getContext('2d'),
+    tagCtx: tagCanvas ? tagCanvas.getContext('2d') : null,
     tagTex,
     lastTagText: '',
     aegis,
@@ -1712,6 +1754,70 @@ export function buildRivalSkiffMesh(def, opts = {}) {
     shadowObj,
   };
   return g;
+}
+
+export function buildShowcaseSkiffMesh(skiffDef = getSelectedSkiff()) {
+  const pal = getActivePlayerVisualPalette();
+  const liv = getSelectedLivery();
+  const showcase = buildRivalSkiffMesh(skiffDef, {
+    isShowcase: true,
+    showcasePal: pal,
+    showcaseLiv: liv,
+  });
+  const ud = showcase.userData;
+  if (ud?.thrMat) {
+    ud.thrMat.uniforms.uCoreColor.value.setHex(pal.plumeCore);
+    ud.thrMat.uniforms.uMidColor.value.setHex(pal.plumeMid);
+    ud.thrMat.uniforms.uTailColor.value.setHex(pal.plumeTail);
+  }
+  if (ud?.thrGlowL) ud.thrGlowL.material.color.setHex(pal.plumeMid);
+  if (ud?.thrGlowR) ud.thrGlowR.material.color.setHex(pal.plumeMid);
+
+  const eq = getEquippedParts();
+  const partAccMat = new THREE.MeshStandardMaterial({
+    color: pal.accent,
+    roughness: 0.22,
+    metalness: 0.88,
+  });
+  const partCellMat = new THREE.MeshBasicMaterial({ color: pal.cellHex });
+
+  if (eq.core.tier > 0) {
+    const cs = eq.core.tier === 2 ? 1.16 : 0.92;
+    const coreGrp = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.032, 8, 18), cyanGlowMat);
+    ring.position.set(0, 0.44, 1.58);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.024, 8, 16), goldGlowMat);
+    ring2.position.set(0, 0.44, 1.72);
+    coreGrp.add(ring, ring2);
+    coreGrp.scale.set(cs, cs, cs);
+    showcase.add(coreGrp);
+  }
+
+  if (eq.fins.tier > 0) {
+    const fs = eq.fins.tier === 2 ? 1.22 : 0.92;
+    const canardGeo = createWingGeometry(0.38, 0.5, 0.2, 0.22, 0.022);
+    for (const side of [-1, 1]) {
+      const canard = new THREE.Mesh(canardGeo, partAccMat);
+      canard.scale.set(side * fs, fs, fs);
+      canard.position.set(side * 0.34, 0.44, -1.25);
+      canard.rotation.z = side * 0.22;
+      showcase.add(canard);
+    }
+  }
+
+  if (eq.wings.tier > 0) {
+    const ws = eq.wings.tier === 2 ? 1.2 : 0.92;
+    const foilGeo = createWingGeometry(0.52, 0.78, 0.28, 0.32, 0.022);
+    for (const side of [-1, 1]) {
+      const extWing = new THREE.Mesh(foilGeo, partCellMat);
+      extWing.scale.set(side * ws, 1, ws);
+      extWing.position.set(side * 1.15, 0.48, 0.15);
+      extWing.rotation.z = side * 0.2;
+      showcase.add(extWing);
+    }
+  }
+
+  return showcase;
 }
 
 // ---------------------------------------------------------------------------

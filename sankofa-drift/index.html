@@ -73,23 +73,132 @@
       box-shadow: 0 0 36px rgba(245, 197, 66, 0.56), inset 0 0 18px rgba(245, 197, 66, 0.2) !important;
     }
 
-    #title-overlay {
+    /* Non-Blocking 3D Hangar Bay Overlay */
+    #hangar-ui {
       position: fixed;
       inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 50% 30%, rgba(56, 24, 98, 0.45), rgba(6, 4, 14, 0.86));
-      backdrop-filter: blur(6px);
-      z-index: 40;
+      pointer-events: none;
+      z-index: 35;
       transition: opacity 0.25s ease, visibility 0.25s ease;
     }
 
-    #title-overlay.hidden {
+    #hangar-ui.hidden {
       opacity: 0;
       visibility: hidden;
-      pointer-events: none;
+    }
+
+    #hangar-top-bar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hangar-pill {
+      pointer-events: auto;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(12, 9, 26, 0.84);
+      border: 1px solid var(--gold-soft);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    #first-run-welcome {
+      pointer-events: auto;
+      position: absolute;
+      top: 96px;
+      left: 14px;
+      width: min(410px, calc(100vw - 28px));
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgba(16, 12, 34, 0.92), rgba(10, 18, 36, 0.9));
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
+    }
+
+    #first-run-welcome.hidden {
+      display: none;
+    }
+
+    #hangar-dock {
+      pointer-events: auto;
+      position: absolute;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: calc(100vw - 24px);
+      padding: 8px 12px;
+      border-radius: 16px;
+      background: rgba(12, 9, 26, 0.86);
+      border: 1px solid var(--gold-soft);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+    }
+
+    .dock-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .dock-btn[aria-pressed="true"] {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.22);
+      color: #fff8df;
+    }
+
+    .dock-btn.launch {
+      background: linear-gradient(135deg, #f5c542, #f97316);
+      border-color: #fff6d6;
+      color: #140d1d;
+      padding: 8px 18px;
+      font-weight: 900;
+    }
+
+    .dock-btn.tutorial {
+      border-color: rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+    }
+
+    #tutorial-hud {
+      position: absolute;
+      top: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(10, 14, 30, 0.9);
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      max-width: min(680px, calc(100vw - 28px));
+    }
+
+    #tutorial-hud.hidden,
+    #desktop-hud.hidden {
+      display: none;
     }
 
     .title-card {
@@ -1214,144 +1323,52 @@
   </script>
 </head>
 <body>
-  <div id="title-overlay" role="dialog" aria-modal="true" aria-labelledby="main-game-title">
-    <div class="title-card">
-      <div class="kente-strip" aria-hidden="true"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <div class="kicker">Afrofuturist WebXR Racing &amp; Combat</div>
-        <span id="asset-status-badge" style="font-size:10px;font-weight:800;letter-spacing:0.08em;padding:3px 9px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.12);color:#bae6fd;">INITIALIZING PBR + HDRI...</span>
-      </div>
-      <h1 id="main-game-title" class="game-title">SANKOFA DRIFT VR</h1>
-      <p class="subtitle">
-        Solar Skiff Grand Prix — Pilot selectable Afrofuturist Solar Skiffs across 5 dynamic African circuits with stage hazards, aerial glider shortcuts, and the Sovereign Championship Cup.
-      </p>
-
-      <div class="pilot-profile-strip" role="group" aria-label="Pilot Callsign Profile">
-        <div class="pilot-badge-wrap">
-          <span style="color:var(--muted);font-weight:700;letter-spacing:0.06em;">PILOT CALLSIGN</span>
-          <span id="pilot-callsign-badge" class="pilot-callsign-badge">SOLAR-01</span>
+  <div id="hangar-ui" role="region" aria-label="Sankofa Sovereign Hangar Hub">
+    <div id="hangar-top-bar">
+      <div class="hangar-pill">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="kicker" style="margin:0;">SANKOFA DRIFT VR</span>
+          <span id="asset-status-badge" style="font-size:10px;font-weight:800;letter-spacing:0.08em;padding:3px 9px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.12);color:#bae6fd;">INITIALIZING PBR + HDRI...</span>
         </div>
-        <div id="pilot-preset-row" class="pilot-preset-row"></div>
-        <button id="btn-toggle-keypad" class="mini-btn" type="button" aria-expanded="false">Custom Keypad</button>
-      </div>
-
-      <div id="virtual-keypad-panel" class="virtual-keypad-panel hidden" role="group" aria-label="VR and Desktop Virtual Keypad">
-        <div class="keypad-header">
-          <span id="keypad-mode-label">EDIT PILOT CALLSIGN (3–12 CHARS)</span>
-          <button id="btn-close-keypad" class="mini-btn" type="button">Done</button>
-        </div>
-        <div class="keypad-input-row">
-          <input id="keypad-text-input" class="keypad-text-input" type="text" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Callsign or Challenge Code input" />
-        </div>
-        <div id="virtual-keypad-grid" class="keypad-grid"></div>
-      </div>
-
-      <div class="controls-grid">
-        <div class="ctrl-box">
-          <strong>Tactile VR Cockpit Mode (Meta Quest 3S)</strong>
-          Grip Yoke to Steer &amp; Pitch · L-Grip Throttle Lever (+ R-Trigger Boost) · L-Trigger Power-Drift · Off-Hand Wrist-Cannon Trigger Aim · Poke Console Buttons
-        </div>
-        <div class="ctrl-box">
-          <strong>Arcade Stick &amp; Desktop Fallback</strong>
-          Stick X / A-D: Steer · R-Trigger / W: Thrust · L-Trigger / Shift: Drift · Stick Y / R-F: Glider Pitch · Space: Fire (X Rear) · H: Horn · C: Toggle Mode
+        <div id="hangar-profile-summary" style="margin-top:4px;font-size:12px;color:#fff8df;font-weight:700;">
+          Pilot: SOLAR-01 · ☀ 120 Shards · Kaelo's Vanguard
         </div>
       </div>
 
-      <div class="mode-toggle-row" role="group" aria-label="VR Control Mode">
-        <button id="ctrl-tactile-btn" class="mode-btn" type="button" aria-pressed="true">Tactile VR Cockpit (Hands-On)</button>
-        <button id="ctrl-arcade-btn" class="mode-btn" type="button" aria-pressed="false">Arcade Thumbstick (Classic)</button>
-      </div>
-
-      <div class="mode-toggle-row" role="group" aria-label="Quest 3S Audio Output Mode">
-        <button id="out-headphones-btn" class="mode-btn" type="button" aria-pressed="true">Audio: VR Headphones (Wide HRTF)</button>
-        <button id="out-speakers-btn" class="mode-btn" type="button" aria-pressed="false">Audio: Open Speakers (Quest Strap)</button>
-      </div>
-
-      <div class="mode-toggle-row three-col" role="group" aria-label="Race Mode">
-        <button id="mode-cup-btn" class="mode-btn" type="button" aria-pressed="true">Grand Prix Cup</button>
-        <button id="mode-single-btn" class="mode-btn" type="button" aria-pressed="false">Single Stage</button>
-        <button id="mode-tt-btn" class="mode-btn" type="button" aria-pressed="false">Time Trial (Ghost)</button>
-      </div>
-
-      <div class="mode-toggle-row three-col" role="group" aria-label="Grand Prix Speed Class">
-        <button id="class-150-btn" class="pill-btn" type="button" aria-pressed="true">150cc Solar</button>
-        <button id="class-200-btn" class="pill-btn" type="button" aria-pressed="false">200cc Eclipse</button>
-        <button id="class-mirror-btn" class="pill-btn" type="button" aria-pressed="false">200cc Mirror-Reverse</button>
-      </div>
-
-      <div class="variant-strip">
-        <div class="variant-box">
-          <span class="variant-label">Circuit Direction (20 Variations)</span>
-          <div class="pill-btn-row" role="group" aria-label="Circuit Direction">
-            <button id="dir-fwd-btn" class="pill-btn" type="button" aria-pressed="true">Forward Circuit</button>
-            <button id="dir-rev-btn" class="pill-btn" type="button" aria-pressed="false">Reverse (R-Circuit)</button>
-          </div>
+      <div class="hangar-pill" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="text-align:right;">
+          <div style="font-size:10px;font-weight:800;color:var(--gold);letter-spacing:0.08em;">ACTIVE FLIGHT PLAN</div>
+          <div id="hangar-race-summary" style="font-size:12px;color:#e2e8f0;font-weight:700;">150cc Solar · Grand Prix Cup · Neo-Meroë</div>
         </div>
-        <div class="variant-box">
-          <span id="weather-variant-label" class="variant-label">Time &amp; Weather Atmosphere</span>
-          <div class="pill-btn-row" role="group" aria-label="Time and Weather">
-            <button id="weather-day-btn" class="pill-btn" type="button" aria-pressed="true">Standard Day/Twilight</button>
-            <button id="weather-storm-btn" class="pill-btn" type="button" aria-pressed="false">Night / Storm</button>
-          </div>
-        </div>
+        <button id="btn-hangar-audio" class="mini-btn" type="button">Audio: On</button>
       </div>
+    </div>
 
-      <div id="cup-trophy-banner" class="trophy-summary" role="status"></div>
-      <div id="shard-badge-banner" class="shard-badge-panel" role="status"></div>
-
-      <div class="stage-debug-box">
-        <div class="stage-debug-header">
-          <span>Solar Skiff Hangar &amp; Grand Prix Circuits</span>
-          <label>
-            <input id="debug-unlock-toggle" type="checkbox" checked />
-            Unlock All Tracks &amp; Skiffs (Debug)
-          </label>
-        </div>
-        <div id="skiff-selector-container" class="skiff-grid" role="group" aria-label="Select Solar Skiff"></div>
-        <div id="stage-btn-container" class="stage-buttons" role="group" aria-label="Select Racing Stage"></div>
+    <div id="first-run-welcome" class="hidden" role="dialog" aria-label="Rookie Flight Check Invitation">
+      <div style="font-size:11px;font-weight:900;color:#38bdf8;letter-spacing:0.12em;">FIRST-TIME PILOT BRIEFING</div>
+      <div style="font-size:14px;font-weight:800;color:#fff8df;margin:4px 0;">60-Second Neo-Meroë Proving Ground</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:10px;">
+        Master steering gates, Power-Drifts, Solar Glider ramps, and Wrist-Cannon target drones for a one-time <strong style="color:var(--gold);">+500 ☀ Solar Shards</strong> bonus!
       </div>
-
-      <div class="workshop-box">
-        <div class="stage-debug-header">
-          <span>Skiff Performance Tuning &amp; Afrofuturist Livery Studio</span>
-          <span id="workshop-shard-readout" style="color:#fff8df;">☀ 120 Shards</span>
-        </div>
-        <div id="workshop-telemetry-bars" class="telemetry-bars-grid" aria-label="Skiff 4-Stat Telemetry"></div>
-        <div id="workshop-parts-grid" class="parts-slots-grid" role="group" aria-label="Modular Skiff Performance Parts"></div>
-        <div id="workshop-livery-row" class="livery-row" role="group" aria-label="Afrofuturist Livery and Trail Studio"></div>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-welcome-tutorial" class="dock-btn tutorial" style="flex:1.4;padding:9px 12px;" type="button">Start 60s Flight Check</button>
+        <button id="btn-welcome-skip" class="dock-btn" style="flex:0.8;padding:9px 12px;" type="button">Skip</button>
       </div>
+    </div>
 
-      <div id="global-leaderboard-panel" class="leaderboard-box" aria-label="Global Time Trial Leaderboard">
-        <div class="stage-debug-header" style="margin-bottom:6px;">
-          <span>Global Time Trial Top 10 · <strong id="lb-config-label" style="color:var(--gold);">Neo-Meroë · Forward · Day</strong></span>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span id="lb-status-pill" class="lb-status-pill">SYNCING...</span>
-            <button id="btn-lb-refresh" class="mini-btn" type="button">Refresh</button>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#cbd5e1;margin-bottom:4px;">
-          <span>Active World Ghost: <strong id="lb-active-rival-pill" style="color:#f5c542;">#1 SANKOFA</strong></span>
-          <span style="color:var(--cyan);">Cyan = Personal Best · Gold = World Rival</span>
-        </div>
-        <div id="lb-records-list" class="lb-records-list"></div>
-        <div class="challenge-entry-row">
-          <span style="font-size:11px;font-weight:800;color:var(--gold);letter-spacing:0.06em;">RIVAL CODE:</span>
-          <input id="challenge-code-input" class="challenge-code-input" type="text" maxlength="6" placeholder="KENTE7" autocomplete="off" spellcheck="false" aria-label="6-character Challenge Code" />
-          <button id="btn-challenge-keypad" class="mini-btn" type="button">Keypad</button>
-          <button id="btn-load-challenge" class="mini-btn" type="button" style="border-color:var(--gold);color:#fff8df;">Race Code Ghost</button>
-          <span id="challenge-code-status" style="font-size:11px;color:var(--muted);"></span>
-        </div>
-      </div>
-
-      <div class="launch-row">
-        <button id="play-desktop-btn" class="primary-btn" type="button">
-          Start 5-Stage Grand Prix Cup
-        </button>
-      </div>
+    <div id="hangar-dock" role="navigation" aria-label="3D Hangar Console Stations">
+      <button class="dock-btn" data-station="overview" type="button" aria-pressed="true">Bay Overview</button>
+      <button class="dock-btn" data-station="inspect" type="button" aria-pressed="false">Inspect Skiff</button>
+      <button class="dock-btn" data-station="launch" type="button" aria-pressed="false">Race Console</button>
+      <button class="dock-btn" data-station="workshop" type="button" aria-pressed="false">Workshop &amp; Liveries</button>
+      <button class="dock-btn" data-station="leaderboard" type="button" aria-pressed="false">Global Top 10</button>
+      <button class="dock-btn" data-station="comfort" type="button" aria-pressed="false">VR Comfort</button>
+      <button id="btn-dock-tutorial" class="dock-btn tutorial" type="button">60s Tutorial</button>
+      <button id="btn-dock-launch" class="dock-btn launch" type="button">LAUNCH ▶</button>
     </div>
   </div>
 
-  <div id="desktop-hud">
+  <div id="desktop-hud" class="hidden">
     <div id="top-bar">
       <div class="hud-pill" role="status">
         <strong id="dom-stage-name">Stage 1: Neo-Meroë Solar Circuit</strong>
@@ -1360,7 +1377,8 @@
         </div>
       </div>
       <div class="hud-actions">
-        <button id="btn-open-menu" class="mini-btn" type="button">Stages / Menu</button>
+        <button id="btn-pause" class="mini-btn" type="button" style="border-color:var(--cyan);color:#bae6fd;">Pause / Comfort</button>
+        <button id="btn-open-menu" class="mini-btn" type="button">Hangar</button>
         <button id="btn-toggle-vr-lb" class="mini-btn" type="button">Holo LB</button>
         <button id="btn-ctrl-mode" class="mini-btn" type="button">Mode: Tactile VR</button>
         <button id="btn-audio-output" class="mini-btn" type="button">Out: Headphones</button>
@@ -1377,10 +1395,18 @@
       </div>
     </div>
 
+    <div id="tutorial-hud" class="hidden" role="status">
+      <div>
+        <div id="tut-step-title" style="font-size:12px;font-weight:900;color:#38bdf8;letter-spacing:0.08em;">1/4 · STEERING &amp; THROTTLE CHECK</div>
+        <div id="tut-step-detail" style="font-size:12px;color:#fff8df;margin-top:2px;">Fly through 3 golden Adinkra gates</div>
+      </div>
+      <button id="btn-skip-tutorial" class="mini-btn" type="button" style="border-color:#f5c542;color:#f5c542;">Skip Tutorial</button>
+    </div>
+
     <div id="center-announce" aria-live="assertive"></div>
 
     <div id="bottom-hint">
-      W/↑ Thrust · S/↓ Brake/Rev · A/D or ←/→ Steer · Shift Drift · R/F Glider · Space Fire (X Rear) · H Horn · M Mute
+      W/↑ Thrust · S/↓ Brake/Rev · A/D or ←/→ Steer · Shift Drift · R/F Glider · Space Fire (X Rear) · Esc Pause · M Mute
     </div>
   </div>
 
@@ -1405,7 +1431,7 @@
     <div class="result-actions">
       <button id="btn-retry-stage" class="mini-btn" style="flex:1;padding:12px;" type="button">Retry Stage</button>
       <button id="btn-next-stage" class="primary-btn" style="flex:1.4;padding:12px;" type="button">Next Stage</button>
-      <button id="btn-return-menu" class="mini-btn" style="flex:0.8;padding:12px;" type="button">Menu</button>
+      <button id="btn-return-menu" class="mini-btn" style="flex:0.8;padding:12px;" type="button">Hangar</button>
     </div>
   </div>
 

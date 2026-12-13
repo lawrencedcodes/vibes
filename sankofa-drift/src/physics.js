@@ -23,6 +23,7 @@ import {
   _up,
 } from './constants.js';
 import { sound, haptics, pulseAllHaptics } from './audio.js';
+import { updateHorizonStabilization } from './comfort.js';
 import {
   scene,
   WingtipTrail,
@@ -204,16 +205,17 @@ export function findClosestTrackSample(pos, hintIdx) {
 export function placeRacersOnGrid() {
   clearCombatEntities();
   const isTT = gpState.mode === 'timeTrial';
+  const hideRivals = isTT || gpState.phase === 'tutorial';
   for (let i = 0; i < racers.length; i++) {
     const r = racers[i];
     const sampleOffset =
-      isTT && i === 0
+      hideRivals && i === 0
         ? (TRACK_SAMPLES - 3) % TRACK_SAMPLES
         : (TRACK_SAMPLES - 3 - i * 2 + TRACK_SAMPLES) % TRACK_SAMPLES;
     const p = trackPts[sampleOffset];
     const t = trackTangents[sampleOffset];
     const b = trackBinormals[sampleOffset];
-    const lane = isTT && i === 0 ? 0 : (i % 2 === 0 ? -1 : 1) * 3.2;
+    const lane = hideRivals && i === 0 ? 0 : (i % 2 === 0 ? -1 : 1) * 3.2;
 
     r.pos.copy(p).addScaledVector(b, lane);
     r.pos.y = p.y + b.y * lane + 0.05;
@@ -261,18 +263,18 @@ export function placeRacersOnGrid() {
     r.trailR?.reset();
 
     if (!r.def.isPlayer && r.mesh) {
-      r.mesh.visible = !isTT;
+      r.mesh.visible = !hideRivals;
     }
-    if (!isTT || r.def.isPlayer) {
+    if (!hideRivals || r.def.isPlayer) {
       syncRacerTransform(r, 0.016, performance.now());
     }
   }
   for (const ic of itemCubes) {
     ic.cooldown = 0;
-    ic.visible = !isTT || ic.isDouble;
+    ic.visible = !hideRivals || ic.isDouble;
     ic.pos.copy(ic.basePos);
   }
-  setupTimeTrialGhost();
+  if (gpState.phase !== 'tutorial') setupTimeTrialGhost();
 }
 
 export function syncRacerTransform(r, dt = 0.016, nowMs = performance.now()) {
@@ -288,6 +290,8 @@ export function syncRacerTransform(r, dt = 0.016, nowMs = performance.now()) {
   if (r.damageSparkTimer > 0) r.damageSparkTimer = Math.max(0, r.damageSparkTimer - dt);
 
   if (r.def.isPlayer && playerSkiffBody) {
+    const tt = trackTangents[r.segIdx];
+    updateHorizonStabilization(dt, worldState.cockpitRig, r, trackRoll, tt ? tt.y : 0);
     r.mesh.rotation.set(0, r.heading + Math.PI, 0);
     const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
     playerSkiffBody.rotation.set(r.gliderPitch * 0.45, spinYaw, r.bank + trackRoll * 0.55);
@@ -686,7 +690,11 @@ export function updateCombatEntities(dt) {
           spawnVoxelBurst(hPos, 0x38bdf8, 16);
           spawnShockwave(hPos, 0xf5c542, 5.2);
           sound.playImpactFoley(hPos, 38, false);
-          worldState.onShowBanner?.('HAZARD DISRUPTED!', 1.0);
+          if (h.isTutorialDrone) {
+            worldState.onTutorialDroneDestroyed?.(h);
+          } else {
+            worldState.onShowBanner?.('HAZARD DISRUPTED!', 1.0);
+          }
           sound.cleanupSpatialNode(pr);
           scene.remove(pr.mesh);
           activeProjectiles.splice(i, 1);
@@ -821,21 +829,25 @@ export function updateCombatEntities(dt) {
 }
 
 function clearDriftState(r, awardBoost = false, skiffStats = null) {
+  const releasedCharge = r.driftCharge;
   if (awardBoost && skiffStats) {
-    if (r.driftCharge >= 1.6) {
+    if (releasedCharge >= 1.6) {
       r.boostTimer = 1.75;
       r.boostBonus = 22 * skiffStats.boostMult;
       sound.playBoostWhoosh();
       haptics.pulse('both', 0.65, 220, true);
       spawnVoxelBurst(r.pos, 0xf5c542, 16);
       if (gpState.phase === 'racing') awardSolarShards(5, true);
-    } else if (r.driftCharge >= 0.7) {
+    } else if (releasedCharge >= 0.7) {
       r.boostTimer = 1.0;
       r.boostBonus = 14 * skiffStats.boostMult;
       sound.playBoostWhoosh();
       haptics.pulse('both', 0.55, 140, true);
       spawnVoxelBurst(r.pos, 0xc084fc, 10);
       if (gpState.phase === 'racing') awardSolarShards(2, true);
+    }
+    if (r.def.isPlayer && releasedCharge >= 0.7) {
+      worldState.onTutorialDriftBoostReleased?.(releasedCharge);
     }
   }
   r.drifting = false;
@@ -916,7 +928,7 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
     }
   }
 
-  if (gpState.phase !== 'racing' && gpState.phase !== 'finished') {
+  if (gpState.phase !== 'racing' && gpState.phase !== 'finished' && gpState.phase !== 'tutorial') {
     r.speed = 0;
     syncRacerTransform(r, dt, performance.now());
     return;
@@ -967,7 +979,7 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
       if (r.driftCounterTimer >= 0.35) {
         clearDriftState(r, true, skiffStats);
       } else {
-        r.driftCharge += dt * skiffStats.driftChargeMult;
+        r.driftCharge += dt * skiffStats.driftChargeMult * (gpState.phase === 'tutorial' ? 1.35 : 1.0);
         if (r.driftCharge >= 1.6 && r.driftStageNotified < 2) {
           r.driftStageNotified = 2;
           haptics.pulseDoublePop('both', 0.8, 70, 105);
@@ -1176,13 +1188,13 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
     }
     r.furthestQuarter = 0;
     r.lap++;
-    if (r.lap > TOTAL_LAPS && !r.finished) {
+    if (r.lap > TOTAL_LAPS && !r.finished && gpState.phase !== 'tutorial') {
       r.finished = true;
       r.finishTime = gpState.raceClock;
       if (r.def.isPlayer) {
         worldState.onFinishPlayerRace?.();
       }
-    } else if (r.def.isPlayer && !r.finished) {
+    } else if (r.def.isPlayer && !r.finished && gpState.phase !== 'tutorial') {
       if (gpState.mode === 'timeTrial') {
         r.ttFlaresLeft = 3;
         r.item = 'flare';

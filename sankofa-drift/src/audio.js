@@ -35,6 +35,7 @@ export class SoundEngine {
     this.musicBus = null;
 
     this.muted = false;
+    this.paused = false;
     this.unlocked = false;
     this.musicVolume = 0.72;
     this.sfxVolume = 0.85;
@@ -379,9 +380,37 @@ export class SoundEngine {
   }
 
   setMuted(m) {
-    this.muted = m;
+    this.muted = Boolean(m);
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(m ? 0 : 0.82, this.ctx.currentTime, 0.04);
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.82, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  setPaused(paused) {
+    this.paused = Boolean(paused);
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.paused) {
+      const zeroNodes = [
+        this.engineMasterGain,
+        this.driftGain,
+        this.surfaceGain,
+        this.wallGrindGain,
+        this.shieldGain,
+        this.ambienceGain,
+        this.landmarkGain,
+      ];
+      for (const node of zeroNodes) {
+        if (node?.gain) node.gain.setTargetAtTime(0.0001, t, 0.04);
+      }
+      for (const em of this.rivalEmitters.values()) {
+        if (em?.pa?.gain?.gain) em.pa.gain.gain.setTargetAtTime(0.0001, t, 0.04);
+      }
+      if (this.musicDuckGain) {
+        this.musicDuckGain.gain.setTargetAtTime(0.22, t, 0.08);
+      }
+    } else if (this.musicDuckGain) {
+      this.musicDuckGain.gain.setTargetAtTime(1.0, t, 0.1);
     }
   }
 
@@ -635,7 +664,7 @@ export class SoundEngine {
   }
 
   syncSpatialCombatAudio(activeProjectiles, activeEmps, stageHazards, player, isRacing, nowMs) {
-    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.paused || !this.ctx || this.ctx.state !== 'running') return;
     const ctx = this.ctx;
     const t = ctx.currentTime;
     const pVx = Math.sin(player.heading) * player.speed;
@@ -953,7 +982,7 @@ export class SoundEngine {
   }
 
   updateRivalAudio(racers, player, isRacing) {
-    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.paused || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     const pVx = Math.sin(player.heading) * player.speed;
     const pVz = Math.cos(player.heading) * player.speed;
@@ -1003,7 +1032,7 @@ export class SoundEngine {
     surfaceZone = 'normal',
     isWet = false,
   } = {}) {
-    if (!this.ctx || this.ctx.state !== 'running' || !this.engineMasterGain) return;
+    if (this.paused || !this.ctx || this.ctx.state !== 'running' || !this.engineMasterGain) return;
     const t = this.ctx.currentTime;
     if (this.blowoffCooldown > 0) this.blowoffCooldown -= 0.016;
 
@@ -1079,7 +1108,7 @@ export class SoundEngine {
   }
 
   updateWallScrape(isScraping, speedNorm = 0) {
-    if (!this.ctx || !this.wallGrindGain) return;
+    if (this.paused || !this.ctx || !this.wallGrindGain) return;
     const t = this.ctx.currentTime;
     const active = isScraping && speedNorm > 0.08;
     const targetVol = active ? 0.12 + clamp(speedNorm, 0, 1.2) * 0.34 : 0.0001;
@@ -1090,7 +1119,7 @@ export class SoundEngine {
   }
 
   updateAegisHum(isActive) {
-    if (!this.ctx || !this.shieldGain) return;
+    if (this.paused || !this.ctx || !this.shieldGain) return;
     const t = this.ctx.currentTime;
     this.shieldGain.gain.setTargetAtTime(isActive ? 0.28 : 0.0001, t, 0.07);
   }
@@ -1300,6 +1329,31 @@ export class SoundEngine {
       gain: 0.38,
       rate: clamp(freq / 660, 0.72, 1.55),
       reverb: 0.14,
+    });
+  }
+
+  playHangarDoorOpen() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSubThump(this.ctx.currentTime, 0.45, 58, 24, 0.55);
+    this._playSampleOneShot('afterburner_whoosh', {
+      gain: 0.34,
+      rate: 0.62,
+      filterHz: 950,
+      reverb: 0.45,
+    });
+  }
+
+  playTutorialGateChime(stepIdx = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this._playSampleOneShot('ui_click', {
+      gain: 0.42,
+      rate: clamp(1.05 + stepIdx * 0.14, 0.85, 1.55),
+      reverb: 0.32,
+    });
+    this._playSampleOneShot('countdown_horn', {
+      gain: 0.18,
+      rate: clamp(1.25 + stepIdx * 0.08, 1.0, 1.6),
+      reverb: 0.35,
     });
   }
 

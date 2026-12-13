@@ -39,6 +39,9 @@ export const worldState = {
   rivalGhostUniforms: null,
   vrSocialTerminal: null,
   cupHoloBoard: null,
+  hangarGroup: null,
+  pauseMenuGroup: null,
+  comfortQuad: null,
   xrControllers: [],
   desktopGauntletL: null,
   desktopGauntletR: null,
@@ -46,7 +49,7 @@ export const worldState = {
   reticleOuter: null,
   reticleInner: null,
   reticleOuterMat: null,
-  // Callbacks wired by main.js
+  // Callbacks wired by main.js / modules
   onRenderCupTrophyBanner: null,
   onApplyPlayerSkiffStyle: null,
   onBuildStageEnvironment: null,
@@ -54,6 +57,9 @@ export const worldState = {
   onRefreshVariantControlsUI: null,
   onRenderStageButtons: null,
   onSetRaceMode: null,
+  onSetCupClass: null,
+  onSetTrackDirection: null,
+  onSetWeatherMode: null,
   onRenderGlobalLeaderboardUI: null,
   onMarkVRSocialTerminalDirty: null,
   onRenderPilotCallsignUI: null,
@@ -61,6 +67,17 @@ export const worldState = {
   onFinishPlayerRace: null,
   onRecordTimeTrialSectorSplit: null,
   onSetupTimeTrialGhost: null,
+  onTogglePause: null,
+  onRecenterView: null,
+  onStartTutorial: null,
+  onRestartCurrentRace: null,
+  onSkipTutorial: null,
+  onReturnToHangar: null,
+  onApplyComfortSettings: null,
+  onMarkHangarDirty: null,
+  onTutorialDriftBoostReleased: null,
+  onTutorialDroneDestroyed: null,
+  onTutorialCompletedUI: null,
 };
 
 // Scratch math objects (zero GC churn inside render loop)
@@ -701,6 +718,12 @@ export function getDefaultSaveData() {
     audioOutputMode: 'headphones',
     musicVolume: 0.72,
     sfxVolume: 0.85,
+    vignetteLevel: 'off',
+    horizonLock: false,
+    dominantHand: 'right',
+    snapTurnMode: '45',
+    tutorialCompleted: false,
+    tutorialDismissed: false,
     bestCupPoints: 0,
     bestCupTrophy: 'None',
     cupsCompleted: 0,
@@ -751,6 +774,10 @@ export function loadSaveData() {
     const badges = Array.isArray(parsed.badges)
       ? parsed.badges.filter((id) => MASTERY_BADGES.some((b) => b.id === id))
       : [];
+    const validVignettes = ['off', 'subtle', 'medium', 'strong'];
+    const vignetteLevel = validVignettes.includes(parsed.vignetteLevel) ? parsed.vignetteLevel : 'off';
+    const validSnapModes = ['30', '45', 'smooth'];
+    const snapTurnMode = validSnapModes.includes(String(parsed.snapTurnMode)) ? String(parsed.snapTurnMode) : '45';
 
     return {
       callsign: sanitizeCallsign(parsed.callsign),
@@ -761,6 +788,12 @@ export function loadSaveData() {
       audioOutputMode: parsed.audioOutputMode === 'speakers' ? 'speakers' : 'headphones',
       musicVolume: Number.isFinite(Number(parsed.musicVolume)) ? clamp(Number(parsed.musicVolume), 0, 1) : 0.72,
       sfxVolume: Number.isFinite(Number(parsed.sfxVolume)) ? clamp(Number(parsed.sfxVolume), 0, 1) : 0.85,
+      vignetteLevel,
+      horizonLock: Boolean(parsed.horizonLock),
+      dominantHand: parsed.dominantHand === 'left' ? 'left' : 'right',
+      snapTurnMode,
+      tutorialCompleted: Boolean(parsed.tutorialCompleted),
+      tutorialDismissed: Boolean(parsed.tutorialDismissed),
       bestCupPoints: Math.max(0, Number(parsed.bestCupPoints) || 0),
       bestCupTrophy: typeof parsed.bestCupTrophy === 'string' ? parsed.bestCupTrophy : 'None',
       cupsCompleted: Math.max(0, Number(parsed.cupsCompleted) || 0),
@@ -808,7 +841,9 @@ export const gpState = {
   aerialLandings: 0,
   lightningTimer: 2.8,
   lightningFlash: 0.0,
-  phase: 'menu', // 'menu' | 'countdown' | 'racing' | 'finished' | 'podium'
+  phase: 'hangar', // 'hangar' | 'launching' | 'tutorial' | 'countdown' | 'racing' | 'finished' | 'podium'
+  paused: false,
+  hangarStation: 'overview', // 'overview' | 'launch' | 'workshop' | 'leaderboard' | 'comfort' | 'inspect'
   countdown: 3.4,
   lastBeepWhole: 4,
   raceClock: 0,

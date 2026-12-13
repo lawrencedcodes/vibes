@@ -787,9 +787,27 @@ export function buildActiveStageVariant(baseStage) {
 // ---------------------------------------------------------------------------
 // Build Full Stage Geometry, Arches, Aerial Shortcuts, Hazards & Biome Props
 // ---------------------------------------------------------------------------
-export function buildStageEnvironment(stageIndex) {
+export function buildStageEnvironment(stageIndex, customStageOverride = null) {
   disposeStageGroup();
-  currentStage = buildActiveStageVariant(STAGES[stageIndex]);
+  if (customStageOverride) {
+    currentStage = customStageOverride.forceStandardVariant
+      ? {
+          ...customStageOverride,
+          isReverse: false,
+          isMirror: false,
+          isNightStorm: false,
+          latSign: 1,
+          variantTitle: 'Proving Ground',
+          roadRoughness: 0.72,
+          roadMetalness: 0.16,
+          gripMult: 1.0,
+          eclipse: 0.0,
+          hasLightning: false,
+        }
+      : buildActiveStageVariant(customStageOverride);
+  } else {
+    currentStage = buildActiveStageVariant(STAGES[stageIndex]);
+  }
 
   // Sky, Lighting, Fog, Eclipse/Lightning & PMREM Reflection Environment update
   skyUniforms.uTop.value.setHex(currentStage.skyTop);
