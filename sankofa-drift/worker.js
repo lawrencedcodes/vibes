@@ -37,16 +37,26 @@ const VALID_LIVERIES = new Set(['vanguard', 'kente', 'ndebele', 'sahel', 'eclips
 
 const SEED_PILOTS = [
   { callsign: 'SANKOFA', skiffId: 'kwame', liveryId: 'kente', mult: 1.000 },
-  { callsign: 'NYAME', skiffId: 'zuri', liveryId: 'eclipse', mult: 1.024 },
-  { callsign: 'ASHANTI', skiffId: 'kaelo', liveryId: 'ndebele', mult: 1.048 },
-  { callsign: 'NUBIA', skiffId: 'zuri', liveryId: 'sahel', mult: 1.075 },
-  { callsign: 'AKOMA', skiffId: 'kaelo', liveryId: 'vanguard', mult: 1.104 },
-  { callsign: 'SOLAR-01', skiffId: 'kwame', liveryId: 'eclipse', mult: 1.135 },
-  { callsign: 'MEROE-IX', skiffId: 'kaelo', liveryId: 'kente', mult: 1.168 },
-  { callsign: 'ADINKRA', skiffId: 'zuri', liveryId: 'ndebele', mult: 1.202 },
-  { callsign: 'KILIMA', skiffId: 'kwame', liveryId: 'sahel', mult: 1.238 },
-  { callsign: 'SAVANNA', skiffId: 'kaelo', liveryId: 'vanguard', mult: 1.275 },
+  { callsign: 'ZURI-PRIME', skiffId: 'zuri', liveryId: 'eclipse', mult: 1.022 },
+  { callsign: 'KWAME-X', skiffId: 'kwame', liveryId: 'ndebele', mult: 1.045 },
+  { callsign: 'NIA-SOL', skiffId: 'kaelo', liveryId: 'sahel', mult: 1.070 },
+  { callsign: 'MEROE-ACE', skiffId: 'kaelo', liveryId: 'kente', mult: 1.098 },
+  { callsign: 'AKOMA-01', skiffId: 'zuri', liveryId: 'vanguard', mult: 1.128 },
+  { callsign: 'NYAME', skiffId: 'zuri', liveryId: 'eclipse', mult: 1.160 },
+  { callsign: 'ASHANTI', skiffId: 'kaelo', liveryId: 'ndebele', mult: 1.194 },
+  { callsign: 'NUBIA', skiffId: 'kwame', liveryId: 'sahel', mult: 1.230 },
+  { callsign: 'SOLAR-01', skiffId: 'kaelo', liveryId: 'vanguard', mult: 1.268 },
 ];
+
+const STATIC_CACHE_EXT_RE = /\.(glb|webp|jpg|jpeg|png|hdr|ogg|mp3|js|svg)$/i;
+
+const FEATURED_SEED_CHALLENGES = {
+  MEROE1: { track: 'meroe', dir: 'fwd', weather: 'day', seedIdx: 0 },
+  SEREN1: { track: 'serengeti', dir: 'fwd', weather: 'day', seedIdx: 1 },
+  KILIM1: { track: 'kilimanjaro', dir: 'fwd', weather: 'day', seedIdx: 2 },
+  VICTO1: { track: 'victoria', dir: 'fwd', weather: 'day', seedIdx: 3 },
+  CALDR1: { track: 'caldera', dir: 'fwd', weather: 'night', seedIdx: 4 },
+};
 
 const CHALLENGE_ROOTS_5 = [
   'KENTE', 'MEROE', 'AKOMA', 'NYAME', 'NUBIA',
@@ -188,10 +198,18 @@ function mergeAndRankTop10(humanRecords, track, dir, weather) {
       byEntryKey.set(key, r);
     }
   }
-  for (const seed of buildSeedRecords(track, dir, weather)) {
-    const key = `seed:${seed.callsign}`;
-    if (!byEntryKey.has(key)) {
-      byEntryKey.set(key, seed);
+  // Blend pre-seeded Afrofuturist rival benchmarks when fewer than 6 human entries exist (or to fill Top 10)
+  if (byEntryKey.size < 10) {
+    const seeds = buildSeedRecords(track, dir, weather);
+    const minNeeded = byEntryKey.size < 6 ? 10 : Math.max(0, 10 - byEntryKey.size);
+    let added = 0;
+    for (const seed of seeds) {
+      if (added >= minNeeded) break;
+      const key = `seed:${seed.callsign}`;
+      if (!byEntryKey.has(key)) {
+        byEntryKey.set(key, seed);
+        added++;
+      }
     }
   }
   const sorted = Array.from(byEntryKey.values())
@@ -496,6 +514,31 @@ async function handleGetChallenge(rawCode, env) {
   }
   const doc = await kvGetJSON(env, `challenge:${code}`);
   if (!doc) {
+    const featured = FEATURED_SEED_CHALLENGES[code];
+    if (featured) {
+      const seeds = buildSeedRecords(featured.track, featured.dir, featured.weather);
+      const seed = seeds[featured.seedIdx] || seeds[0];
+      return jsonResponse(
+        {
+          code,
+          ghostId: seed.ghostId,
+          track: featured.track,
+          dir: featured.dir,
+          weather: featured.weather,
+          callsign: seed.callsign,
+          skiffId: seed.skiffId,
+          liveryId: seed.liveryId,
+          lapTimeMs: seed.lapTimeMs,
+          bestLapMs: seed.bestLapMs,
+          splitTimesMs: seed.splitTimesMs,
+          ghostPayload: null,
+          isSeed: true,
+          timestamp: seed.timestamp,
+        },
+        200,
+        { 'Cache-Control': 'public, max-age=60' }
+      );
+    }
     return jsonResponse({ error: `Challenge code ${code} not found or expired` }, 404);
   }
   return jsonResponse(doc, 200, { 'Cache-Control': 'public, max-age=60' });
@@ -509,10 +552,20 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Non-/api/* requests pass straight through to Static Assets binding
+    // Non-/api/* requests pass straight through to Static Assets binding with edge Cache-Control
     if (!url.pathname.startsWith('/api/')) {
       if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
-        return env.ASSETS.fetch(request);
+        const assetRes = await env.ASSETS.fetch(request);
+        if (assetRes.ok && STATIC_CACHE_EXT_RE.test(url.pathname)) {
+          const headers = new Headers(assetRes.headers);
+          headers.set('Cache-Control', 'public, max-age=86400');
+          return new Response(assetRes.body, {
+            status: assetRes.status,
+            statusText: assetRes.statusText,
+            headers,
+          });
+        }
+        return assetRes;
       }
       return new Response('Static ASSETS binding unavailable', { status: 404 });
     }

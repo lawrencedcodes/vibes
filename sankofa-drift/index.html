@@ -3,8 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>SANKOFA DRIFT VR: Solar Skiff Grand Prix</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0814'/%3E%3Cpath d='M32 10 L50 50 L32 41 L14 50 Z' fill='%23f5c542'/%3E%3C/svg%3E" />
+  <title>SANKOFA DRIFT VR — Solar Skiff Grand Prix</title>
+  <meta name="description" content="Afrofuturist anti-gravity VR & browser racing across Neo-Meroë, Serengeti, Kilimanjaro, Victoria Falls, and Obsidian Caldera. Race global holographic ghosts in WebXR or Desktop." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="SANKOFA DRIFT VR — Solar Skiff Grand Prix" />
+  <meta property="og:description" content="Afrofuturist anti-gravity VR & browser racing across Neo-Meroë, Serengeti, Kilimanjaro, Victoria Falls, and Obsidian Caldera. Race global holographic ghosts in WebXR or Desktop." />
+  <meta property="og:image" content="./textures/og-preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SANKOFA DRIFT VR — Solar Skiff Grand Prix" />
+  <meta name="twitter:description" content="Afrofuturist anti-gravity VR & browser racing across Neo-Meroë, Serengeti, Kilimanjaro, Victoria Falls, and Obsidian Caldera. Race global holographic ghosts in WebXR or Desktop." />
+  <meta name="twitter:image" content="./textures/og-preview.jpg" />
+  <meta name="theme-color" content="#0a0814" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <style>
     :root {
       --obsidian: rgba(10, 8, 20, 0.92);
@@ -1293,7 +1305,7 @@
       white-space: nowrap;
     }
 
-      @media (max-width: 680px) {
+    @media (max-width: 680px) {
       .controls-grid,
       .mode-toggle-row,
       .mode-toggle-row.three-col,
@@ -1310,6 +1322,201 @@
       #bottom-hint {
         display: none;
       }
+    }
+
+    /* Smart Device CTA Bar & Deep-Link Challenge Banner */
+    #challenge-accepted-banner {
+      position: absolute;
+      top: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(560px, calc(100vw - 32px));
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, rgba(16, 12, 32, 0.94), rgba(180, 83, 9, 0.45));
+      color: #fffbeb;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(245, 197, 66, 0.35);
+      pointer-events: auto;
+      z-index: 42;
+    }
+
+    #challenge-accepted-banner.hidden {
+      display: none;
+    }
+
+    #device-cta-strip {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      z-index: 38;
+    }
+
+    .cta-primary-pill {
+      padding: 11px 24px;
+      border-radius: 999px;
+      border: 2px solid var(--gold);
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.96), rgba(217, 119, 6, 0.96));
+      color: #12091c;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 26px rgba(245, 197, 66, 0.42);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cta-primary-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 32px rgba(245, 197, 66, 0.6);
+    }
+
+    .cta-primary-pill.vr-highlight {
+      border-color: #38bdf8;
+      background: linear-gradient(135deg, #38bdf8, #f5c542);
+      color: #080512;
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.55);
+    }
+
+    .cta-keybind-strip {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(10, 8, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      font-weight: 600;
+      color: #dbeafe;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    /* Mobile / Tablet Touch Controls Overlay (pointer: coarse) */
+    #mobile-touch-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 44;
+      display: none;
+      touch-action: none;
+    }
+
+    #mobile-touch-controls.active {
+      display: block;
+    }
+
+    #touch-steer-pad {
+      position: absolute;
+      left: 22px;
+      bottom: 24px;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 197, 66, 0.52);
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.18), rgba(10, 8, 20, 0.58));
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #touch-steer-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 52px;
+      height: 52px;
+      margin-left: -26px;
+      margin-top: -26px;
+      border-radius: 50%;
+      border: 2px solid #fff8df;
+      background: radial-gradient(circle at 35% 35%, #f5c542, #b45309);
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.55);
+      pointer-events: none;
+    }
+
+    #touch-action-cluster {
+      position: absolute;
+      right: 22px;
+      bottom: 24px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .touch-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 197, 66, 0.72);
+      background: rgba(14, 11, 28, 0.72);
+      color: #fff8df;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .touch-btn.drift {
+      border-color: #a855f7;
+      background: rgba(88, 28, 135, 0.58);
+    }
+
+    .touch-btn.boost {
+      border-color: #f5c542;
+      background: rgba(180, 83, 9, 0.58);
+    }
+
+    .touch-btn.fire {
+      width: 78px;
+      height: 78px;
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.68);
+      font-size: 12px;
+    }
+
+    .touch-btn.pressed {
+      transform: scale(0.92);
+      box-shadow: 0 0 22px rgba(245, 197, 66, 0.8);
+    }
+
+    #launch-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid #10b981;
+      background: rgba(6, 78, 59, 0.94);
+      color: #ecfdf5;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #launch-toast.visible {
+      opacity: 1;
     }
   </style>
 
@@ -1353,6 +1560,15 @@
       <div style="display:flex;gap:8px;">
         <button id="btn-welcome-tutorial" class="dock-btn tutorial" style="flex:1.4;padding:9px 12px;" type="button">Start 60s Flight Check</button>
         <button id="btn-welcome-skip" class="dock-btn" style="flex:0.8;padding:9px 12px;" type="button">Skip</button>
+      </div>
+    </div>
+
+    <div id="challenge-accepted-banner" class="hidden" role="status"></div>
+
+    <div id="device-cta-strip">
+      <button id="btn-smart-primary-cta" class="cta-primary-pill" type="button">PLAY ON DESKTOP</button>
+      <div id="cta-keybind-hint" class="cta-keybind-strip">
+        WASD / Arrows Steer &amp; Thrust · Space Power-Drift · E / Shift Fire Weapon · R Reset
       </div>
     </div>
 
@@ -1406,9 +1622,22 @@
     <div id="center-announce" aria-live="assertive"></div>
 
     <div id="bottom-hint">
-      W/↑ Thrust · S/↓ Brake/Rev · A/D or ←/→ Steer · Shift Drift · R/F Glider · Space Fire (X Rear) · Esc Pause · M Mute
+      WASD / Arrows Steer &amp; Thrust · Space Power-Drift · E / Shift Fire Weapon · R Reset · Esc Pause · M Mute
     </div>
   </div>
+
+  <div id="mobile-touch-controls" aria-label="Touch Controls">
+    <div id="touch-steer-pad" role="slider" aria-label="Virtual Steering Pad">
+      <div id="touch-steer-knob"></div>
+    </div>
+    <div id="touch-action-cluster">
+      <button id="touch-btn-drift" class="touch-btn drift" type="button">DRIFT</button>
+      <button id="touch-btn-boost" class="touch-btn boost" type="button">BOOST</button>
+      <button id="touch-btn-fire" class="touch-btn fire" type="button">FIRE</button>
+    </div>
+  </div>
+
+  <div id="launch-toast" role="status" aria-live="polite">Copied to clipboard!</div>
 
   <div id="result-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="kente-strip" aria-hidden="true"></div>
@@ -1421,6 +1650,10 @@
       <div id="result-challenge-meta" style="font-size:11px;color:var(--muted);"></div>
       <div class="challenge-actions">
         <span class="copy">
+          <button id="btn-copy-challenge-link" type="button" class="copy-button" style="border-color:var(--gold);background:rgba(245,197,66,0.22);color:#fff8df;" aria-label="Copy shareable challenge link to clipboard">COPY CHALLENGE LINK</button>
+          <span class="tip" role="status"></span>
+        </span>
+        <span class="copy">
           <button id="btn-copy-challenge-code" type="button" class="copy-button" command="--copy" commandfor="result-challenge-code" aria-label="Copy challenge code to clipboard">COPY CODE</button>
           <span class="tip" role="status"></span>
         </span>
@@ -1429,7 +1662,7 @@
     </div>
     <div id="standings-list"></div>
     <div class="result-actions">
-      <button id="btn-retry-stage" class="mini-btn" style="flex:1;padding:12px;" type="button">Retry Stage</button>
+      <button id="btn-retry-stage" class="mini-btn" style="flex:1;padding:12px;" type="button">RACE AGAIN</button>
       <button id="btn-next-stage" class="primary-btn" style="flex:1.4;padding:12px;" type="button">Next Stage</button>
       <button id="btn-return-menu" class="mini-btn" style="flex:0.8;padding:12px;" type="button">Hangar</button>
     </div>

@@ -87,6 +87,7 @@ import {
 import {
   graphicsState,
   renderer,
+  vrButton,
   scene,
   dirLight,
   skyUniforms,
@@ -259,6 +260,177 @@ const resultChallengeCard = document.getElementById('result-challenge-card');
 const resultChallengeCode = document.getElementById('result-challenge-code');
 const resultChallengeMeta = document.getElementById('result-challenge-meta');
 const btnShowLargeCode = document.getElementById('btn-show-large-code');
+const btnCopyChallengeLink = document.getElementById('btn-copy-challenge-link');
+const challengeAcceptedBanner = document.getElementById('challenge-accepted-banner');
+const btnSmartPrimaryCta = document.getElementById('btn-smart-primary-cta');
+const ctaKeybindHint = document.getElementById('cta-keybind-hint');
+const mobileTouchControls = document.getElementById('mobile-touch-controls');
+const touchSteerPad = document.getElementById('touch-steer-pad');
+const touchSteerKnob = document.getElementById('touch-steer-knob');
+const touchBtnDrift = document.getElementById('touch-btn-drift');
+const touchBtnBoost = document.getElementById('touch-btn-boost');
+const touchBtnFire = document.getElementById('touch-btn-fire');
+const launchToast = document.getElementById('launch-toast');
+
+const isTouchDevice =
+  typeof window !== 'undefined' &&
+  (window.matchMedia?.('(pointer: coarse)')?.matches || (navigator.maxTouchPoints || 0) > 1);
+let isVrSupported = false;
+
+const touchInput = {
+  activePointerId: null,
+  steer: 0,
+  throttle: 0,
+  brake: 0,
+  drift: 0,
+  fire: false,
+};
+
+let toastTimer = null;
+function showLaunchToast(msg = 'Copied to clipboard!') {
+  if (!launchToast) return;
+  launchToast.textContent = msg;
+  launchToast.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => launchToast.classList.remove('visible'), 2200);
+}
+
+async function detectDeviceAndConfigureCta() {
+  try {
+    isVrSupported = Boolean(await navigator.xr?.isSessionSupported?.('immersive-vr'));
+  } catch {
+    isVrSupported = false;
+  }
+  if (!btnSmartPrimaryCta) return;
+  if (isVrSupported) {
+    btnSmartPrimaryCta.textContent = 'ENTER VR (META QUEST 3S)';
+    btnSmartPrimaryCta.classList.add('vr-highlight');
+    if (ctaKeybindHint) {
+      ctaKeybindHint.textContent = 'Touch Plus Yoke & Aimable Wrist-Cannon · Hold Y to Recenter';
+    }
+  } else if (isTouchDevice) {
+    btnSmartPrimaryCta.textContent = 'PLAY ON MOBILE';
+    btnSmartPrimaryCta.classList.remove('vr-highlight');
+    if (ctaKeybindHint) {
+      ctaKeybindHint.textContent = 'Drag Left Pad to Steer · Tap Drift / Boost / Fire';
+    }
+  } else {
+    btnSmartPrimaryCta.textContent = 'PLAY ON DESKTOP';
+    btnSmartPrimaryCta.classList.remove('vr-highlight');
+    if (ctaKeybindHint) {
+      ctaKeybindHint.textContent =
+        'WASD / Arrows Steer & Thrust · Space Power-Drift · E / Shift Fire Weapon · R Reset';
+    }
+  }
+}
+
+btnSmartPrimaryCta?.addEventListener('click', () => {
+  sound.unlock();
+  if (isVrSupported && vrButton && !renderer.xr.isPresenting) {
+    vrButton.click();
+  } else {
+    triggerHangarLaunch();
+  }
+});
+
+challengeAcceptedBanner?.addEventListener('click', () => {
+  sound.unlock();
+  if (gpState.phase === 'hangar') triggerHangarLaunch();
+});
+
+// Mobile / Tablet Virtual Touch Steering & Action Buttons
+if (touchSteerPad && touchSteerKnob) {
+  const maxR = 44;
+  const updateTouchPad = (clientX, clientY) => {
+    const rect = touchSteerPad.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    touchSteerKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    touchInput.steer = clamp(-dx / maxR, -1, 1);
+    touchInput.throttle = dy < 22 ? 1.0 : 0.0;
+    touchInput.brake = dy > 26 ? clamp((dy - 22) / (maxR - 22), 0, 1) : 0;
+  };
+  const resetTouchPad = () => {
+    touchInput.activePointerId = null;
+    touchInput.steer = 0;
+    touchInput.throttle = 0;
+    touchInput.brake = 0;
+    touchSteerKnob.style.transform = 'translate(0px, 0px)';
+  };
+  touchSteerPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sound.unlock();
+    touchInput.activePointerId = e.pointerId;
+    touchSteerPad.setPointerCapture?.(e.pointerId);
+    updateTouchPad(e.clientX, e.clientY);
+  });
+  touchSteerPad.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== touchInput.activePointerId) return;
+    e.preventDefault();
+    updateTouchPad(e.clientX, e.clientY);
+  });
+  touchSteerPad.addEventListener('pointerup', (e) => {
+    if (e.pointerId === touchInput.activePointerId) resetTouchPad();
+  });
+  touchSteerPad.addEventListener('pointercancel', resetTouchPad);
+}
+
+const bindTouchHoldBtn = (el, onDown, onUp) => {
+  if (!el) return;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sound.unlock();
+    el.classList.add('pressed');
+    onDown();
+  });
+  const release = (e) => {
+    e.preventDefault();
+    el.classList.remove('pressed');
+    onUp?.();
+  };
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('pointerleave', release);
+};
+bindTouchHoldBtn(
+  touchBtnDrift,
+  () => {
+    touchInput.drift = 1;
+  },
+  () => {
+    touchInput.drift = 0;
+  }
+);
+bindTouchHoldBtn(
+  touchBtnBoost,
+  () => {
+    if ((gpState.phase === 'racing' || gpState.phase === 'tutorial') && player) {
+      if (player.item === 'flare') {
+        useEquippedWeapon(player, false);
+      } else if (player.boostTimer <= 0.1 && player.speed > 18) {
+        player.boostTimer = 0.75;
+        player.boostBonus = 14;
+        sound.playBoostWhoosh();
+      }
+    }
+  }
+);
+bindTouchHoldBtn(
+  touchBtnFire,
+  () => {
+    touchInput.fire = true;
+  },
+  () => {
+    touchInput.fire = false;
+  }
+);
 
 let bannerTimer = 0;
 function showBanner(text, dur = 1.5) {
@@ -296,6 +468,14 @@ function syncOverlayVisibility() {
   if (desktopHud) {
     desktopHud.classList.toggle('hidden', inHangar);
     desktopHud.classList.toggle('xr-hidden', inXR);
+  }
+  if (mobileTouchControls) {
+    const showTouch =
+      isTouchDevice &&
+      !inXR &&
+      !gpState.paused &&
+      (gpState.phase === 'racing' || gpState.phase === 'countdown' || gpState.phase === 'tutorial');
+    mobileTouchControls.classList.toggle('active', showTouch);
   }
   if (firstRunWelcome) {
     const showWelcome = inHangar && !saveData.tutorialCompleted && !saveData.tutorialDismissed;
@@ -658,6 +838,21 @@ btnShowLargeCode?.addEventListener('click', () => {
   sound.unlock();
   const enlarged = resultChallengeCode?.classList.toggle('large');
   if (btnShowLargeCode) btnShowLargeCode.textContent = enlarged ? 'Standard Size' : 'Show Large';
+});
+btnCopyChallengeLink?.addEventListener('click', async () => {
+  sound.unlock();
+  const code = (resultChallengeCode?.textContent || socialState.lastChallengeCode || '').trim();
+  if (!code || code === '------') return;
+  const shareUrl = `${window.location.origin}/?challenge=${encodeURIComponent(code)}`;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    ok = true;
+  } catch {
+    ok = legacyCopyText(shareUrl);
+  }
+  reportCopyFeedback(btnCopyChallengeLink, ok);
+  if (ok) showLaunchToast('Copied to clipboard!');
 });
 
 function getStageVariantSubtitle(stageIdx = gpState.stageIndex) {
@@ -1667,11 +1862,19 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
   if (keys.has('KeyA') || keys.has('ArrowLeft')) steer += 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) steer -= 1;
   if (keys.has('KeyW') || keys.has('ArrowUp')) throttle = 1;
-  if (keys.has('ShiftLeft') || keys.has('ShiftRight')) drift = 1;
+  if (keys.has('Space') || keys.has('ShiftLeft') || keys.has('ShiftRight')) drift = 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) brake = 1;
   if (keys.has('KeyF') || keys.has('KeyQ')) gliderPitch += 1;
-  if (keys.has('KeyR') || keys.has('KeyE')) gliderPitch -= 1;
   if (keys.has('KeyX')) rearAim = true;
+
+  if (isTouchDevice && !renderer.xr.isPresenting) {
+    if (Math.abs(touchInput.steer) > 0.04) steer = touchInput.steer;
+    if (touchInput.throttle > 0) throttle = Math.max(throttle, touchInput.throttle);
+    else if (gpState.phase === 'racing' || gpState.phase === 'tutorial') throttle = Math.max(throttle, 0.85);
+    if (touchInput.brake > 0) brake = Math.max(brake, touchInput.brake);
+    if (touchInput.drift > 0) drift = Math.max(drift, touchInput.drift);
+    if (touchInput.fire) firePressed = true;
+  }
 
   const session = renderer.xr.getSession?.();
   let bPressed = false;
@@ -1825,7 +2028,7 @@ function handlePodiumModalUpdate({ trophyName, playerCupRank, playerPts, unlockT
       )
       .join('');
   }
-  if (btnRetryStage) btnRetryStage.textContent = 'New Grand Prix Cup';
+  if (btnRetryStage) btnRetryStage.textContent = 'RACE AGAIN';
   if (btnNextStage) {
     btnNextStage.textContent = 'Back to Hangar Menu';
     btnNextStage.style.display = '';
@@ -1906,7 +2109,7 @@ function finishPlayerRace() {
       gpState.newlyUnlockedBadges.length > 0 ? ` · BADGE: ${gpState.newlyUnlockedBadges.join(', ')}!` : '';
     resultTitle.textContent = `TIME TRIAL ${medal.toUpperCase()} · ${finishSec.toFixed(2)}s${isNewPB ? ' (NEW PB!)' : ''}`;
     resultSub.textContent = `Best Lap: ${bestLapSec.toFixed(2)}s · Earned +${gpState.raceShardsEarned} ☀ Solar Shards (Total: ${saveData.solarShards} ☀)${badgeNote}`;
-    btnRetryStage.textContent = 'Race Ghost Again';
+    btnRetryStage.textContent = 'RACE AGAIN';
     btnNextStage.textContent = `Next Circuit (${STAGES[(gpState.stageIndex + 1) % STAGES.length].short})`;
     btnNextStage.onclick = () => {
       btnNextStage.onclick = null;
@@ -2029,7 +2232,7 @@ function finishPlayerRace() {
       ? 'Enter Sovereign Podium'
       : `Next: ${STAGES[gpState.stageIndex + 1].short}`;
     btnNextStage.style.display = '';
-    btnRetryStage.textContent = 'Retry Stage';
+    btnRetryStage.textContent = 'RACE AGAIN';
 
     standingsList.innerHTML = cupSorted
       .map((r, idx) => {
@@ -2581,13 +2784,24 @@ window.addEventListener('keydown', (e) => {
     setControlMode(gpState.controlMode === 'tactile' ? 'arcade' : 'tactile');
   } else if (e.code === 'KeyL' && !e.repeat) {
     if (gpState.phase !== 'hangar') toggleVRSocialTerminal();
-  } else if (e.code === 'Space' && !e.repeat) {
+  } else if (e.code === 'KeyR' && !e.repeat) {
+    if (gpState.phase === 'racing' || gpState.phase === 'tutorial') {
+      recenterSeatedView();
+    }
+  } else if ((e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
     if (gpState.paused) return;
     if ((gpState.phase === 'racing' || gpState.phase === 'tutorial') && player) {
       if (gpState.phase === 'tutorial' && tutorialState.step === 4) returnToHangar();
       else useEquippedWeapon(player, keys.has('KeyX'));
     } else if (gpState.phase === 'finished' || gpState.phase === 'podium') {
       handlePostRaceTrigger();
+    }
+  } else if (e.code === 'Space' && !e.repeat) {
+    if (gpState.paused) return;
+    if (gpState.phase === 'finished' || gpState.phase === 'podium') {
+      handlePostRaceTrigger();
+    } else if (gpState.phase === 'tutorial' && tutorialState.step === 4) {
+      returnToHangar();
     }
   }
 });
@@ -2673,6 +2887,7 @@ renderer.xr.addEventListener('sessionstart', () => {
   renderer.xr.setFoveation?.(1);
   gpState.xrCalibrated = false;
   gpState.xrRecenterPending = true;
+  if (playerSkiffBody) playerSkiffBody.position.set(0, 0, 0);
   syncOverlayVisibility();
   if (desktopGauntletL) desktopGauntletL.visible = false;
   if (desktopGauntletR) desktopGauntletR.visible = false;
@@ -2822,6 +3037,31 @@ function animate(now) {
     camera.rotation.order = 'YXZ';
     camera.rotation.y = mouseLook.yaw;
     camera.rotation.x = mouseLook.pitch;
+
+    // Desktop-only speed-reactive FOV (65 -> 78 deg) & subtle boost/drift dashboard vibration (strictly locked in VR)
+    const isDriving = (gpState.phase === 'racing' || gpState.phase === 'tutorial') && !gpState.paused;
+    let targetFov = inHangar ? 70 : 65;
+    if (isDriving && player) {
+      const spdFrac = clamp(Math.abs(player.speed) / 56, 0, 1);
+      const boostBump = player.boostTimer > 0 ? 7.5 : 0;
+      const driftBump = player.drifting && player.driftCharge >= 1.4 ? 3.5 : 0;
+      targetFov = clamp(65 + spdFrac * 5.5 + boostBump + driftBump, 65, 78);
+    }
+    const nextFov = lerp(camera.fov, targetFov, clamp(dt * 6.5, 0, 1));
+    if (Math.abs(nextFov - camera.fov) > 0.02) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+    if (playerSkiffBody) {
+      if (isDriving && player && (player.boostTimer > 0 || (player.drifting && player.driftCharge >= 0.7))) {
+        const vibAmp = player.boostTimer > 0 ? 0.0042 : 0.0022;
+        playerSkiffBody.position.x = Math.sin(now * 0.065) * vibAmp;
+        playerSkiffBody.position.y = Math.cos(now * 0.082) * vibAmp * 0.75;
+      } else {
+        playerSkiffBody.position.x = lerp(playerSkiffBody.position.x, 0, clamp(dt * 12, 0, 1));
+        playerSkiffBody.position.y = lerp(playerSkiffBody.position.y, 0, clamp(dt * 12, 0, 1));
+      }
+    }
   }
 
   const secNow = now * 0.001;
@@ -3118,8 +3358,28 @@ async function boot() {
 
   stageGroup.visible = false;
   enterHangarBay();
+  await detectDeviceAndConfigureCta();
   syncOverlayVisibility();
   fetchTrackLeaderboard();
+
+  // Viral ?challenge=CODE deep-link support
+  const urlChallengeCode = new URLSearchParams(window.location.search).get('challenge');
+  if (urlChallengeCode && urlChallengeCode.trim().length >= 4) {
+    loadChallengeByCode(urlChallengeCode).then((res) => {
+      if (res?.ok && res.challenge) {
+        const ch = res.challenge;
+        syncOverlayVisibility();
+        markAllHangarConsolesDirty();
+        fetchTrackLeaderboard(true);
+        const msg = `CHALLENGE ACCEPTED: Race ${ch.callsign}'s Holographic Ghost!`;
+        if (challengeAcceptedBanner) {
+          challengeAcceptedBanner.textContent = `${msg} (Click to Launch)`;
+          challengeAcceptedBanner.classList.remove('hidden');
+        }
+        showBanner(msg, 3.2);
+      }
+    });
+  }
 
   graphicsState.bootComplete = true;
   if (assetStatusBadge) {

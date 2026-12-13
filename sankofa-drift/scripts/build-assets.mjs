@@ -1474,12 +1474,109 @@ async function copyDracoDecoders() {
   console.log('  + Copied draco_decoder.wasm, draco_decoder.js, draco_wasm_wrapper.js');
 }
 
+async function buildLaunchBrandingAssets() {
+  console.log('[5/5] Generating custom SVG favicon & 1200x630 Open Graph preview card...');
+  const faviconPath = path.join(ROOT, 'favicon.svg');
+  const ogPath = path.join(ROOT, 'textures', 'og-preview.jpg');
+
+  const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#140c29"/>
+      <stop offset="100%" stop-color="#07050f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff3b0"/>
+      <stop offset="50%" stop-color="#f5c542"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="12" fill="none" stroke="#f5c542" stroke-width="2" opacity="0.65"/>
+  <circle cx="32" cy="34" r="21" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="6 4" opacity="0.7"/>
+  <path d="M32 8 L52 49 L39 43 L32 54 L25 43 L12 49 Z" fill="url(#gold)"/>
+  <path d="M32 16 L38 36 L32 33 L26 36 Z" fill="#0b0818"/>
+  <circle cx="32" cy="27" r="3.2" fill="#38bdf8"/>
+</svg>`;
+  await fs.writeFile(faviconPath, faviconSvg, 'utf8');
+
+  const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d0622"/>
+      <stop offset="48%" stop-color="#3c1863"/>
+      <stop offset="78%" stop-color="#c2410c"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="54%" r="34%">
+      <stop offset="0%" stop-color="#fff8d6" stop-opacity="1"/>
+      <stop offset="32%" stop-color="#f5c542" stop-opacity="0.88"/>
+      <stop offset="68%" stop-color="#f97316" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171129"/>
+      <stop offset="100%" stop-color="#090612"/>
+    </linearGradient>
+    <linearGradient id="goldText" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff8db"/>
+      <stop offset="55%" stop-color="#f5c542"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <rect width="1200" height="630" fill="url(#sun)"/>
+  <!-- Distant Afrofuturist Neo-Meroe Skyline Silhouettes -->
+  <g fill="#120926" opacity="0.86">
+    <rect x="40" y="240" width="66" height="165"/>
+    <polygon points="120,405 162,215 204,405"/>
+    <rect x="218" y="265" width="74" height="140"/>
+    <rect x="910" y="255" width="78" height="150"/>
+    <polygon points="1002,405 1044,205 1086,405"/>
+    <rect x="1100" y="235" width="66" height="170"/>
+  </g>
+  <!-- Sweeping Perspective Track Ribbon -->
+  <polygon points="505,375 695,375 1130,630 70,630" fill="url(#road)"/>
+  <polygon points="500,375 516,375 125,630 62,630" fill="#f5c542" opacity="0.9"/>
+  <polygon points="684,375 700,375 1138,630 1075,630" fill="#f5c542" opacity="0.9"/>
+  <polygon points="595,375 605,375 628,630 572,630" fill="#38bdf8" opacity="0.82"/>
+  <!-- Stylized Solar Skiff Silhouette & Plasma Thrusters -->
+  <g transform="translate(600,486)">
+    <ellipse cx="0" cy="46" rx="145" ry="18" fill="#000000" opacity="0.58"/>
+    <polygon points="0,-68 132,34 46,18 0,44 -46,18 -132,34" fill="#18122b" stroke="#f5c542" stroke-width="4"/>
+    <polygon points="0,-54 44,12 0,24 -44,12" fill="url(#goldText)"/>
+    <ellipse cx="-48" cy="24" rx="22" ry="11" fill="#38bdf8"/>
+    <ellipse cx="48" cy="24" rx="22" ry="11" fill="#38bdf8"/>
+    <ellipse cx="-48" cy="24" rx="10" ry="5" fill="#ffffff"/>
+    <ellipse cx="48" cy="24" rx="10" ry="5" fill="#ffffff"/>
+  </g>
+  <!-- Top Kente Accent Bar -->
+  <rect x="0" y="0" width="1200" height="10" fill="#f5c542"/>
+  <rect x="240" y="0" width="180" height="10" fill="#dc2626"/>
+  <rect x="600" y="0" width="180" height="10" fill="#10b981"/>
+  <rect x="920" y="0" width="160" height="10" fill="#38bdf8"/>
+  <!-- High-Contrast Typography Card -->
+  <rect x="74" y="42" width="1052" height="222" rx="20" fill="#090616" fill-opacity="0.72" stroke="#f5c542" stroke-opacity="0.55" stroke-width="2"/>
+  <text x="600" y="96" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="8" fill="#38bdf8">META QUEST 3S · WEBXR · DESKTOP · MOBILE</text>
+  <text x="600" y="172" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="76" font-weight="900" letter-spacing="4" fill="url(#goldText)">SANKOFA DRIFT VR</text>
+  <text x="600" y="218" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="800" letter-spacing="5" fill="#fff8df">SOLAR SKIFF GRAND PRIX</text>
+  <text x="600" y="250" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" letter-spacing="2" fill="#cbd5e1">NEO-MEROË · SERENGETI · KILIMANJARO · VICTORIA FALLS · OBSIDIAN CALDERA</text>
+</svg>`;
+
+  await sharp(Buffer.from(ogSvg))
+    .jpeg({ quality: 90, mozjpeg: true })
+    .toFile(ogPath);
+  const st = await fs.stat(ogPath);
+  console.log(`  + favicon.svg & textures/og-preview.jpg (${(st.size / 1024).toFixed(0)} KB, 1200x630)`);
+}
+
 async function main() {
   await ensureDirectories();
   await downloadHDRIs();
   await downloadAndOptimizePBRTextures();
   await buildSculptedGLBs();
   await copyDracoDecoders();
+  await buildLaunchBrandingAssets();
   console.log('Asset pipeline complete!');
 }
 

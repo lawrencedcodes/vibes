@@ -951,7 +951,13 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   let maxSpeed = r.def.isPlayer ? skiffStats.topSpeed * speedMult : r.def.basePace * aiMult;
   if (!r.def.isPlayer) {
     const gap = player.totalProgress - r.totalProgress;
-    maxSpeed += clamp(gap * 46, -6.5, 9.5);
+    // Taper positive AI rubber-banding down on the final straightaway so rivals never unfairly teleport past at the line
+    const onFinalStraight = player.lap >= TOTAL_LAPS && player.progress >= 0.72;
+    const finalStretchScale = onFinalStraight
+      ? clamp(1 - (player.progress - 0.72) / 0.22, 0, 1)
+      : 1.0;
+    const catchupCap = 7.5 * finalStretchScale;
+    maxSpeed += clamp(gap * 38, -5.5, catchupCap);
   }
   if (r.aegisTimer > 0) maxSpeed += 12;
   if (r.boostTimer > 0) maxSpeed += r.boostBonus * skiffStats.boostMult;
