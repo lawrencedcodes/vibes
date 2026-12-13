@@ -1,0 +1,17 @@
+{
+  "name": "sankofas-edge",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sankofa's Edge — Afrofuturist WebXR Kinetic Archery & Sky-Sanctuary",
+  "scripts": {
+    "build:assets": "node scripts/build-assets.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.0.10",
+    "@gltf-transform/extensions": "^4.0.10",
+    "@gltf-transform/functions": "^4.0.10",
+    "draco3dgltf": "^1.5.7",
+    "three": "^0.170.0"
+  }
+}
