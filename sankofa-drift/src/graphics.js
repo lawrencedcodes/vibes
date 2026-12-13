@@ -70,7 +70,7 @@ export function updateSunShadowTarget(focusPos) {
   dirLight.target.updateMatrixWorld();
 }
 
-export const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.08, 650);
+export const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.08, 2200);
 camera.position.set(0, 1.15, 0.22);
 worldState.camera = camera;
 
@@ -278,6 +278,13 @@ export function loadPBRTextureSets() {
     { key: 'paver_roughness', url: './textures/pbr/paver_highcontrast_roughness.webp', srgb: false, rx: 2, ry: 6 },
     { key: 'paver_normal', url: './textures/pbr/paver_highcontrast_normal.webp', srgb: false, rx: 2, ry: 6 },
     { key: 'hazard_chevron', url: './textures/pbr/hazard_chevron_albedo.webp', srgb: true, rx: 2, ry: 1 },
+    { key: 'ringed_planet', url: './textures/pbr/ringed_planet_albedo.webp', srgb: true, rx: 1, ry: 1 },
+    { key: 'planet_rings', url: './textures/pbr/planet_rings_alpha.webp', srgb: true, rx: 1, ry: 1 },
+    { key: 'cloud_bank', url: './textures/pbr/cloud_bank_alpha.webp', srgb: true, rx: 1, ry: 1 },
+    { key: 'facade_albedo', url: './textures/pbr/facade_curtain_albedo.webp', srgb: true, rx: 2, ry: 3 },
+    { key: 'facade_normal', url: './textures/pbr/facade_curtain_normal.webp', srgb: false, rx: 2, ry: 3 },
+    { key: 'facade_roughness', url: './textures/pbr/facade_curtain_roughness.webp', srgb: false, rx: 2, ry: 3 },
+    { key: 'facade_emissive', url: './textures/pbr/facade_curtain_emissive.webp', srgb: true, rx: 2, ry: 3 },
   ];
 
   pbrPromise = Promise.all([
@@ -336,6 +343,13 @@ export function loadSculptedModels() {
     'alpine_station',
     'victoria_walkway',
     'caldera_rig',
+    'shattered_arch',
+    'cliff_citadel',
+    'city_tower_spire',
+    'city_tower_cantilever',
+    'city_block_storefront',
+    'city_twin_bridge',
+    'city_skyline_distant',
   ];
   modelsPromise = Promise.all(
     names.map(
@@ -1158,6 +1172,418 @@ export function createInstancedContactShadows(entries, opacity = 0.64) {
   mesh.instanceMatrix.needsUpdate = true;
   mesh.renderOrder = 2;
   return mesh;
+}
+
+// ---------------------------------------------------------------------------
+// 7B. COLOSSAL RINGED PLANET, CRESCENT MEGA-MOON, CLOUD BANKS & GOD-RAY SHAFTS
+// ---------------------------------------------------------------------------
+export const celestialVistaGroup = new THREE.Group();
+scene.add(celestialVistaGroup);
+
+const celestialState = {
+  built: false,
+  planetMesh: null,
+  planetRingMesh: null,
+  planetGlowMesh: null,
+  moonMesh: null,
+  cloudMesh: null,
+  cloudRingPivot: null,
+  godRaysMesh: null,
+  planetMat: null,
+  ringMat: null,
+  glowMat: null,
+  moonMat: null,
+  cloudMat: null,
+  godRayMat: null,
+};
+
+function ensureCelestialVista() {
+  if (celestialState.built) return;
+  celestialState.built = true;
+
+  // 1. Colossal Ringed Gas Giant (radius 420, low on horizon behind clouds)
+  const planetGeo = new THREE.SphereGeometry(420, 40, 28);
+  const planetMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: extraMaps.ringed_planet || null },
+      uHasMap: { value: extraMaps.ringed_planet ? 1.0 : 0.0 },
+      uSunDir: skyUniforms.uSunDir,
+      uTint: { value: new THREE.Color(0xfff0d4) },
+      uAtmoCol: { value: new THREE.Color(0x38bdf8) },
+      uHazeCol: { value: new THREE.Color(0x4b335c) },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+      uniform sampler2D uMap;
+      uniform float uHasMap;
+      uniform vec3 uSunDir;
+      uniform vec3 uTint;
+      uniform vec3 uAtmoCol;
+      uniform vec3 uHazeCol;
+      void main() {
+        vec3 base = uHasMap > 0.5
+          ? texture2D(uMap, vUv).rgb
+          : mix(vec3(0.24, 0.14, 0.42), vec3(0.92, 0.68, 0.32), smoothstep(0.2, 0.8, sin(vUv.y * 18.0) * 0.5 + 0.5));
+        float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
+        float lit = smoothstep(-0.18, 0.55, ndl);
+        float fresnel = pow(1.0 - max(0.0, dot(normalize(vWorldNormal), normalize(vViewDir))), 2.6);
+        vec3 col = base * uTint * mix(0.14, 1.15, lit);
+        col += uAtmoCol * fresnel * (0.35 + 0.65 * lit);
+        // Atmospheric aerial haze integration near horizon
+        col = mix(col, uHazeCol, 0.18);
+        float alpha = clamp(0.42 + lit * 0.52 + fresnel * 0.35, 0.0, 0.96);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const planetMesh = new THREE.Mesh(planetGeo, planetMat);
+  planetMesh.position.set(-540, 190, -1120);
+  planetMesh.rotation.set(0.18, 0.35, 0.24);
+  planetMesh.renderOrder = -12;
+  planetMesh.frustumCulled = false;
+
+  // Atmospheric Rim-Glow Shell around planet
+  const glowMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uGlowCol: { value: new THREE.Color(0xf5c542) },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    vertexShader: `
+      varying vec3 vNorm;
+      varying vec3 vView;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vNorm = normalize(mat3(modelMatrix) * normal);
+        vView = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vNorm;
+      varying vec3 vView;
+      uniform vec3 uGlowCol;
+      void main() {
+        float rim = pow(clamp(1.0 + dot(vNorm, vView), 0.0, 1.0), 3.2);
+        gl_FragColor = vec4(uGlowCol, rim * 0.52);
+      }
+    `,
+  });
+  const planetGlowMesh = new THREE.Mesh(new THREE.SphereGeometry(454, 32, 20), glowMat);
+  planetGlowMesh.position.copy(planetMesh.position);
+  planetGlowMesh.renderOrder = -13;
+  planetGlowMesh.frustumCulled = false;
+
+  // Translucent Concentric Planetary Rings (radial UVs mapped across ring width)
+  const ringGeo = new THREE.RingGeometry(525, 845, 72, 1);
+  const rPos = ringGeo.attributes.position;
+  const rUv = ringGeo.attributes.uv;
+  for (let i = 0; i < rPos.count; i++) {
+    const r = Math.hypot(rPos.getX(i), rPos.getY(i));
+    const u = clamp((r - 525) / (845 - 525), 0, 1);
+    rUv.setXY(i, u, 0.5);
+  }
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xfff3d6,
+    map: extraMaps.planet_rings || null,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    fog: false,
+  });
+  const planetRingMesh = new THREE.Mesh(ringGeo, ringMat);
+  planetRingMesh.position.copy(planetMesh.position);
+  planetRingMesh.rotation.set(1.22, 0.28, -0.34);
+  planetRingMesh.renderOrder = -11;
+  planetRingMesh.frustumCulled = false;
+
+  // 2. Sculpted Crescent Mega-Moon
+  const moonMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uSunDir: skyUniforms.uSunDir,
+      uMoonCol: { value: new THREE.Color(0xfef3c7) },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    vertexShader: `
+      varying vec3 vWorldNormal;
+      varying vec3 vUvPos;
+      void main() {
+        vUvPos = position;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vWorldNormal;
+      varying vec3 vUvPos;
+      uniform vec3 uSunDir;
+      uniform vec3 uMoonCol;
+      void main() {
+        float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
+        float crescent = smoothstep(-0.04, 0.28, ndl);
+        float craters = 0.88 + 0.12 * sin(vUvPos.x * 0.09) * cos(vUvPos.y * 0.11 + vUvPos.z * 0.08);
+        vec3 col = uMoonCol * craters * mix(0.08, 1.25, crescent);
+        gl_FragColor = vec4(col, clamp(0.18 + crescent * 0.82, 0.0, 0.96));
+      }
+    `,
+  });
+  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(118, 28, 20), moonMat);
+  moonMesh.position.set(560, 340, -890);
+  moonMesh.renderOrder = -10;
+  moonMesh.frustumCulled = false;
+
+  // 3. Multi-Layered Drifting Sunlit Cloud Banks (1 InstancedMesh draw call)
+  const cloudRingPivot = new THREE.Group();
+  const cloudGeo = new THREE.PlaneGeometry(185, 92);
+  const cloudMat = new THREE.MeshBasicMaterial({
+    color: 0xfff5e0,
+    map: extraMaps.cloud_bank || null,
+    transparent: true,
+    opacity: 0.68,
+    depthWrite: false,
+    fog: false,
+    side: THREE.DoubleSide,
+  });
+  const cloudCount = 28;
+  const cloudMesh = new THREE.InstancedMesh(cloudGeo, cloudMat, cloudCount);
+  for (let i = 0; i < cloudCount; i++) {
+    const ang = (i / cloudCount) * Math.PI * 2;
+    const rad = 490 + (i % 3) * 85;
+    const cy = 62 + (i % 4) * 36;
+    const cx = Math.cos(ang) * rad;
+    const cz = Math.sin(ang) * rad;
+    const sc = 0.85 + (i % 5) * 0.22;
+    _v1.set(cx, cy, cz);
+    _q1.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ang + Math.PI / 2);
+    _v2.set(sc, sc * (0.85 + (i % 2) * 0.2), 1);
+    _m4.compose(_v1, _q1, _v2);
+    cloudMesh.setMatrixAt(i, _m4);
+  }
+  cloudMesh.count = cloudCount;
+  cloudMesh.instanceMatrix.needsUpdate = true;
+  cloudMesh.renderOrder = -8;
+  cloudMesh.frustumCulled = false;
+  cloudRingPivot.add(cloudMesh);
+
+  // 4. Subtle Additive Volumetric God-Ray Sun Shafts (1 InstancedMesh draw call)
+  const rayGeo = new THREE.ConeGeometry(42, 340, 12, 1, true);
+  const godRayMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uRayCol: { value: new THREE.Color(0xffe7a8) },
+      uIntensity: { value: 0.14 },
+    },
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNorm;
+      varying vec3 vView;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vNorm = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        vView = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      varying vec3 vNorm;
+      varying vec3 vView;
+      uniform vec3 uRayCol;
+      uniform float uIntensity;
+      void main() {
+        float edge = pow(abs(dot(normalize(vNorm), normalize(vView))), 1.6);
+        float vertical = smoothstep(0.0, 0.32, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
+        gl_FragColor = vec4(uRayCol, edge * vertical * uIntensity);
+      }
+    `,
+  });
+  const rayCount = 8;
+  const godRaysMesh = new THREE.InstancedMesh(rayGeo, godRayMat, rayCount);
+  for (let i = 0; i < rayCount; i++) {
+    const ang = -0.65 + (i / (rayCount - 1)) * 1.3;
+    const rad = 260 + (i % 3) * 65;
+    _v1.set(Math.sin(ang) * rad, 115, -Math.cos(ang) * rad);
+    _q1.setFromEuler(new THREE.Euler(0.32, ang * 0.2, -0.28));
+    _v2.set(0.85 + (i % 3) * 0.3, 1.0, 0.85 + (i % 2) * 0.25);
+    _m4.compose(_v1, _q1, _v2);
+    godRaysMesh.setMatrixAt(i, _m4);
+  }
+  godRaysMesh.count = rayCount;
+  godRaysMesh.instanceMatrix.needsUpdate = true;
+  godRaysMesh.renderOrder = -6;
+  godRaysMesh.frustumCulled = false;
+
+  celestialVistaGroup.add(planetGlowMesh, planetMesh, planetRingMesh, moonMesh, cloudRingPivot, godRaysMesh);
+  Object.assign(celestialState, {
+    planetMesh,
+    planetRingMesh,
+    planetGlowMesh,
+    moonMesh,
+    cloudMesh,
+    cloudRingPivot,
+    godRaysMesh,
+    planetMat,
+    ringMat,
+    glowMat,
+    moonMat,
+    cloudMat,
+    godRayMat,
+  });
+}
+
+export function updateCelestialVista(stage) {
+  ensureCelestialVista();
+  if (extraMaps.ringed_planet) {
+    celestialState.planetMat.uniforms.uMap.value = extraMaps.ringed_planet;
+    celestialState.planetMat.uniforms.uHasMap.value = 1.0;
+  }
+  if (extraMaps.planet_rings) {
+    celestialState.ringMat.map = extraMaps.planet_rings;
+    celestialState.ringMat.needsUpdate = true;
+  }
+  if (extraMaps.cloud_bank) {
+    celestialState.cloudMat.map = extraMaps.cloud_bank;
+    celestialState.cloudMat.needsUpdate = true;
+  }
+
+  const theme = stage?.theme || 'meroe';
+  const isNight = Boolean(stage?.isNightStorm);
+  const atmoHex =
+    theme === 'kilimanjaro'
+      ? 0x7dd3fc
+      : theme === 'victoria'
+      ? 0x2dd4bf
+      : theme === 'caldera'
+      ? 0xf97316
+      : 0xf5c542;
+  celestialState.planetMat.uniforms.uAtmoCol.value.setHex(atmoHex);
+  celestialState.planetMat.uniforms.uHazeCol.value.setHex(stage?.fogColor || 0x4b335c);
+  celestialState.glowMat.uniforms.uGlowCol.value.setHex(atmoHex);
+  celestialState.cloudMat.color.setHex(isNight ? 0x64748b : theme === 'caldera' ? 0xfdba74 : 0xfff7e6);
+  celestialState.cloudMat.opacity = isNight ? 0.36 : 0.64;
+  celestialState.godRayMat.uniforms.uRayCol.value.setHex(stage?.sunColor || 0xffe7a8);
+  celestialState.godRayMat.uniforms.uIntensity.value = isNight ? 0.04 : 0.13;
+}
+
+export function updateCelestialVistaAnim(dt, focusPos = null) {
+  if (!celestialState.built) return;
+  if (focusPos) {
+    celestialVistaGroup.position.set(focusPos.x, 0, focusPos.z);
+  }
+  if (celestialState.planetMesh) {
+    celestialState.planetMesh.rotation.y += dt * 0.008;
+  }
+  if (celestialState.cloudRingPivot) {
+    celestialState.cloudRingPivot.rotation.y += dt * 0.006;
+  }
+}
+
+/** Animated Dual-Normal-Scrolling Sky & Planet Reflecting Rippled Water Shader (roughness ~0.08 feel). */
+export function createSkyReflectingWaterMaterial(stage) {
+  const isNight = Boolean(stage?.isNightStorm);
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: globalShaderTime,
+      uSunDir: skyUniforms.uSunDir,
+      uSunCol: { value: new THREE.Color(stage?.sunColor || 0xffe8a3) },
+      uSkyTop: { value: new THREE.Color(stage?.skyTop || 0x0c4a6e) },
+      uSkyBot: { value: new THREE.Color(stage?.skyBot || 0xbae6fd) },
+      uDeepCol: { value: new THREE.Color(isNight ? 0x061a26 : 0x0a4d5c) },
+      uShallowCol: { value: new THREE.Color(isNight ? 0x0d4f5c : 0x16a39a) },
+      uFogCol: { value: new THREE.Color(stage?.fogColor || 0x4796a8) },
+      uFogDensity: { value: stage?.fogDensity || 0.0016 },
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunCol;
+      uniform vec3 uSkyTop;
+      uniform vec3 uSkyBot;
+      uniform vec3 uDeepCol;
+      uniform vec3 uShallowCol;
+      uniform vec3 uFogCol;
+      uniform float uFogDensity;
+
+      void main() {
+        // Dual scrolling analytic ripple normals (zero extra texture fetch overhead on Quest 3S)
+        vec2 pA = vWorldPos.xz * 0.085 + vec2(uTime * 0.42, -uTime * 0.28);
+        vec2 pB = vWorldPos.xz * 0.145 + vec2(-uTime * 0.31, uTime * 0.37);
+        float wA = sin(pA.x * 2.4 + cos(pA.y * 1.9));
+        float wB = cos(pB.y * 2.8 - sin(pB.x * 2.1));
+        vec3 N = normalize(vec3(
+          (cos(pA.x * 2.4) * 0.12 + sin(pB.x * 2.1) * 0.09),
+          1.0,
+          (sin(pA.y * 1.9) * 0.12 + cos(pB.y * 2.8) * 0.09)
+        ));
+
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 R = reflect(-V, N);
+        float fresnel = pow(1.0 - max(0.0, dot(N, V)), 3.2);
+
+        // Sky, sunlit cloud & ringed-planet warm reflection gradient
+        vec3 skyRefl = mix(uSkyBot, uSkyTop, clamp(R.y * 1.6, 0.0, 1.0));
+        float cloudGlint = smoothstep(0.35, 0.85, sin(R.x * 6.0 + uTime * 0.15) * cos(R.z * 5.0));
+        skyRefl = mix(skyRefl, uSunCol * 1.15, cloudGlint * 0.24);
+
+        // Crisp sun specular sparkle (roughness ~0.08 feel)
+        vec3 H = normalize(normalize(uSunDir) + V);
+        float spec = pow(max(0.0, dot(N, H)), 140.0) * 1.85;
+
+        // Water depth & subtle shoreline/wave-crest foam
+        float foamWave = smoothstep(0.66, 0.96, (wA * 0.5 + wB * 0.5) * 0.5 + 0.5);
+        vec3 waterBase = mix(uDeepCol, uShallowCol, clamp(0.35 + (wA + wB) * 0.2, 0.0, 1.0));
+        vec3 col = mix(waterBase, skyRefl, clamp(0.24 + fresnel * 0.72, 0.0, 0.94));
+        col += uSunCol * spec;
+        col = mix(col, vec3(0.92, 0.98, 1.0), foamWave * 0.18);
+
+        // Atmospheric distance fog
+        float dist = length(cameraPosition - vWorldPos);
+        float fogF = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+        col = mix(col, uFogCol, clamp(fogF, 0.0, 1.0));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
 }
 
 export function applyVerticalVertexAO(geo, minY, maxY, darkVal = 0.45, brightVal = 1.0) {

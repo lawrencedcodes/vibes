@@ -325,6 +325,74 @@ async function buildFoliageAndCurbAtlases() {
     ['hazard_chevron_albedo.webp', hazardSvg, false]
   );
 
+  // Colossal Ringed Gas Giant / Afrofuturist Celestial Planet texture (1024x512)
+  const planetBands = [];
+  planetBands.push('<rect width="1024" height="512" fill="#1e1538" />');
+  const bandPalette = [
+    ['#1e1538', 0, 52],
+    ['#3b2463', 48, 68],
+    ['#854d0e', 110, 56],
+    ['#d97706', 162, 64],
+    ['#f5c542', 222, 48],
+    ['#fef08a', 266, 28],
+    ['#c2410c', 292, 58],
+    ['#5b21b6', 346, 56],
+    ['#312e81', 398, 62],
+    ['#17112b', 456, 56],
+  ];
+  for (const [col, y, h] of bandPalette) {
+    planetBands.push(`<rect x="0" y="${y}" width="1024" height="${h}" fill="${col}" opacity="0.92" />`);
+    planetBands.push(
+      `<path d="M0 ${y + h * 0.5} Q256 ${y + h * 0.25} 512 ${y + h * 0.5} T1024 ${y + h * 0.5} L1024 ${y + h} L0 ${y + h} Z" fill="#fff8df" opacity="0.09" />`
+    );
+  }
+  // Great Solar Vortex storm eye + swirling equatorial jet streaks
+  planetBands.push('<ellipse cx="640" cy="248" rx="88" ry="34" fill="#fb923c" opacity="0.72" />');
+  planetBands.push('<ellipse cx="640" cy="248" rx="52" ry="18" fill="#fef08a" opacity="0.82" />');
+  planetBands.push('<ellipse cx="640" cy="248" rx="22" ry="8" fill="#ea580c" opacity="0.78" />');
+  const ringedPlanetSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512">${planetBands.join('')}</svg>`;
+
+  // Concentric translucent planetary ring bands with Cassini-style divisions (512x64)
+  const ringStrips = [];
+  const ringBands = [
+    [18, 42, '#f5c542', 0.22],
+    [68, 72, '#fde68a', 0.55],
+    [146, 28, '#38bdf8', 0.32],
+    [186, 94, '#fff8df', 0.78],
+    [296, 18, '#090612', 0.0], // Cassini division gap
+    [324, 86, '#f59e0b', 0.64],
+    [420, 44, '#bae6fd', 0.44],
+    [474, 24, '#f5c542', 0.24],
+  ];
+  for (const [x, w, col, op] of ringBands) {
+    if (op > 0) ringStrips.push(`<rect x="${x}" y="0" width="${w}" height="64" fill="${col}" opacity="${op}" />`);
+  }
+  const planetRingsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64" viewBox="0 0 512 64">${ringStrips.join('')}</svg>`;
+
+  // Soft sunlit cumulus cloud bank sprite (512x256, alpha)
+  const cloudSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+    <defs>
+      <linearGradient id="cGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.96"/>
+        <stop offset="55%" stop-color="#fde68a" stop-opacity="0.78"/>
+        <stop offset="100%" stop-color="#475569" stop-opacity="0.0"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#cGrad)">
+      <ellipse cx="130" cy="168" rx="95" ry="52"/>
+      <ellipse cx="220" cy="130" rx="112" ry="74"/>
+      <ellipse cx="322" cy="144" rx="108" ry="66"/>
+      <ellipse cx="402" cy="176" rx="86" ry="44"/>
+      <ellipse cx="268" cy="174" rx="168" ry="48"/>
+    </g>
+  </svg>`;
+
+  customMaps.push(
+    ['ringed_planet_albedo.webp', ringedPlanetSvg, false],
+    ['planet_rings_alpha.webp', planetRingsSvg, true],
+    ['cloud_bank_alpha.webp', cloudSvg, true]
+  );
+
   for (const [filename, svg, hasAlpha] of customMaps) {
     const outPath = path.join(PBR_DIR, filename);
     if (await fileReady(outPath)) continue;
@@ -410,6 +478,129 @@ async function buildFoliageAndCurbAtlases() {
       .webp({ quality: 84, effort: 4 })
       .toFile(normPath);
     console.log('  + paver_highcontrast_roughness.webp & paver_highcontrast_normal.webp (1024x1024)');
+  }
+
+  // Crisp 1024x1024 Architectural Facade PBR Atlas (albedo, normal, roughness, emissive)
+  // Glass panes: 0.12-0.22 roughness (sky & planet reflection); stone/basalt mullions: 0.82-0.92 matte
+  const facAlbPath = path.join(PBR_DIR, 'facade_curtain_albedo.webp');
+  const facNormPath = path.join(PBR_DIR, 'facade_curtain_normal.webp');
+  const facRoughPath = path.join(PBR_DIR, 'facade_curtain_roughness.webp');
+  const facEmisPath = path.join(PBR_DIR, 'facade_curtain_emissive.webp');
+  if (
+    !(await fileReady(facAlbPath)) ||
+    !(await fileReady(facNormPath)) ||
+    !(await fileReady(facRoughPath)) ||
+    !(await fileReady(facEmisPath))
+  ) {
+    const S = 1024;
+    const albBuf = Buffer.alloc(S * S * 3);
+    const normBuf = Buffer.alloc(S * S * 3);
+    const roughBuf = Buffer.alloc(S * S);
+    const emisBuf = Buffer.alloc(S * S * 3);
+
+    const cols = 8;
+    const rows = 12;
+    const cellW = S / cols; // 128
+    const cellH = S / rows; // 85.333
+
+    const litColors = [
+      [255, 224, 158], // warm amber office
+      [255, 204, 112], // golden studio
+      [246, 173, 85],  // sunset lounge
+      [125, 211, 252], // cool cyan holo-screen
+      [186, 230, 253], // daylight atrium
+      [253, 230, 138], // warm ivory suite
+    ];
+
+    for (let y = 0; y < S; y++) {
+      const r = Math.min(rows - 1, Math.floor(y / cellH));
+      const ly = y - r * cellH;
+      const vCell = ly / cellH;
+      const isGroundFloor = r >= rows - 2;
+      for (let x = 0; x < S; x++) {
+        const c = Math.min(cols - 1, Math.floor(x / cellW));
+        const lx = x - c * cellW;
+        const uCell = lx / cellW;
+
+        const padX = 0.12;
+        const padTop = isGroundFloor ? 0.08 : 0.18;
+        const padBot = isGroundFloor ? 0.08 : 0.14;
+        const inGlass = uCell > padX && uCell < 1 - padX && vCell > padTop && vCell < 1 - padBot;
+        const isMidMullion = inGlass && Math.abs(uCell - 0.5) < 0.022;
+        const isSpandrelBand = !inGlass && (vCell < 0.06 || vCell > 0.94);
+
+        const seed = (r * 53 + c * 29 + r * c * 11) % 100;
+        const grain = Math.sin(x * 0.27 + y * 0.31) * Math.cos(x * 0.17 - y * 0.23);
+        const p3 = (y * S + x) * 3;
+
+        let ar, ag, ab;
+        let er = 0, eg = 0, eb = 0;
+        let rough;
+        let nx = grain * 0.03, ny = -grain * 0.03, nz = 1.0;
+
+        if (inGlass && !isMidMullion) {
+          // Reflective curtain-wall glass pane (0.12-0.22 roughness)
+          rough = 0.14 + (seed % 8) * 0.01 + grain * 0.01;
+          ar = 26 + (seed % 14);
+          ag = 38 + (seed % 18);
+          ab = 56 + (seed % 24);
+
+          // Interior room illumination & parallax depth framing
+          const isLit = isGroundFloor ? seed > 12 : seed > 28;
+          if (isLit) {
+            const lc = litColors[seed % litColors.length];
+            const depthShade = vCell < 0.34 ? 1.12 : vCell > 0.72 ? 0.52 : 0.85;
+            const blindMask = seed % 4 === 0 && uCell < 0.38 ? 0.45 : 1.0;
+            const intensity = (isGroundFloor ? 0.95 : 0.55 + ((seed * 7) % 45) / 100) * depthShade * blindMask;
+            er = Math.min(255, Math.round(lc[0] * intensity));
+            eg = Math.min(255, Math.round(lc[1] * intensity));
+            eb = Math.min(255, Math.round(lc[2] * intensity));
+          }
+        } else if (isSpandrelBand) {
+          // Brushed bronze / copper-gold architectural trim band
+          rough = 0.34 + grain * 0.04;
+          ar = 186;
+          ag = 148;
+          ab = 72;
+          ny = vCell < 0.06 ? -0.45 : 0.45;
+          nz = 0.88;
+        } else {
+          // Matte dark basalt / sandstone structural piers & mullions (0.82-0.92)
+          rough = 0.84 + ((seed % 7) * 0.01) + grain * 0.03;
+          const base = 68 + grain * 8 + (isMidMullion ? -18 : 0);
+          ar = Math.max(24, Math.min(255, Math.round(base * 1.08)));
+          ag = Math.max(24, Math.min(255, Math.round(base * 1.02)));
+          ab = Math.max(24, Math.min(255, Math.round(base * 0.96)));
+          // Beveled window frame normal edges
+          if (Math.abs(uCell - padX) < 0.035) nx = 0.62;
+          else if (Math.abs(uCell - (1 - padX)) < 0.035) nx = -0.62;
+          if (Math.abs(vCell - padTop) < 0.035) ny = 0.62;
+          else if (Math.abs(vCell - (1 - padBot)) < 0.035) ny = -0.62;
+          nz = 0.78;
+        }
+
+        albBuf[p3] = ar;
+        albBuf[p3 + 1] = ag;
+        albBuf[p3 + 2] = ab;
+        emisBuf[p3] = er;
+        emisBuf[p3 + 1] = eg;
+        emisBuf[p3 + 2] = eb;
+        roughBuf[y * S + x] = Math.max(0, Math.min(255, Math.round(rough * 255)));
+
+        const invL = 1 / Math.hypot(nx, ny, nz);
+        normBuf[p3] = Math.round((nx * invL * 0.5 + 0.5) * 255);
+        normBuf[p3 + 1] = Math.round((ny * invL * 0.5 + 0.5) * 255);
+        normBuf[p3 + 2] = Math.round((nz * invL * 0.5 + 0.5) * 255);
+      }
+    }
+
+    await Promise.all([
+      sharp(albBuf, { raw: { width: S, height: S, channels: 3 } }).webp({ quality: 84, effort: 4 }).toFile(facAlbPath),
+      sharp(normBuf, { raw: { width: S, height: S, channels: 3 } }).webp({ quality: 84, effort: 4 }).toFile(facNormPath),
+      sharp(roughBuf, { raw: { width: S, height: S, channels: 1 } }).webp({ quality: 84, effort: 4 }).toFile(facRoughPath),
+      sharp(emisBuf, { raw: { width: S, height: S, channels: 3 } }).webp({ quality: 86, effort: 4 }).toFile(facEmisPath),
+    ]);
+    console.log('  + facade_curtain_{albedo,normal,roughness,emissive}.webp (1024x1024)');
   }
 }
 
@@ -1385,6 +1576,453 @@ function buildCalderaRigParts() {
 }
 
 // ---------------------------------------------------------------------------
+// 4C. MONUMENTAL LANDMARKS: SHATTERED MEGALITHIC ARCHES & CLIFFSIDE MEGACITIES
+// ---------------------------------------------------------------------------
+function buildShatteredArchParts() {
+  const stoneParts = [];
+  const mossVineParts = [];
+  const keystoneParts = [];
+
+  // Two colossal jagged stone arch halves rising 26m high and curving inward to a dramatic split crown
+  for (const side of [-1, 1]) {
+    const segs = 7;
+    for (let s = 0; s < segs; s++) {
+      const t = s / (segs - 1);
+      const ang = t * 1.18; // stops short of apex leaving dramatic 7m shattered split!
+      const rx = side * (22.5 - Math.sin(ang) * 18.2);
+      const ry = 2.0 + Math.sin(ang * 1.15) * 23.5;
+      const w = 5.4 * (1.0 - t * 0.36);
+      const h = 5.8 * (1.0 - t * 0.22);
+      const d = 6.2 * (1.0 - t * 0.28);
+
+      const block = new THREE.DodecahedronGeometry(1.0, 1);
+      block.scale(w * 0.62, h * 0.68, d * 0.64);
+      block.rotateZ(side * (ang * 0.72));
+      block.translate(rx, ry, ((s % 2) - 0.5) * 0.65);
+      stoneParts.push(block);
+
+      // Upper rock moss patches + hanging jungle vines cascading off ledges
+      if (s >= 2) {
+        const moss = new THREE.CylinderGeometry(w * 0.52, w * 0.6, 0.75, 10);
+        moss.translate(rx, ry + h * 0.42, 0);
+        mossVineParts.push(moss);
+
+        for (let v = 0; v < 2; v++) {
+          const vineLen = 4.2 + ((s + v) % 3) * 2.4;
+          const vine = new THREE.CylinderGeometry(0.14, 0.05, vineLen, 5);
+          vine.translate(rx - side * 0.9, ry - vineLen * 0.5, (v === 0 ? -1.4 : 1.4));
+          mossVineParts.push(vine);
+        }
+      }
+    }
+
+    // Broken crown jagged teeth framing the split gap
+    const shard = new THREE.ConeGeometry(1.6, 4.4, 6);
+    shard.rotateZ(side * 1.25);
+    shard.translate(side * 5.2, 24.4, 0);
+    stoneParts.push(shard);
+  }
+
+  // Glowing suspended golden Adinkra keystone & hard-light energy bridge spanning the split crown
+  const bridge = new THREE.BoxGeometry(10.8, 0.55, 2.2);
+  bridge.translate(0, 23.6, 0);
+  const keystone = new THREE.OctahedronGeometry(2.3, 0);
+  keystone.scale(1.0, 1.35, 0.75);
+  keystone.translate(0, 24.6, 0);
+  const halo = new THREE.TorusGeometry(3.8, 0.24, 8, 28);
+  halo.translate(0, 24.6, 0);
+  keystoneParts.push(bridge, keystone, halo);
+
+  return {
+    stone: mergeParts(stoneParts),
+    moss_vines: mergeParts(mossVineParts),
+    energy_keystone: mergeParts(keystoneParts),
+  };
+}
+
+function buildCliffCitadelParts() {
+  const cliffParts = [];
+  const towerParts = [];
+  const winParts = [];
+  const bridgeParts = [];
+
+  // Towering stepped vegetated cliff plinth (base width ~34m, height ~24m)
+  const cliffTiers = [
+    { rx: 17.5, ry: 8.5, rz: 15.0, x: 0, y: 7.5, z: 0 },
+    { rx: 14.2, ry: 8.0, rz: 12.2, x: -1.4, y: 15.5, z: -0.8 },
+    { rx: 11.6, ry: 5.5, rz: 10.4, x: 0.8, y: 21.8, z: 0.4 },
+  ];
+  for (const t of cliffTiers) {
+    const rock = new THREE.IcosahedronGeometry(1.0, 2);
+    const pos = rock.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const crag = 1.0 + 0.16 * Math.sin(vx * 4.5 + vz * 3.1) * Math.cos(vy * 3.6);
+      pos.setXYZ(i, vx * t.rx * crag, vy * t.ry * crag, vz * t.rz * crag);
+    }
+    rock.translate(t.x, t.y, t.z);
+    rock.computeVertexNormals();
+    cliffParts.push(rock);
+  }
+
+  // Stacked curved Afrofuturist glass-and-gold citadel skyscrapers atop the cliff (Y = 23..66m)
+  const spires = [
+    { x: 0, z: 0, rTop: 2.8, rBot: 5.6, h: 40.0, y: 23.0 },
+    { x: -7.2, z: 2.4, rTop: 2.1, rBot: 3.9, h: 27.0, y: 21.0 },
+    { x: 7.4, z: -1.8, rTop: 2.2, rBot: 4.1, h: 31.0, y: 22.0 },
+    { x: 1.5, z: -6.8, rTop: 1.9, rBot: 3.4, h: 23.0, y: 20.5 },
+  ];
+  for (const sp of spires) {
+    const body = new THREE.CylinderGeometry(sp.rTop, sp.rBot, sp.h, 12);
+    body.translate(sp.x, sp.y + sp.h * 0.5, sp.z);
+    towerParts.push(body);
+
+    const crown = new THREE.ConeGeometry(sp.rTop * 0.85, 5.2, 12);
+    crown.translate(sp.x, sp.y + sp.h + 2.6, sp.z);
+    towerParts.push(crown);
+
+    // Emissive window wrap around middle 75% of each curved skyscraper
+    const winWrap = new THREE.CylinderGeometry(sp.rTop * 1.04, sp.rBot * 1.03, sp.h * 0.76, 12, 1, true);
+    winWrap.translate(sp.x, sp.y + sp.h * 0.48, sp.z);
+    winParts.push(winWrap);
+
+    // Golden architectural crown rings
+    const ring = new THREE.TorusGeometry(sp.rTop * 1.18, 0.34, 8, 20);
+    ring.rotateX(Math.PI / 2);
+    ring.translate(sp.x, sp.y + sp.h * 0.85, sp.z);
+    bridgeParts.push(ring);
+  }
+
+  // High-altitude golden sky-bridges linking the citadel towers
+  const skyBridgeA = new THREE.BoxGeometry(8.5, 0.85, 2.2);
+  skyBridgeA.rotateY(-0.28);
+  skyBridgeA.translate(-3.6, 39.0, 1.2);
+  const skyBridgeB = new THREE.BoxGeometry(8.8, 0.85, 2.2);
+  skyBridgeB.rotateY(0.22);
+  skyBridgeB.translate(3.7, 44.0, -0.9);
+  bridgeParts.push(skyBridgeA, skyBridgeB);
+
+  return {
+    cliff: mergeParts(cliffParts),
+    towers: mergeParts(towerParts),
+    windows: mergeParts(winParts),
+    gold_bridges: mergeParts(bridgeParts),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 4D. 5 SCULPTED AFROFUTURIST SKYSCRAPER & CITY BLOCK ARCHETYPES
+// ---------------------------------------------------------------------------
+function addBeveledSidewalkPlinth(structParts, goldParts, emissiveParts, w, d) {
+  const base = new THREE.BoxGeometry(w + 2.4, 0.55, d + 2.4);
+  base.translate(0, 0.275, 0);
+  const step = new THREE.BoxGeometry(w + 1.2, 0.45, d + 1.2);
+  step.translate(0, 0.775, 0);
+  structParts.push(base, step);
+
+  // Corner streetlamp posts + warm glowing lanterns on the plinth
+  for (const sx of [-1, 1]) {
+    const lx = sx * (w * 0.5 + 0.7);
+    const lz = d * 0.5 + 0.7;
+    const pole = new THREE.CylinderGeometry(0.08, 0.11, 3.6, 6);
+    pole.translate(lx, 2.1, lz);
+    goldParts.push(pole);
+    const lamp = new THREE.SphereGeometry(0.24, 8, 6);
+    lamp.translate(lx, 4.0, lz);
+    emissiveParts.push(lamp);
+  }
+}
+
+/** 1. Neo-Meroë Solar Spire (city_tower_spire.glb) */
+function buildCityTowerSpireParts() {
+  const structParts = [];
+  const glassParts = [];
+  const goldParts = [];
+  const emissiveParts = [];
+
+  addBeveledSidewalkPlinth(structParts, goldParts, emissiveParts, 15.0, 15.0);
+
+  // Tapered octagonal glass-and-gold obelisk shaft in 3 stepped setbacks
+  const tiers = [
+    { rBot: 7.4, rTop: 6.2, h: 16.0, y: 1.0 },
+    { rBot: 5.5, rTop: 4.5, h: 15.0, y: 17.0 },
+    { rBot: 3.9, rTop: 2.9, h: 13.0, y: 32.0 },
+  ];
+  for (const t of tiers) {
+    const core = new THREE.CylinderGeometry(t.rTop * 0.94, t.rBot * 0.94, t.h, 8);
+    core.translate(0, t.y + t.h * 0.5, 0);
+    structParts.push(core);
+
+    const glass = new THREE.CylinderGeometry(t.rTop, t.rBot, t.h * 0.92, 8, 1, true);
+    glass.translate(0, t.y + t.h * 0.5, 0);
+    glassParts.push(glass);
+
+    // Stepped sky-garden collar ring + golden parapet
+    const collar = new THREE.TorusGeometry(t.rTop * 1.06, 0.32, 8, 24);
+    collar.rotateX(Math.PI / 2);
+    collar.translate(0, t.y + t.h, 0);
+    goldParts.push(collar);
+  }
+
+  // 8 vertical brushed-bronze structural fins climbing the obelisk
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const fin = new THREE.BoxGeometry(0.45, 43.0, 1.35);
+    fin.rotateX(0.08);
+    fin.rotateY(a);
+    fin.translate(Math.sin(a) * 5.2, 22.5, Math.cos(a) * 5.2);
+    goldParts.push(fin);
+  }
+
+  // Recessed crown observatory + glowing solar beacon spire
+  const crown = new THREE.CylinderGeometry(1.4, 2.7, 5.5, 8);
+  crown.translate(0, 47.75, 0);
+  goldParts.push(crown);
+  const spire = new THREE.CylinderGeometry(0.12, 0.55, 11.5, 8);
+  spire.translate(0, 55.8, 0);
+  emissiveParts.push(spire);
+  const halo = new THREE.TorusGeometry(3.2, 0.22, 8, 24);
+  halo.rotateX(Math.PI / 2);
+  halo.translate(0, 49.5, 0);
+  emissiveParts.push(halo);
+
+  return {
+    structure: mergeParts(structParts),
+    glass_facade: mergeParts(glassParts),
+    gold_trim: mergeParts(goldParts),
+    emissive_accents: mergeParts(emissiveParts),
+  };
+}
+
+/** 2. Cantilevered Cyber-Afro High-Rise (city_tower_cantilever.glb) */
+function buildCityTowerCantileverParts() {
+  const structParts = [];
+  const glassParts = [];
+  const goldParts = [];
+  const emissiveParts = [];
+
+  addBeveledSidewalkPlinth(structParts, goldParts, emissiveParts, 14.0, 13.0);
+
+  // Lower basalt podium
+  const lowCore = new THREE.BoxGeometry(11.6, 14.0, 10.6);
+  lowCore.translate(0, 8.0, 0);
+  structParts.push(lowCore);
+  const lowGlass = new THREE.BoxGeometry(11.9, 12.6, 10.9);
+  lowGlass.translate(0, 8.2, 0);
+  glassParts.push(lowGlass);
+
+  // Asymmetric overhanging cantilevered mid block
+  const midCore = new THREE.BoxGeometry(15.2, 13.5, 11.8);
+  midCore.translate(2.2, 21.75, 0.4);
+  structParts.push(midCore);
+  const midGlass = new THREE.BoxGeometry(15.5, 12.2, 12.1);
+  midGlass.translate(2.2, 21.75, 0.4);
+  glassParts.push(midGlass);
+
+  // Upper reverse-cantilevered crown block
+  const topCore = new THREE.BoxGeometry(12.8, 12.0, 10.2);
+  topCore.translate(-1.8, 34.5, -0.3);
+  structParts.push(topCore);
+  const topGlass = new THREE.BoxGeometry(13.1, 10.8, 10.5);
+  topGlass.translate(-1.8, 34.5, -0.3);
+  glassParts.push(topGlass);
+
+  // External glass elevator shaft running vertically up the side
+  const elevShaft = new THREE.BoxGeometry(2.2, 39.0, 2.2);
+  elevShaft.translate(-6.8, 20.5, 2.8);
+  glassParts.push(elevShaft);
+  const elevRail = new THREE.BoxGeometry(0.4, 40.0, 2.5);
+  elevRail.translate(-7.9, 21.0, 2.8);
+  goldParts.push(elevRail);
+
+  // Warm copper-gold horizontal trim bands & cantilevered support struts
+  for (const [bx, by, bw, bd] of [
+    [0, 15.0, 12.4, 11.4],
+    [2.2, 28.5, 16.0, 12.6],
+    [-1.8, 40.6, 13.4, 10.8],
+  ]) {
+    const band = new THREE.BoxGeometry(bw, 0.72, bd);
+    band.translate(bx, by, 0.2);
+    goldParts.push(band);
+  }
+  const blade = new THREE.BoxGeometry(0.32, 16.0, 1.8);
+  blade.translate(10.1, 22.0, 5.2);
+  emissiveParts.push(blade);
+
+  return {
+    structure: mergeParts(structParts),
+    glass_facade: mergeParts(glassParts),
+    gold_trim: mergeParts(goldParts),
+    emissive_accents: mergeParts(emissiveParts),
+  };
+}
+
+/** 3. Mid-Rise Commercial & Storefront Block (city_block_storefront.glb) */
+function buildCityBlockStorefrontParts() {
+  const structParts = [];
+  const glassParts = [];
+  const goldParts = [];
+  const emissiveParts = [];
+
+  addBeveledSidewalkPlinth(structParts, goldParts, emissiveParts, 16.5, 12.0);
+
+  // Ground-floor recessed colonnade arcade with pillars & shopfront glass
+  const shopGlass = new THREE.BoxGeometry(14.8, 4.4, 9.6);
+  shopGlass.translate(0, 3.2, -0.2);
+  glassParts.push(shopGlass);
+  for (let i = -3; i <= 3; i++) {
+    const col = new THREE.BoxGeometry(0.85, 4.8, 1.05);
+    col.translate(i * 2.55, 3.4, 5.5);
+    structParts.push(col);
+  }
+  const awning = new THREE.BoxGeometry(16.6, 0.55, 2.4);
+  awning.translate(0, 5.9, 5.2);
+  goldParts.push(awning);
+
+  // 4-to-6 story upper commercial/residential volume with balconies
+  const upperCore = new THREE.BoxGeometry(15.2, 18.5, 10.6);
+  upperCore.translate(0, 15.2, -0.2);
+  structParts.push(upperCore);
+  const upperGlass = new THREE.BoxGeometry(15.5, 17.2, 10.9);
+  upperGlass.translate(0, 15.2, -0.2);
+  glassParts.push(upperGlass);
+
+  for (let fl = 0; fl < 3; fl++) {
+    const by = 9.4 + fl * 4.8;
+    const balc = new THREE.BoxGeometry(16.2, 0.38, 1.5);
+    balc.translate(0, by, 5.6);
+    goldParts.push(balc);
+  }
+
+  // Exterior wall HVAC vents/conduits + rooftop solar arrays & condensers
+  for (const sx of [-7.9, 7.9]) {
+    const conduit = new THREE.CylinderGeometry(0.24, 0.24, 17.5, 6);
+    conduit.translate(sx, 14.5, 2.2);
+    structParts.push(conduit);
+  }
+  for (let i = 0; i < 3; i++) {
+    const hvac = new THREE.BoxGeometry(2.1, 1.4, 1.8);
+    hvac.translate(-4.5 + i * 3.8, 25.2, -1.8);
+    structParts.push(hvac);
+  }
+  const solar = new THREE.BoxGeometry(6.4, 0.18, 3.6);
+  solar.rotateX(-0.32);
+  solar.translate(2.5, 25.8, 1.6);
+  goldParts.push(solar);
+
+  // Glowing storefront awning strip + vertical Afrofuturist signage blades
+  const awningGlow = new THREE.BoxGeometry(15.8, 0.28, 0.24);
+  awningGlow.translate(0, 5.85, 6.45);
+  const bladeR = new THREE.BoxGeometry(0.28, 11.5, 1.85);
+  bladeR.translate(8.4, 13.5, 5.4);
+  const bladeL = new THREE.BoxGeometry(0.28, 7.5, 1.45);
+  bladeL.translate(-8.4, 11.0, 5.4);
+  emissiveParts.push(awningGlow, bladeR, bladeL);
+
+  return {
+    structure: mergeParts(structParts),
+    glass_facade: mergeParts(glassParts),
+    gold_trim: mergeParts(goldParts),
+    emissive_accents: mergeParts(emissiveParts),
+  };
+}
+
+/** 4. Twin Sky-Bridge Towers (city_twin_bridge.glb) */
+function buildCityTwinBridgeParts() {
+  const structParts = [];
+  const glassParts = [];
+  const goldParts = [];
+  const emissiveParts = [];
+
+  // Paired mid-rise towers at X = ±22.5 (straddling track width cleanly)
+  for (const side of [-1, 1]) {
+    const tx = side * 22.5;
+    const plinth = new THREE.BoxGeometry(11.8, 1.0, 11.8);
+    plinth.translate(tx, 0.5, 0);
+    structParts.push(plinth);
+
+    const tower = new THREE.BoxGeometry(9.6, 32.0, 9.6);
+    tower.translate(tx, 17.0, 0);
+    structParts.push(tower);
+
+    const glass = new THREE.BoxGeometry(9.9, 29.5, 9.9);
+    glass.translate(tx, 17.2, 0);
+    glassParts.push(glass);
+
+    const crown = new THREE.BoxGeometry(10.6, 1.1, 10.6);
+    crown.translate(tx, 33.4, 0);
+    goldParts.push(crown);
+
+    const fin = new THREE.BoxGeometry(0.55, 31.0, 1.4);
+    fin.translate(tx - side * 5.0, 17.0, 0);
+    goldParts.push(fin);
+  }
+
+  // Illuminated glass pedestrian skyway spanning X = -18..+18 at Y = 19.5m
+  const skyDeck = new THREE.BoxGeometry(36.0, 1.2, 5.0);
+  skyDeck.translate(0, 18.0, 0);
+  goldParts.push(skyDeck);
+  const skyGlass = new THREE.BoxGeometry(35.4, 3.8, 4.4);
+  skyGlass.translate(0, 20.5, 0);
+  glassParts.push(skyGlass);
+  const skyRoof = new THREE.BoxGeometry(36.2, 0.9, 5.2);
+  skyRoof.translate(0, 22.8, 0);
+  structParts.push(skyRoof);
+
+  // Glowing skyway edge strips & monorail signal beams
+  for (const rz of [-2.65, 2.65]) {
+    const glow = new THREE.BoxGeometry(35.8, 0.36, 0.24);
+    glow.translate(0, 18.2, rz);
+    emissiveParts.push(glow);
+  }
+
+  return {
+    structure: mergeParts(structParts),
+    glass_facade: mergeParts(glassParts),
+    gold_trim: mergeParts(goldParts),
+    emissive_accents: mergeParts(emissiveParts),
+  };
+}
+
+/** 5. Distant Skyline Megastructures (city_skyline_distant.glb) */
+function buildCitySkylineDistantParts() {
+  const silParts = [];
+  const lightParts = [];
+
+  // Multi-tiered low-poly skyscraper cluster silhouette (replaces plain BoxGeometry horizon blocks)
+  const cluster = [
+    { x: 0, z: 0, w: 12, d: 12, h: 68, spire: 18 },
+    { x: -11, z: 4, w: 9, d: 9, h: 46, spire: 8 },
+    { x: 11, z: -3, w: 10, d: 9, h: 54, spire: 12 },
+  ];
+  for (const b of cluster) {
+    const low = new THREE.BoxGeometry(b.w, b.h * 0.55, b.d);
+    low.translate(b.x, b.h * 0.275, b.z);
+    const mid = new THREE.BoxGeometry(b.w * 0.76, b.h * 0.32, b.d * 0.76);
+    mid.translate(b.x, b.h * 0.55 + b.h * 0.16, b.z);
+    const top = new THREE.CylinderGeometry(b.w * 0.16, b.w * 0.36, b.h * 0.18, 6);
+    top.translate(b.x, b.h * 0.87 + b.h * 0.09, b.z);
+    const sp = new THREE.CylinderGeometry(0.18, 0.6, b.spire, 5);
+    sp.translate(b.x, b.h + b.spire * 0.5, b.z);
+    silParts.push(low, mid, top, sp);
+
+    // Glowing vertical skyline light strips
+    const strip = new THREE.BoxGeometry(0.75, b.h * 0.78, b.d * 0.82);
+    strip.translate(b.x, b.h * 0.44, b.z);
+    const beacon = new THREE.BoxGeometry(b.w * 0.65, 0.9, b.d * 0.65);
+    beacon.translate(b.x, b.h * 0.86, b.z);
+    lightParts.push(strip, beacon);
+  }
+
+  return {
+    silhouette: mergeParts(silParts),
+    light_strips: mergeParts(lightParts),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // 5. EXPORT TO DRACO-COMPRESSED .GLB USING @gltf-transform
 // ---------------------------------------------------------------------------
 async function exportDracoGLB(io, modelName, namedGeometries) {
@@ -1431,7 +2069,7 @@ async function exportDracoGLB(io, modelName, namedGeometries) {
 }
 
 async function buildSculptedGLBs() {
-  console.log('[3/4] Sculpting, AO-baking, and Draco-compressing 18 .glb models...');
+  console.log('[3/4] Sculpting, AO-baking, and Draco-compressing 25 .glb models...');
   const io = new NodeIO()
     .registerExtensions([KHRDracoMeshCompression])
     .registerDependencies({
@@ -1458,6 +2096,13 @@ async function buildSculptedGLBs() {
     ['alpine_station', buildAlpineStationParts],
     ['victoria_walkway', buildVictoriaWalkwayParts],
     ['caldera_rig', buildCalderaRigParts],
+    ['shattered_arch', buildShatteredArchParts],
+    ['cliff_citadel', buildCliffCitadelParts],
+    ['city_tower_spire', buildCityTowerSpireParts],
+    ['city_tower_cantilever', buildCityTowerCantileverParts],
+    ['city_block_storefront', buildCityBlockStorefrontParts],
+    ['city_twin_bridge', buildCityTwinBridgeParts],
+    ['city_skyline_distant', buildCitySkylineDistantParts],
   ];
 
   for (const [name, builder] of modelCatalog) {

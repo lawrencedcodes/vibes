@@ -32,6 +32,9 @@ import {
   dirLight,
   skyUniforms,
   updateStageEnvMap,
+  updateCelestialVista,
+  updateCelestialVistaAnim,
+  createSkyReflectingWaterMaterial,
   pbrSets,
   extraMaps,
   getModelSubmesh,
@@ -846,6 +849,7 @@ export function buildStageEnvironment(stageIndex, customStageOverride = null) {
   fog.color.setHex(currentStage.fogColor);
   fog.density = currentStage.fogDensity;
   updateStageEnvMap(currentStage);
+  updateCelestialVista(currentStage);
 
   // Build closed Catmull-Rom track spline with smooth ramp elevation & curve banking
   const ctrlPts = currentStage.waypoints.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
@@ -1254,38 +1258,7 @@ export function buildStageEnvironment(stageIndex, customStageOverride = null) {
       `,
     });
   } else if (currentStage.theme === 'victoria') {
-    groundMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uMap: { value: waterfallTex },
-        uTime: globalShaderTime,
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vViewPos;
-        void main() {
-          vUv = uv;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vViewPos = -mv.xyz;
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: `
-        varying vec2 vUv;
-        varying vec3 vViewPos;
-        uniform sampler2D uMap;
-        uniform float uTime;
-        void main() {
-          vec2 uv1 = vUv * 14.0 + vec2(uTime * 0.08, uTime * 0.14);
-          vec2 uv2 = vUv * 22.0 + vec2(-uTime * 0.06, uTime * 0.11);
-          float caus1 = texture2D(uMap, uv1).g;
-          float caus2 = texture2D(uMap, uv2).b;
-          float caustic = smoothstep(0.45, 0.95, caus1 * 0.55 + caus2 * 0.45);
-          vec3 baseWater = mix(vec3(0.02, 0.24, 0.28), vec3(0.08, 0.62, 0.58), caustic);
-          float distFade = clamp(1.0 - length(vViewPos) * 0.0022, 0.2, 1.0);
-          gl_FragColor = vec4(baseWater + vec3(0.35, 0.95, 0.9) * caustic * 0.35 * distFade, 1.0);
-        }
-      `,
-    });
+    groundMat = createSkyReflectingWaterMaterial(currentStage);
   } else {
     const gPbrKey =
       currentStage.theme === 'serengeti'
@@ -1324,6 +1297,9 @@ export function buildStageEnvironment(stageIndex, customStageOverride = null) {
 
   // 8B. World-Density Trackside Micro-Clutter, City Blocks, Monorails, Skylines & Contact Shadows
   buildTracksideClutterAndSkylines(currentStage, hw);
+
+  // 8C. Monumental Shattered Arches, Cliffside Megacities, Waterfalls, Oasis Reflections & Lush Framing
+  buildMonumentalMegastructures(currentStage, hw);
 
   // 9 & 10. Instanced Crystalline Adinkra Holo-Pickups & High-Altitude Aerial Shortcut Decks
   const gateFractions = [0.14, 0.38, 0.64, 0.86];
@@ -2904,61 +2880,100 @@ function buildTracksideClutterAndSkylines(stage, hw) {
   makeInstanced(planterGeo, planterMat, planterTransforms, true, false, true);
   makeInstanced(chevronGeo, chevronMat, chevronTransforms, true, false, true);
 
-  // 3. Multi-Story Afrofuturist City Blocks & Storefronts (afro_city_block.glb — 3 draw calls)
-  const cityFacadeGeo = getModelSubmesh('afro_city_block', 'facade');
-  const cityWinGeo = getModelSubmesh('afro_city_block', 'windows');
-  const citySignGeo = getModelSubmesh('afro_city_block', 'neon_sign');
+  // 3. Multi-Tiered Afrofuturist City Skyscrapers, Commercial Blocks & Twin Sky-Bridge Towers
+  //    (Replaces all plain box buildings with 4 hero .glb archetypes + 1024px curtain-wall PBR)
+  const cityStructMat = new THREE.MeshStandardMaterial({
+    color: stage.theme === 'meroe' ? 0x3b3348 : 0x475569,
+    map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 2, 3) : null,
+    normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 2, 3) : null,
+    roughnessMap: stPbr?.roughness ? getRepeatedTex(stPbr.roughness, 2, 3) : null,
+    roughness: 0.84,
+    metalness: 0.14,
+    vertexColors: true,
+  });
+  const cityGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xdbeafe,
+    map: extraMaps.facade_albedo || null,
+    normalMap: extraMaps.facade_normal || null,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: extraMaps.facade_roughness || null,
+    roughness: extraMaps.facade_roughness ? 0.96 : 0.22,
+    metalness: 0.58,
+    emissive: new THREE.Color(stage.isNightStorm ? 0xffe2a8 : 0xfff0cc),
+    emissiveMap: extraMaps.facade_emissive || extraMaps.building_windows || null,
+    emissiveIntensity: stage.isNightStorm ? 1.55 : 0.82,
+  });
+  const cityGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xd4a448,
+    map: gldPbr?.albedo ? getRepeatedTex(gldPbr.albedo, 1, 2) : null,
+    normalMap: gldPbr?.normal ? getRepeatedTex(gldPbr.normal, 1, 2) : null,
+    roughness: 0.26,
+    metalness: 0.84,
+    vertexColors: true,
+  });
+  const cityEmissiveMat = new THREE.MeshBasicMaterial({
+    color: stage.theme === 'kilimanjaro' ? 0x38bdf8 : stage.theme === 'victoria' ? 0x2dd4bf : 0xf5c542,
+  });
+  stageMaterials.push(cityStructMat, cityGlassMat, cityGoldMat, cityEmissiveMat);
 
-  if (cityFacadeGeo && cityWinGeo && citySignGeo) {
-    const cityTransforms = [];
-    const cityStep = stage.theme === 'meroe' ? 12 : 44;
-    for (let i = 0; i < TRACK_SAMPLES; i += cityStep) {
-      const p = trackPts[i];
-      const b = trackBinormals[i];
-      const t = trackTangents[i];
-      const trackYaw = Math.atan2(t.x, t.z);
-      const sides = stage.theme === 'meroe' ? [-1, 1] : [i % 88 === 0 ? 1 : -1];
-      for (const side of sides) {
-        const dist = hw + (stage.theme === 'meroe' ? 16.5 + (i % 3) * 5.2 : 24.0);
-        const cx = p.x + b.x * side * dist;
-        const cz = p.z + b.z * side * dist;
-        if (!isClearOfTrack(cx, cz, hw + 11.5)) continue;
-        const sy = 0.82 + ((i * 17) % 10) * 0.075;
-        const sxz = 0.92 + ((i * 13) % 6) * 0.08;
-        const faceYaw = trackYaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
-        const baseY = stage.theme === 'meroe' ? -5.0 : p.y - 6.5;
-        cityTransforms.push(buildTransform(cx, baseY, cz, faceYaw, sxz, sy, sxz));
-        registerShadow(cx, baseY, cz, 17.5 * sxz, 14.5 * sxz, faceYaw);
+  const spireMats = [];
+  const cantMats = [];
+  const storeMats = [];
+  const cityStep = stage.theme === 'meroe' ? 10 : 42;
+  let bSlot = 0;
+  for (let i = 0; i < TRACK_SAMPLES; i += cityStep) {
+    const p = trackPts[i];
+    const b = trackBinormals[i];
+    const t = trackTangents[i];
+    const trackYaw = Math.atan2(t.x, t.z);
+    const sides = stage.theme === 'meroe' ? [-1, 1] : [i % 84 === 0 ? 1 : -1];
+    for (const side of sides) {
+      const dist = hw + (stage.theme === 'meroe' ? 17.5 + (bSlot % 3) * 5.8 : 25.0);
+      const cx = p.x + b.x * side * dist;
+      const cz = p.z + b.z * side * dist;
+      if (!isClearOfTrack(cx, cz, hw + 12.0)) continue;
+      const sy = 0.88 + ((i * 17) % 9) * 0.065;
+      const sxz = 0.94 + ((i * 13) % 5) * 0.06;
+      const faceYaw = trackYaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+      const baseY = stage.theme === 'meroe' ? -5.0 : p.y - 6.2;
+      const tm = buildTransform(cx, baseY, cz, faceYaw, sxz, sy, sxz);
+      const archIdx = bSlot % 3;
+      if (archIdx === 0) {
+        storeMats.push(tm);
+        registerShadow(cx, baseY, cz, 20.5 * sxz, 16.0 * sxz, faceYaw);
+      } else if (archIdx === 1) {
+        cantMats.push(tm);
+        registerShadow(cx, baseY, cz, 19.0 * sxz, 17.5 * sxz, faceYaw);
+      } else {
+        spireMats.push(tm);
+        registerShadow(cx, baseY, cz, 19.5 * sxz, 19.5 * sxz, faceYaw);
       }
+      bSlot++;
     }
+  }
 
-    const facadeMat = new THREE.MeshStandardMaterial({
-      color: stage.theme === 'meroe' ? 0xcbb69b : 0x94a3b8,
-      map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 2, 3) : null,
-      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 2, 3) : null,
-      roughnessMap: stPbr?.roughness ? getRepeatedTex(stPbr.roughness, 2, 3) : null,
-      roughness: 0.66,
-      metalness: 0.22,
-      vertexColors: true,
-    });
-    const winTex = extraMaps.building_windows || null;
-    const windowsMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      map: winTex,
-      emissive: new THREE.Color(stage.isNightStorm ? 0xffd580 : 0xffe4b5),
-      emissiveMap: winTex,
-      emissiveIntensity: stage.isNightStorm ? 1.45 : 0.72,
-      roughness: 0.16,
-      metalness: 0.65,
-    });
-    const signMat = new THREE.MeshBasicMaterial({
-      color: stage.theme === 'kilimanjaro' ? 0x38bdf8 : stage.theme === 'victoria' ? 0x2dd4bf : 0xf5c542,
-    });
-    stageMaterials.push(facadeMat, windowsMat, signMat);
+  const placeCityArchetype = (modelName, transforms) => {
+    if (!transforms || transforms.length === 0) return;
+    makeInstanced(getModelSubmesh(modelName, 'structure'), cityStructMat, transforms, true, false, true);
+    makeInstanced(getModelSubmesh(modelName, 'glass_facade'), cityGlassMat, transforms, true, false, false);
+    makeInstanced(getModelSubmesh(modelName, 'gold_trim'), cityGoldMat, transforms, true, false, true);
+    makeInstanced(getModelSubmesh(modelName, 'emissive_accents'), cityEmissiveMat, transforms, true, false, false);
+  };
+  placeCityArchetype('city_block_storefront', storeMats);
+  placeCityArchetype('city_tower_cantilever', cantMats);
+  placeCityArchetype('city_tower_spire', spireMats);
 
-    makeInstanced(cityFacadeGeo, facadeMat, cityTransforms, true, false, true);
-    makeInstanced(cityWinGeo, windowsMat, cityTransforms, true, false, false);
-    makeInstanced(citySignGeo, signMat, cityTransforms, true, false, false);
+  // Twin Sky-Bridge Towers straddling dramatic track straightaways
+  if (stage.theme === 'meroe') {
+    const twinMats = [];
+    for (const f of [0.04, 0.48, 0.78]) {
+      const idx = Math.floor(f * TRACK_SAMPLES) % TRACK_SAMPLES;
+      const p = trackPts[idx];
+      const t = trackTangents[idx];
+      const yaw = Math.atan2(t.x, t.z);
+      twinMats.push(buildTransform(p.x, p.y - 5.0, p.z, yaw, 1.0));
+    }
+    placeCityArchetype('city_twin_bridge', twinMats);
   }
 
   // 4. Elevated Monorail & Twin-Pylon Suspension Bridges (monorail_bridge.glb — 2 draw calls)
@@ -3084,29 +3099,48 @@ function buildTracksideClutterAndSkylines(stage, hw) {
     makeInstanced(heatGeo, heatMat, biomeClusterTransforms, true, false, false);
   }
 
-  // 6. Distant Layered Atmospheric Skyline / Mountain Silhouette Ring (1 draw call)
+  // 6. Distant Layered Atmospheric Skyline Megastructures / Mountain Silhouette Ring (Zero BoxGeometry!)
   const horizonTransforms = [];
-  const horizonCount = 48;
+  const horizonCount = stage.theme === 'meroe' ? 32 : 44;
   for (let i = 0; i < horizonCount; i++) {
     const ang = (i / horizonCount) * Math.PI * 2;
-    const rad = 285 + (i % 4) * 34;
+    const rad = 285 + (i % 4) * 38;
     const hx = 75 + Math.cos(ang) * rad;
     const hz = Math.sin(ang) * rad;
-    const hScaleY = stage.theme === 'meroe' ? 42 + (i % 5) * 26 : 55 + (i % 4) * 32;
-    const hScaleXZ = stage.theme === 'meroe' ? 18 + (i % 3) * 9 : 46 + (i % 3) * 18;
-    horizonTransforms.push(buildTransform(hx, hScaleY * 0.42 - 12, hz, ang, hScaleXZ, hScaleY, hScaleXZ));
+    if (stage.theme === 'meroe') {
+      const sc = 1.15 + (i % 4) * 0.35;
+      horizonTransforms.push(buildTransform(hx, -10, hz, ang + (i % 3) * 0.4, sc, sc * (0.9 + (i % 3) * 0.28), sc));
+    } else {
+      const hScaleY = 55 + (i % 4) * 32;
+      const hScaleXZ = 46 + (i % 3) * 18;
+      horizonTransforms.push(buildTransform(hx, hScaleY * 0.42 - 12, hz, ang, hScaleXZ, hScaleY, hScaleXZ));
+    }
   }
-  const horizonGeo =
-    stage.theme === 'meroe'
-      ? new THREE.BoxGeometry(1, 1, 1)
-      : new THREE.ConeGeometry(0.95, 1.0, 5);
-  const horizonMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(stage.fogColor).lerp(_color.setHex(stage.theme === 'meroe' ? 0x334155 : 0x475569), 0.45),
-    roughness: 0.92,
-    metalness: 0.08,
-  });
-  stageMaterials.push(horizonMat);
-  makeInstanced(horizonGeo, horizonMat, horizonTransforms, false, false, false);
+  const distantSilGeo = getModelSubmesh('city_skyline_distant', 'silhouette');
+  const distantLightsGeo = getModelSubmesh('city_skyline_distant', 'light_strips');
+  if (stage.theme === 'meroe' && distantSilGeo && distantLightsGeo) {
+    const skySilMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(stage.fogColor).lerp(_color.setHex(0x28233d), 0.55),
+      roughness: 0.72,
+      metalness: 0.28,
+      vertexColors: true,
+    });
+    const skyLightMat = new THREE.MeshBasicMaterial({
+      color: stage.isNightStorm ? 0x38bdf8 : 0xf5c542,
+    });
+    stageMaterials.push(skySilMat, skyLightMat);
+    makeInstanced(distantSilGeo, skySilMat, horizonTransforms, true, false, false);
+    makeInstanced(distantLightsGeo, skyLightMat, horizonTransforms, true, false, false);
+  } else {
+    const horizonGeo = new THREE.ConeGeometry(0.95, 1.0, 5);
+    const horizonMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(stage.fogColor).lerp(_color.setHex(0x475569), 0.45),
+      roughness: 0.92,
+      metalness: 0.08,
+    });
+    stageMaterials.push(horizonMat);
+    makeInstanced(horizonGeo, horizonMat, horizonTransforms, false, false, false);
+  }
 
   // 7. Single-Draw-Call Batched Radial AO Contact Shadows beneath all placed props
   const shadowMesh = createInstancedContactShadows(shadowEntries, 0.62);
@@ -3116,7 +3150,261 @@ function buildTracksideClutterAndSkylines(stage, hw) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// 8C. Astra-Beater Landmarks: Shattered Overgrown Arches, Cliffside Megacities,
+// Dual-Layer Waterfalls, Mist Plumes, Oasis Water & Lush Canyon Framing
+// ---------------------------------------------------------------------------
+function buildMonumentalMegastructures(stage, hw) {
+  const stPbr = pbrSets.stone_relief;
+  const gldPbr = pbrSets.gold_metal;
+  const theme = stage.theme;
+
+  const makeInst = (geo, mat, matrices, shared = false, renderOrd = 0) => {
+    if (!geo || !matrices || matrices.length === 0) return null;
+    const m = new THREE.InstancedMesh(geo, mat, matrices.length);
+    for (let i = 0; i < matrices.length; i++) m.setMatrixAt(i, matrices[i]);
+    m.count = matrices.length;
+    m.instanceMatrix.needsUpdate = true;
+    if (shared) m.userData.sharedGeo = true;
+    if (renderOrd) m.renderOrder = renderOrd;
+    stageGroup.add(m);
+    return m;
+  };
+
+  const makeMat4 = (x, y, z, yaw, sx = 1, sy = sx, sz = sx) => {
+    const m = new THREE.Matrix4();
+    _v1.set(x, y, z);
+    _q1.setFromAxisAngle(_up, yaw);
+    _v2.set(sx, sy, sz);
+    m.compose(_v1, _q1, _v2);
+    return m;
+  };
+
+  // 1. Shattered Overgrown Megalithic Arches straddling key track vistas (3 draw calls)
+  const archStoneGeo = getModelSubmesh('shattered_arch', 'stone');
+  const archMossGeo = getModelSubmesh('shattered_arch', 'moss_vines');
+  const archKeyGeo = getModelSubmesh('shattered_arch', 'energy_keystone');
+  if (archStoneGeo && archMossGeo && archKeyGeo) {
+    const archFracs =
+      theme === 'victoria' || theme === 'meroe' || theme === 'serengeti'
+        ? [0.16, 0.42, 0.68, 0.89]
+        : [0.28, 0.72];
+    const archMatrices = [];
+    const ledgeTreeMatrices = [];
+
+    for (const f of archFracs) {
+      const idx = Math.floor(f * TRACK_SAMPLES) % TRACK_SAMPLES;
+      const p = trackPts[idx];
+      const t = trackTangents[idx];
+      const b = trackBinormals[idx];
+      const yaw = Math.atan2(t.x, t.z);
+      const sc = 0.98 + (idx % 3) * 0.08;
+      archMatrices.push(makeMat4(p.x, p.y - 4.8, p.z, yaw, sc));
+
+      // Perched palm/baobab trees growing right along the upper shattered arch ledges
+      for (const side of [-1, 1]) {
+        const lx = p.x + b.x * side * (13.5 * sc);
+        const lz = p.z + b.z * side * (13.5 * sc);
+        ledgeTreeMatrices.push(makeMat4(lx, p.y + 13.5 * sc, lz, yaw + side, 0.58 * sc));
+      }
+    }
+
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: theme === 'kilimanjaro' ? 0xb8c4d4 : theme === 'caldera' ? 0x3b3342 : 0xb59572,
+      map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 3, 3) : null,
+      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 3, 3) : null,
+      roughnessMap: stPbr?.roughness ? getRepeatedTex(stPbr.roughness, 3, 3) : null,
+      roughness: 0.78,
+      metalness: 0.08,
+      vertexColors: true,
+    });
+    const mossMat = new THREE.MeshStandardMaterial({
+      color: theme === 'kilimanjaro' ? 0xe2e8f0 : theme === 'caldera' ? 0x7c2d12 : 0x227a42,
+      roughness: 0.82,
+      metalness: 0.04,
+      vertexColors: true,
+    });
+    const keyMat = new THREE.MeshStandardMaterial({
+      color: 0xffdf73,
+      emissive: new THREE.Color(theme === 'victoria' ? 0x2dd4bf : 0xf5c542),
+      emissiveIntensity: stage.isNightStorm ? 1.85 : 1.15,
+      roughness: 0.18,
+      metalness: 0.85,
+    });
+    stageMaterials.push(stoneMat, mossMat, keyMat);
+    makeInst(archStoneGeo, stoneMat, archMatrices, true);
+    makeInst(archMossGeo, mossMat, archMatrices, true);
+    makeInst(archKeyGeo, keyMat, archMatrices, true);
+
+    const baobabCanopyGeo = getModelSubmesh('baobab_hero', 'canopy');
+    if (baobabCanopyGeo && theme !== 'caldera') {
+      const ledgeFoliageMat = new THREE.MeshStandardMaterial({
+        color: theme === 'kilimanjaro' ? 0x94a3b8 : 0x22c55e,
+        map: extraMaps.foliage_baobab || null,
+        alphaTest: extraMaps.foliage_baobab ? 0.45 : 0,
+        roughness: 0.74,
+        side: THREE.DoubleSide,
+      });
+      stageMaterials.push(ledgeFoliageMat);
+      makeInst(baobabCanopyGeo, ledgeFoliageMat, ledgeTreeMatrices, true);
+    }
+  }
+
+  // 2. Cliffside Afrofuturist Megacities & Cascading Waterfalls (cliff_citadel.glb — 4+2 draw calls)
+  const citCliffGeo = getModelSubmesh('cliff_citadel', 'cliff');
+  const citTowerGeo = getModelSubmesh('cliff_citadel', 'towers');
+  const citWinGeo = getModelSubmesh('cliff_citadel', 'windows');
+  const citBridgeGeo = getModelSubmesh('cliff_citadel', 'gold_bridges');
+
+  if (citCliffGeo && citTowerGeo && citWinGeo && citBridgeGeo) {
+    const citMatrices = [];
+    const fallMatrices = [];
+    const mistMatrices = [];
+    const citFracs = [0.08, 0.27, 0.51, 0.73, 0.91];
+
+    for (let k = 0; k < citFracs.length; k++) {
+      const idx = Math.floor(citFracs[k] * TRACK_SAMPLES) % TRACK_SAMPLES;
+      const p = trackPts[idx];
+      const b = trackBinormals[idx];
+      const side = k % 2 === 0 ? 1 : -1;
+      const dist = hw + 62 + (k % 3) * 18;
+      const cx = p.x + b.x * side * dist;
+      const cz = p.z + b.z * side * dist;
+      if (!isClearOfTrack(cx, cz, hw + 28)) continue;
+
+      const faceYaw = Math.atan2(p.x - cx, p.z - cz);
+      const sc = 1.12 + (k % 3) * 0.22;
+      const baseY = theme === 'victoria' ? p.y - 16 : -6.0;
+      citMatrices.push(makeMat4(cx, baseY, cz, faceYaw, sc));
+
+      // Cascading waterfall curtain pouring off the cliff face + billowing splash mist plume
+      if (theme === 'victoria' || theme === 'meroe' || theme === 'serengeti') {
+        const wfX = cx + Math.sin(faceYaw) * (13.2 * sc);
+        const wfZ = cz + Math.cos(faceYaw) * (13.2 * sc);
+        fallMatrices.push(makeMat4(wfX, baseY + 12.5 * sc, wfZ, faceYaw, 5.8 * sc, 24.0 * sc, 1));
+        mistMatrices.push(makeMat4(wfX, baseY + 3.5, wfZ, faceYaw, 16.0 * sc, 9.5 * sc, 1));
+      }
+    }
+
+    const cliffMat = new THREE.MeshStandardMaterial({
+      color: theme === 'kilimanjaro' ? 0x94a3b8 : theme === 'caldera' ? 0x2a1f2d : 0x5c5346,
+      map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 3, 3) : null,
+      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 3, 3) : null,
+      roughness: 0.84,
+      metalness: 0.06,
+      vertexColors: true,
+    });
+    const towerMat = new THREE.MeshStandardMaterial({
+      color: theme === 'caldera' ? 0x475569 : 0xd8c6a8,
+      map: gldPbr?.albedo ? getRepeatedTex(gldPbr.albedo, 1, 2) : null,
+      normalMap: gldPbr?.normal ? getRepeatedTex(gldPbr.normal, 1, 2) : null,
+      roughness: 0.34,
+      metalness: 0.48,
+      vertexColors: true,
+    });
+    const winTex = extraMaps.building_windows || null;
+    const citWinMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      map: winTex,
+      emissive: new THREE.Color(stage.isNightStorm ? 0xffd580 : 0xffe4b5),
+      emissiveMap: winTex,
+      emissiveIntensity: stage.isNightStorm ? 1.5 : 0.78,
+      roughness: 0.14,
+      metalness: 0.72,
+    });
+    const bridgeMat = new THREE.MeshStandardMaterial({
+      color: 0xf5c542,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.45,
+      roughness: 0.22,
+      metalness: 0.9,
+    });
+    stageMaterials.push(cliffMat, towerMat, citWinMat, bridgeMat);
+
+    makeInst(citCliffGeo, cliffMat, citMatrices, true);
+    makeInst(citTowerGeo, towerMat, citMatrices, true);
+    makeInst(citWinGeo, citWinMat, citMatrices, true);
+    makeInst(citBridgeGeo, bridgeMat, citMatrices, true);
+
+    if (fallMatrices.length > 0) {
+      const fallGeo = new THREE.PlaneGeometry(1, 1);
+      const fallMat = new THREE.MeshBasicMaterial({
+        color: 0xdff9ff,
+        map: waterfallTex,
+        transparent: true,
+        opacity: 0.82,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mistGeo = new THREE.PlaneGeometry(1, 1);
+      const mistMat = new THREE.MeshBasicMaterial({
+        color: 0xe6f8ff,
+        map: extraMaps.cloud_bank || null,
+        transparent: true,
+        opacity: 0.44,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      stageMaterials.push(fallMat, mistMat);
+      makeInst(fallGeo, fallMat, fallMatrices, false, 3);
+      makeInst(mistGeo, mistMat, mistMatrices, false, 4);
+    }
+  }
+
+  // 3. Coastal / Oasis Sky-Reflecting Water Lagoon on Neo-Meroë & Serengeti (1 draw call)
+  if (theme === 'meroe' || theme === 'serengeti') {
+    const oasisMat = createSkyReflectingWaterMaterial(stage);
+    stageMaterials.push(oasisMat);
+    const oasisGeo = new THREE.PlaneGeometry(520, 520, 1, 1);
+    oasisGeo.rotateX(-Math.PI / 2);
+    const oasisMesh = new THREE.Mesh(oasisGeo, oasisMat);
+    oasisMesh.position.set(theme === 'meroe' ? 95 : 110, -4.35, -35);
+    stageGroup.add(oasisMesh);
+  }
+
+  // 4. Lush Foreground Canyon & Jungle Framing (Overhanging Palm/Fern Fronds & Mossy Boulders — 2 draw calls)
+  if (theme === 'victoria' || theme === 'serengeti' || theme === 'meroe') {
+    const frondGeo = createCrossedFoliageClumpGeo(3.6, 2.85);
+    const frondMat = new THREE.MeshStandardMaterial({
+      color: theme === 'victoria' ? 0x16a34a : 0x4d7c0f,
+      map: extraMaps.foliage_fern || null,
+      alphaTest: extraMaps.foliage_fern ? 0.42 : 0,
+      roughness: 0.72,
+      side: THREE.DoubleSide,
+    });
+    const boulderGeo = new THREE.DodecahedronGeometry(1.4, 1);
+    const boulderMat = new THREE.MeshStandardMaterial({
+      color: theme === 'victoria' ? 0x2f6b48 : 0x7c6a56,
+      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 1, 1) : null,
+      roughness: theme === 'victoria' ? 0.28 : 0.78,
+      metalness: 0.1,
+    });
+    stageMaterials.push(frondMat, boulderMat);
+
+    const frondMats = [];
+    const boulderMats = [];
+    for (let i = 0; i < TRACK_SAMPLES; i += 6) {
+      const p = trackPts[i];
+      const b = trackBinormals[i];
+      const side = (i / 6) % 2 === 0 ? 1 : -1;
+      const dist = hw + 3.2 + (i % 5) * 0.9;
+      const fx = p.x + b.x * side * dist;
+      const fz = p.z + b.z * side * dist;
+      if (!isClearOfTrack(fx, fz, hw + 2.2)) continue;
+      const fy = p.y - 0.55;
+      const sc = 0.9 + (i % 4) * 0.22;
+      frondMats.push(makeMat4(fx, fy, fz, i * 0.9, sc));
+      if (i % 12 === 0) {
+        boulderMats.push(makeMat4(fx + b.x * side * 1.4, fy - 0.2, fz + b.z * side * 1.4, i * 1.3, sc * 0.95, sc * 0.65, sc * 0.9));
+      }
+    }
+    makeInst(frondGeo, frondMat, frondMats, false);
+    makeInst(boulderGeo, boulderMat, boulderMats, false);
+  }
+}
+
 export function updateStageAnimations(dt, nowMs) {
+  updateCelestialVistaAnim(dt, worldState.player?.pos);
   boostPadTex.offset.y = (boostPadTex.offset.y - dt * 2.4) % 1;
   gliderRampTex.offset.y = (gliderRampTex.offset.y - dt * 2.8) % 1;
   holoGateTex.offset.x = (holoGateTex.offset.x + dt * 0.35) % 1;

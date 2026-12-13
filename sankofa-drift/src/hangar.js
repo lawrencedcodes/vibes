@@ -42,6 +42,8 @@ import {
   dirLight,
   skyUniforms,
   updateStageEnvMap,
+  updateCelestialVista,
+  updateCelestialVistaAnim,
   pbrSets,
   extraMaps,
   getModelSubmesh,
@@ -1150,6 +1152,7 @@ export function enterHangarBay() {
   fog.color.setHex(0x3b2a4d);
   fog.density = 0.0038;
   updateStageEnvMap(STAGES[0]);
+  updateCelestialVista(STAGES[0]);
 
   setHangarStation('overview');
   playerSkiffRoot.position.copy(HANGAR_STATIONS.overview.pos);
@@ -1259,6 +1262,7 @@ const _hRay = new THREE.Raycaster();
 
 export function updateHangar(dt, nowMs, { desktopMoveVec = null, freeMoveActive = false } = {}) {
   if (!hangarGroup.visible) return;
+  updateCelestialVistaAnim(dt, playerSkiffRoot.position);
 
   // 1. Animate Turntable & Showcase Skiff Plumes
   turntableRingGroup.rotation.y += dt * 0.28;
