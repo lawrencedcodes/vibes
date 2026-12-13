@@ -158,13 +158,55 @@ export async function buildArena(scene) {
 
   const solarCoreMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
 
-  // Load sculpted Draco GLBs in parallel
-  const [islandGlb, baobabGlb, pillarGlb, archGlb] = await Promise.all([
-    loadDracoGlb('./models/floating_island.glb'),
-    loadDracoGlb('./models/sacred_baobab.glb'),
-    loadDracoGlb('./models/citadel_pillar.glb'),
-    loadDracoGlb('./models/adinkra_arch.glb'),
+  // Load sculpted Draco GLBs in parallel with Promise.allSettled + procedural fallbacks
+  const fallbackIsland = () => {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(13.4, 2.2, 9.0, 8), sandstoneMat);
+    hull.rotation.y = Math.PI / 8;
+    hull.position.y = -4.6;
+    g.add(hull);
+    return g;
+  };
+  const fallbackBaobab = () => {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 4.2, 18.5, 12), barkMat);
+    trunk.position.y = 9.0;
+    g.add(trunk);
+    return g;
+  };
+  const fallbackPillar = () => {
+    const g = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.68, 5.0, 8), sandstoneMat);
+    shaft.position.y = 2.5;
+    const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), solarCoreMat);
+    cap.position.y = 5.6;
+    g.add(shaft, cap);
+    return g;
+  };
+  const fallbackArch = () => {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const col = fallbackPillar();
+      col.scale.set(1.25, 1.45, 1.25);
+      col.position.set(s * 6.2, 0, 0);
+      g.add(col);
+    }
+    const lintel = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.5, 8, 24, Math.PI), obsidianMat);
+    lintel.position.y = 7.2;
+    g.add(lintel);
+    return g;
+  };
+
+  const results = await Promise.allSettled([
+    loadDracoGlb('./models/floating_island.glb', fallbackIsland),
+    loadDracoGlb('./models/sacred_baobab.glb', fallbackBaobab),
+    loadDracoGlb('./models/citadel_pillar.glb', fallbackPillar),
+    loadDracoGlb('./models/adinkra_arch.glb', fallbackArch),
   ]);
+  const islandGlb = results[0].status === 'fulfilled' ? results[0].value : fallbackIsland();
+  const baobabGlb = results[1].status === 'fulfilled' ? results[1].value : fallbackBaobab();
+  const pillarGlb = results[2].status === 'fulfilled' ? results[2].value : fallbackPillar();
+  const archGlb = results[3].status === 'fulfilled' ? results[3].value : fallbackArch();
 
   function applyCitadelMaterials(obj) {
     obj.traverse((child) => {

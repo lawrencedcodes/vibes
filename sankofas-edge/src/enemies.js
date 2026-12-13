@@ -12,8 +12,24 @@ import {
   loadDracoGlb,
 } from './graphics.js';
 
+function fallbackConstruct() {
+  const g = new THREE.Group();
+  const outer = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 8, 24), new THREE.MeshStandardMaterial({ name: 'Obsidian', color: 0x241a38 }));
+  const gyro1 = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.05, 8, 20), new THREE.MeshStandardMaterial({ name: 'Gold', color: 0xf5c542 }));
+  gyro1.name = 'GyroOuter';
+  const gyro2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 8, 18), new THREE.MeshBasicMaterial({ color: 0xa855f7 }));
+  gyro2.name = 'GyroInner';
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: 0xffe484 }));
+  core.name = 'Core';
+  g.add(outer, gyro1, gyro2, core);
+  return g;
+}
+
 export async function createEnemySystem(scene, playerRig, sound, getModeConfig, onHitCallback) {
-  const constructPrototype = await loadDracoGlb('./models/target_construct.glb');
+  const [res] = await Promise.allSettled([
+    loadDracoGlb('./models/target_construct.glb', fallbackConstruct),
+  ]);
+  const constructPrototype = res.status === 'fulfilled' ? res.value : fallbackConstruct();
   constructPrototype.traverse((child) => {
     if (!child.isMesh) return;
     child.castShadow = true;

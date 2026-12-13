@@ -139,6 +139,23 @@
     #crosshair { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); opacity: 0.9; }
     #hud-legend { position: absolute; bottom: 82px; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(11, 8, 22, 0.72); border: 1px solid rgba(245, 197, 66, 0.24); font-size: 11px; color: var(--muted); white-space: nowrap; }
     #teleport-fade { position: fixed; inset: 0; background: radial-gradient(circle, rgba(245, 197, 66, 0.14), rgba(6, 3, 14, 0.92)); opacity: 0; pointer-events: none; z-index: 35; transition: opacity 0.12s ease; }
+    #diag-banner {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(680px, calc(100% - 32px));
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: rgba(127, 29, 29, 0.94);
+      border: 1.5px solid #fca5a5;
+      color: #fff1f2;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 90;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
   </style>
 
   <script type="importmap">
@@ -170,9 +187,11 @@
           Hold Click or Space to draw/fire · Mouse/Drag to aim · WASD move · Hold T teleport · 1 / 2 / 3 modes
         </div>
       </div>
-      <button id="enter-desktop-btn" type="button">Enter Sanctuary (Desktop)</button>
+      <button id="enter-desktop-btn" type="button">Preloading Sanctuary Assets...</button>
     </div>
   </div>
+
+  <div id="diag-banner" role="alert" aria-live="assertive"></div>
 
   <div id="desktop-hud" aria-live="polite">
     <div id="hud-badge" role="status">
@@ -222,20 +241,60 @@
     import { createBowSystem } from './src/bow.js';
     import { createModeManager, MODE_CONFIG } from './src/modes.js';
 
+    const splashOverlay = document.getElementById('splash-overlay');
+    const enterDesktopBtn = document.getElementById('enter-desktop-btn');
+    const desktopHud = document.getElementById('desktop-hud');
+    const crosshairRing = document.getElementById('crosshair-ring');
+    const muteBtn = document.getElementById('btn-mute');
+    const teleportFadeEl = document.getElementById('teleport-fade');
+    const diagBanner = document.getElementById('diag-banner');
+
+    function showDiagnosticError(err) {
+      const msg = err?.message || String(err);
+      console.error('[Sankofa\'s Edge Error]', err);
+      diagBanner.textContent = `Sanctuary Diagnostic: ${msg}`;
+      diagBanner.style.display = 'block';
+    }
+
+    window.addEventListener('error', (e) => showDiagnosticError(e.error || e.message));
+    window.addEventListener('unhandledrejection', (e) => showDiagnosticError(e.reason));
+
     const sound = new SoundEngine();
-    const { renderer, scene, fog, playerRig, camera, skyUniforms } = await initGraphics();
+    const desktop = { started: false, yaw: 0, pitch: 0.04, keys: new Set(), dragging: false, teleportHeld: false };
 
-    const vrButton = VRButton.createButton(renderer);
-    vrButton.addEventListener('click', () => sound.unlock());
-    document.body.appendChild(vrButton);
+    let renderer = null;
+    let scene = null;
+    let fog = null;
+    let playerRig = null;
+    let camera = null;
+    let skyUniforms = null;
+    let arena = null;
+    let modes = null;
+    let enemies = null;
+    let bow = null;
+    let ready = false;
 
-    const comfortSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 12, 8),
-      new THREE.MeshBasicMaterial({ color: 0x090514, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false })
-    );
-    comfortSphere.renderOrder = 999;
-    comfortSphere.visible = false;
-    camera.add(comfortSphere);
+    function dismissSplashOverlay() {
+      splashOverlay.classList.add('hidden');
+      splashOverlay.style.display = 'none';
+      splashOverlay.style.pointerEvents = 'none';
+    }
+
+    function requestLockSafely() {
+      if (!renderer?.domElement || renderer.xr?.isPresenting) return;
+      try {
+        const res = renderer.domElement.requestPointerLock?.();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch {}
+    }
+
+    // Bind Enter Sanctuary button synchronously BEFORE any async asset await
+    enterDesktopBtn.addEventListener('click', () => {
+      sound.unlock();
+      desktop.started = true;
+      dismissSplashOverlay();
+      requestLockSafely();
+    });
 
     const domRefs = {
       hudModeEl: document.getElementById('hud-mode'),
@@ -251,55 +310,9 @@
       },
     };
 
-    const arena = await buildArena(scene);
-    const modes = createModeManager(scene, arena, sound, domRefs);
-    const enemies = await createEnemySystem(
-      scene,
-      playerRig,
-      sound,
-      () => modes.getModeConfig(),
-      (base, isBonus, isBullseye) => modes.registerHit(base, isBonus, isBullseye)
-    );
-    modes.bindEnemyReset(() => enemies.resetTargetsForMode());
-
-    const bow = await createBowSystem({
-      renderer,
-      scene,
-      camera,
-      playerRig,
-      sound,
-      arena,
-      enemies,
-      modes,
-    });
-
-    const splashOverlay = document.getElementById('splash-overlay');
-    const enterDesktopBtn = document.getElementById('enter-desktop-btn');
-    const desktopHud = document.getElementById('desktop-hud');
-    const crosshairRing = document.getElementById('crosshair-ring');
-    const muteBtn = document.getElementById('btn-mute');
-    const teleportFadeEl = document.getElementById('teleport-fade');
-
-    const desktop = { started: false, yaw: 0, pitch: 0.04, keys: new Set(), dragging: false, teleportHeld: false };
-
-    function requestLockSafely() {
-      if (renderer.xr.isPresenting) return;
-      try {
-        const res = renderer.domElement.requestPointerLock?.();
-        if (res && typeof res.catch === 'function') res.catch(() => {});
-      } catch {}
-    }
-
-    enterDesktopBtn.addEventListener('click', () => {
-      sound.unlock();
-      desktop.started = true;
-      splashOverlay.classList.add('hidden');
-      requestLockSafely();
-    });
-
-    domRefs.modeBtnEls.zen.addEventListener('click', () => { sound.unlock(); modes.setMode('zen'); });
-    domRefs.modeBtnEls.vanguard.addEventListener('click', () => { sound.unlock(); modes.setMode('vanguard'); });
-    domRefs.modeBtnEls.eclipse.addEventListener('click', () => { sound.unlock(); modes.setMode('eclipse'); });
+    domRefs.modeBtnEls.zen.addEventListener('click', () => { sound.unlock(); modes?.setMode('zen'); });
+    domRefs.modeBtnEls.vanguard.addEventListener('click', () => { sound.unlock(); modes?.setMode('vanguard'); });
+    domRefs.modeBtnEls.eclipse.addEventListener('click', () => { sound.unlock(); modes?.setMode('eclipse'); });
     muteBtn.addEventListener('click', () => {
       sound.unlock();
       sound.setMuted(!sound.muted);
@@ -307,203 +320,252 @@
       muteBtn.classList.toggle('active', sound.muted);
     });
 
-    renderer.domElement.addEventListener('pointerdown', (e) => {
-      if (renderer.xr.isPresenting) return;
-      sound.unlock();
-      if (!desktop.started) {
-        desktop.started = true;
-        splashOverlay.classList.add('hidden');
-      }
-      if (e.button === 0) {
-        if (document.pointerLockElement !== renderer.domElement) {
-          const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-          _raycaster.setFromCamera(ndc, camera);
-          _raycaster.far = 16;
-          const hits = _raycaster.intersectObjects(modes.menuButtons.map((b) => b.mesh), false);
-          if (hits.length > 0) {
-            const btn = modes.menuButtons.find((b) => b.mesh === hits[0].object);
-            if (btn) { modes.setMode(btn.key, true); return; }
+    async function bootstrap() {
+      ({ renderer, scene, fog, playerRig, camera, skyUniforms } = await initGraphics());
+
+      const vrButton = VRButton.createButton(renderer);
+      vrButton.addEventListener('click', () => {
+        sound.unlock();
+        dismissSplashOverlay();
+      });
+      document.body.appendChild(vrButton);
+
+      const comfortSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 12, 8),
+        new THREE.MeshBasicMaterial({ color: 0x090514, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false })
+      );
+      comfortSphere.renderOrder = 999;
+      comfortSphere.visible = false;
+      camera.add(comfortSphere);
+
+      arena = await buildArena(scene);
+      modes = createModeManager(scene, arena, sound, domRefs);
+      enemies = await createEnemySystem(
+        scene,
+        playerRig,
+        sound,
+        () => modes.getModeConfig(),
+        (base, isBonus, isBullseye) => modes.registerHit(base, isBonus, isBullseye)
+      );
+      modes.bindEnemyReset(() => enemies.resetTargetsForMode());
+
+      bow = await createBowSystem({
+        renderer,
+        scene,
+        camera,
+        playerRig,
+        sound,
+        arena,
+        enemies,
+        modes,
+      });
+
+      ready = true;
+      enterDesktopBtn.textContent = 'Enter Sanctuary (Desktop)';
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (renderer.xr.isPresenting) return;
+        sound.unlock();
+        if (!desktop.started) {
+          desktop.started = true;
+          dismissSplashOverlay();
+        }
+        if (e.button === 0) {
+          if (document.pointerLockElement !== renderer.domElement) {
+            const ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+            _raycaster.setFromCamera(ndc, camera);
+            _raycaster.far = 16;
+            const hits = _raycaster.intersectObjects(modes.menuButtons.map((b) => b.mesh), false);
+            if (hits.length > 0) {
+              const btn = modes.menuButtons.find((b) => b.mesh === hits[0].object);
+              if (btn) { modes.setMode(btn.key, true); return; }
+            }
+            desktop.dragging = true;
+            requestLockSafely();
           }
-          desktop.dragging = true;
-          requestLockSafely();
+          bow.beginDesktopCharge();
         }
-        bow.beginDesktopCharge();
-      }
-    });
+      });
 
-    window.addEventListener('pointerup', (e) => {
-      if (e.button === 0) {
-        desktop.dragging = false;
-        bow.releaseDesktopCharge(crosshairRing);
-      }
-    });
+      window.addEventListener('pointerup', (e) => {
+        if (e.button === 0) {
+          desktop.dragging = false;
+          bow?.releaseDesktopCharge(crosshairRing);
+        }
+      });
 
-    window.addEventListener('mousemove', (e) => {
-      if (renderer.xr.isPresenting || !desktop.started) return;
-      if (document.pointerLockElement !== renderer.domElement && !desktop.dragging) return;
-      desktop.yaw -= e.movementX * 0.0022;
-      desktop.pitch = clamp(desktop.pitch - e.movementY * 0.0022, -1.25, 1.25);
-    });
+      window.addEventListener('mousemove', (e) => {
+        if (renderer.xr.isPresenting || !desktop.started) return;
+        if (document.pointerLockElement !== renderer.domElement && !desktop.dragging) return;
+        desktop.yaw -= e.movementX * 0.0022;
+        desktop.pitch = clamp(desktop.pitch - e.movementY * 0.0022, -1.25, 1.25);
+      });
 
-    window.addEventListener('keydown', (e) => {
-      sound.unlock();
-      desktop.keys.add(e.code);
-      if (!desktop.started && !renderer.xr.isPresenting && (e.code === 'Space' || e.code === 'KeyW')) {
-        desktop.started = true;
-        splashOverlay.classList.add('hidden');
-      }
-      if (e.code === 'Digit1') modes.setMode('zen');
-      else if (e.code === 'Digit2') modes.setMode('vanguard');
-      else if (e.code === 'Digit3') modes.setMode('eclipse');
-      else if (e.code === 'KeyM') {
-        sound.setMuted(!sound.muted);
-        muteBtn.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
-        muteBtn.classList.toggle('active', sound.muted);
-      } else if (e.code === 'KeyQ' && !renderer.xr.isPresenting) desktop.yaw += Math.PI / 6;
-      else if (e.code === 'KeyE' && !renderer.xr.isPresenting) desktop.yaw -= Math.PI / 6;
-      else if (e.code === 'KeyT' && !renderer.xr.isPresenting) desktop.teleportHeld = true;
-      else if (e.code === 'Space' && !e.repeat) bow.beginDesktopCharge();
-    });
+      window.addEventListener('keydown', (e) => {
+        sound.unlock();
+        desktop.keys.add(e.code);
+        if (!desktop.started && !renderer.xr.isPresenting && (e.code === 'Space' || e.code === 'KeyW')) {
+          desktop.started = true;
+          dismissSplashOverlay();
+        }
+        if (e.code === 'Digit1') modes.setMode('zen');
+        else if (e.code === 'Digit2') modes.setMode('vanguard');
+        else if (e.code === 'Digit3') modes.setMode('eclipse');
+        else if (e.code === 'KeyM') {
+          sound.setMuted(!sound.muted);
+          muteBtn.textContent = sound.muted ? 'Audio: Off' : 'Audio: On';
+          muteBtn.classList.toggle('active', sound.muted);
+        } else if (e.code === 'KeyQ' && !renderer.xr.isPresenting) desktop.yaw += Math.PI / 6;
+        else if (e.code === 'KeyE' && !renderer.xr.isPresenting) desktop.yaw -= Math.PI / 6;
+        else if (e.code === 'KeyT' && !renderer.xr.isPresenting) desktop.teleportHeld = true;
+        else if (e.code === 'Space' && !e.repeat) bow.beginDesktopCharge();
+      });
 
-    window.addEventListener('keyup', (e) => {
-      desktop.keys.delete(e.code);
-      if (e.code === 'KeyT' && desktop.teleportHeld) {
-        desktop.teleportHeld = false;
-        if (bow.teleportState.valid) bow.executeTeleport(bow.teleportState.target);
+      window.addEventListener('keyup', (e) => {
+        desktop.keys.delete(e.code);
+        if (e.code === 'KeyT' && desktop.teleportHeld) {
+          desktop.teleportHeld = false;
+          if (bow.teleportState.valid) bow.executeTeleport(bow.teleportState.target);
+          bow.hideTeleport();
+        } else if (e.code === 'Space') {
+          bow.releaseDesktopCharge(crosshairRing);
+        }
+      });
+
+      renderer.xr.addEventListener('sessionstart', () => {
+        sound.unlock();
+        renderer.xr.setFoveation?.(1);
+        dismissSplashOverlay();
+        desktopHud.classList.add('xr-hidden');
+        if (document.pointerLockElement) document.exitPointerLock?.();
+        camera.rotation.set(0, 0, 0);
+        bow.attachBowToXR();
+      });
+
+      renderer.xr.addEventListener('sessionend', () => {
+        desktopHud.classList.remove('xr-hidden');
+        bow.attachBowToDesktop();
         bow.hideTeleport();
-      } else if (e.code === 'Space') {
-        bow.releaseDesktopCharge(crosshairRing);
-      }
-    });
+      });
 
-    renderer.xr.addEventListener('sessionstart', () => {
-      sound.unlock();
-      renderer.xr.setFoveation?.(1);
-      splashOverlay.classList.add('hidden');
-      desktopHud.classList.add('xr-hidden');
-      if (document.pointerLockElement) document.exitPointerLock?.();
-      camera.rotation.set(0, 0, 0);
-      bow.attachBowToXR();
-    });
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
 
-    renderer.xr.addEventListener('sessionend', () => {
-      desktopHud.classList.remove('xr-hidden');
-      bow.attachBowToDesktop();
-      bow.hideTeleport();
-    });
+      modes.setMode('zen', false);
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+      let lastTime = performance.now();
+      let fpsFrames = 0;
+      let fpsAccum = 0;
 
-    modes.setMode('zen', false);
+      function updateDesktop(dt) {
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = desktop.yaw;
+        camera.rotation.x = desktop.pitch;
 
-    let lastTime = performance.now();
-    let fpsFrames = 0;
-    let fpsAccum = 0;
+        let mx = 0, mz = 0;
+        if (desktop.keys.has('KeyW') || desktop.keys.has('ArrowUp')) mz -= 1;
+        if (desktop.keys.has('KeyS') || desktop.keys.has('ArrowDown')) mz += 1;
+        if (desktop.keys.has('KeyA') || desktop.keys.has('ArrowLeft')) mx -= 1;
+        if (desktop.keys.has('KeyD') || desktop.keys.has('ArrowRight')) mx += 1;
+        if (mx !== 0 || mz !== 0) {
+          _v1.set(mx, 0, mz).normalize().applyAxisAngle(_up, desktop.yaw);
+          playerRig.position.addScaledVector(_v1, 5.2 * dt);
+        }
 
-    function updateDesktop(dt) {
-      camera.rotation.order = 'YXZ';
-      camera.rotation.y = desktop.yaw;
-      camera.rotation.x = desktop.pitch;
+        if (bow.bowState.desktopCharging) {
+          bow.bowState.desktopChargeTime = Math.min(0.65, bow.bowState.desktopChargeTime + dt);
+          bow.bowState.drawAmount = bow.bowState.desktopChargeTime / 0.65;
+          sound.updateDraw(bow.bowState.drawAmount);
+          bow.updateBowVisuals(bow.bowState.drawAmount);
+          crosshairRing.setAttribute('r', lerp(18, 7, bow.bowState.drawAmount).toFixed(1));
+          crosshairRing.setAttribute('stroke', bow.bowState.drawAmount > 0.75 ? '#fff3a1' : '#f5c542');
+        }
 
-      let mx = 0, mz = 0;
-      if (desktop.keys.has('KeyW') || desktop.keys.has('ArrowUp')) mz -= 1;
-      if (desktop.keys.has('KeyS') || desktop.keys.has('ArrowDown')) mz += 1;
-      if (desktop.keys.has('KeyA') || desktop.keys.has('ArrowLeft')) mx -= 1;
-      if (desktop.keys.has('KeyD') || desktop.keys.has('ArrowRight')) mx += 1;
-      if (mx !== 0 || mz !== 0) {
-        _v1.set(mx, 0, mz).normalize().applyAxisAngle(_up, desktop.yaw);
-        playerRig.position.addScaledVector(_v1, 5.2 * dt);
-      }
+        if (desktop.teleportHeld) {
+          camera.getWorldPosition(_v1);
+          camera.getWorldDirection(_v2);
+          bow.updateTeleportArcFromRay(_v1, _v2);
+        }
 
-      if (bow.bowState.desktopCharging) {
-        bow.bowState.desktopChargeTime = Math.min(0.65, bow.bowState.desktopChargeTime + dt);
-        bow.bowState.drawAmount = bow.bowState.desktopChargeTime / 0.65;
-        sound.updateDraw(bow.bowState.drawAmount);
-        bow.updateBowVisuals(bow.bowState.drawAmount);
-        crosshairRing.setAttribute('r', lerp(18, 7, bow.bowState.drawAmount).toFixed(1));
-        crosshairRing.setAttribute('stroke', bow.bowState.drawAmount > 0.75 ? '#fff3a1' : '#f5c542');
+        _raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        _raycaster.far = 14;
+        const hits = _raycaster.intersectObjects(modes.menuButtons.map((b) => b.mesh), false);
+        const hitBtn = hits.length > 0 ? modes.menuButtons.find((b) => b.mesh === hits[0].object) : null;
+        modes.setHoverStates(hitBtn, null);
       }
 
-      if (desktop.teleportHeld) {
-        camera.getWorldPosition(_v1);
-        camera.getWorldDirection(_v2);
-        bow.updateTeleportArcFromRay(_v1, _v2);
+      function animate(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        const game = modes.game;
+        game.elapsed += dt;
+        const cfg = MODE_CONFIG[game.mode];
+
+        skyUniforms.uTime.value = game.elapsed;
+        game.eclipseBlend = lerp(game.eclipseBlend, cfg.eclipseTarget, dt * 1.4);
+        skyUniforms.uEclipse.value = game.eclipseBlend;
+        fog.color.setHex(0x24143e).lerp(_colorB.setHex(0x10071d), game.eclipseBlend);
+
+        if (cfg.duration !== null && !game.trialOver) {
+          game.timeLeft -= dt;
+          if (game.timeLeft <= 10 && Math.ceil(game.timeLeft) < game.lastCountdownBeep && game.timeLeft > 0) {
+            game.lastCountdownBeep = Math.ceil(game.timeLeft);
+            sound.playUiClick(true);
+          }
+          if (game.timeLeft <= 0) {
+            game.timeLeft = 0;
+            game.trialOver = true;
+            sound.playModeFanfare(true);
+            enemies.clearTargets();
+          }
+          game.scoreboardDirty = true;
+        }
+
+        if (bow.teleportState.fadeTimer > 0) {
+          bow.teleportState.fadeTimer = Math.max(0, bow.teleportState.fadeTimer - dt);
+          const alpha = (bow.teleportState.fadeTimer / 0.14) * 0.72;
+          comfortSphere.visible = renderer.xr.isPresenting && alpha > 0.01;
+          comfortSphere.material.opacity = alpha;
+          teleportFadeEl.style.opacity = renderer.xr.isPresenting ? '0' : alpha.toFixed(2);
+        } else {
+          comfortSphere.visible = false;
+          teleportFadeEl.style.opacity = '0';
+        }
+
+        if (renderer.xr.isPresenting) bow.updateVRControls();
+        else updateDesktop(dt);
+
+        arena.updateArena(dt, game.elapsed, camera);
+        enemies.updateEnemies(dt, game.trialOver, camera);
+        bow.updateArrows(dt, game.elapsed);
+        modes.update(dt);
+
+        sound.updateListener(camera);
+        sound.updateAmbient(dt, game.mode);
+
+        fpsFrames++;
+        fpsAccum += dt;
+        if (fpsAccum >= 0.5) {
+          domRefs.hudFpsEl.textContent = `FPS: ${Math.round(fpsFrames / fpsAccum)}`;
+          domRefs.hudCallsEl.textContent = `Draws: ${renderer.info.render.calls}`;
+          fpsFrames = 0;
+          fpsAccum = 0;
+        }
+
+        renderer.render(scene, camera);
       }
 
-      _raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-      _raycaster.far = 14;
-      const hits = _raycaster.intersectObjects(modes.menuButtons.map((b) => b.mesh), false);
-      const hitBtn = hits.length > 0 ? modes.menuButtons.find((b) => b.mesh === hits[0].object) : null;
-      modes.setHoverStates(hitBtn, null);
+      renderer.setAnimationLoop(animate);
     }
 
-    function animate(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      const game = modes.game;
-      game.elapsed += dt;
-      const cfg = MODE_CONFIG[game.mode];
-
-      skyUniforms.uTime.value = game.elapsed;
-      game.eclipseBlend = lerp(game.eclipseBlend, cfg.eclipseTarget, dt * 1.4);
-      skyUniforms.uEclipse.value = game.eclipseBlend;
-      fog.color.setHex(0x24143e).lerp(_colorB.setHex(0x10071d), game.eclipseBlend);
-
-      if (cfg.duration !== null && !game.trialOver) {
-        game.timeLeft -= dt;
-        if (game.timeLeft <= 10 && Math.ceil(game.timeLeft) < game.lastCountdownBeep && game.timeLeft > 0) {
-          game.lastCountdownBeep = Math.ceil(game.timeLeft);
-          sound.playUiClick(true);
-        }
-        if (game.timeLeft <= 0) {
-          game.timeLeft = 0;
-          game.trialOver = true;
-          sound.playModeFanfare(true);
-          enemies.clearTargets();
-        }
-        game.scoreboardDirty = true;
-      }
-
-      if (bow.teleportState.fadeTimer > 0) {
-        bow.teleportState.fadeTimer = Math.max(0, bow.teleportState.fadeTimer - dt);
-        const alpha = (bow.teleportState.fadeTimer / 0.14) * 0.72;
-        comfortSphere.visible = renderer.xr.isPresenting && alpha > 0.01;
-        comfortSphere.material.opacity = alpha;
-        teleportFadeEl.style.opacity = renderer.xr.isPresenting ? '0' : alpha.toFixed(2);
-      } else {
-        comfortSphere.visible = false;
-        teleportFadeEl.style.opacity = '0';
-      }
-
-      if (renderer.xr.isPresenting) bow.updateVRControls();
-      else updateDesktop(dt);
-
-      arena.updateArena(dt, game.elapsed, camera);
-      enemies.updateEnemies(dt, game.trialOver, camera);
-      bow.updateArrows(dt, game.elapsed);
-      modes.update(dt);
-
-      sound.updateListener(camera);
-      sound.updateAmbient(dt, game.mode);
-
-      fpsFrames++;
-      fpsAccum += dt;
-      if (fpsAccum >= 0.5) {
-        domRefs.hudFpsEl.textContent = `FPS: ${Math.round(fpsFrames / fpsAccum)}`;
-        domRefs.hudCallsEl.textContent = `Draws: ${renderer.info.render.calls}`;
-        fpsFrames = 0;
-        fpsAccum = 0;
-      }
-
-      renderer.render(scene, camera);
-    }
-
-    renderer.setAnimationLoop(animate);
+    bootstrap().catch((err) => {
+      enterDesktopBtn.textContent = 'Launch Failed — See Diagnostic Banner';
+      showDiagnosticError(err);
+    });
   </script>
 </body>
 </html>

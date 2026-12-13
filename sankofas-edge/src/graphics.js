@@ -58,7 +58,12 @@ export function applyFresnelRim(material, rimColorHex = 0xf5c542, power = 2.8, s
 const texLoader = new THREE.TextureLoader();
 
 export function loadTexture(url, isColor = true, repeatX = 1, repeatY = 1) {
-  const tex = texLoader.load(url);
+  const tex = texLoader.load(
+    url,
+    undefined,
+    undefined,
+    () => console.warn(`[Sankofa's Edge] Texture failed to load, using material fallback: ${url}`)
+  );
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.anisotropy = 4;
   if (repeatX !== 1 || repeatY !== 1) {
@@ -109,9 +114,47 @@ dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 const gltfLoader = new GLTFLoader();
 gltfLoader.setDRACOLoader(dracoLoader);
 
-export function loadDracoGlb(url) {
+export function loadDracoGlb(url, fallbackFactory = null, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
-    gltfLoader.load(url, (gltf) => resolve(gltf.scene), undefined, reject);
+    let settled = false;
+    const finishFallback = (reason) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      console.warn(`[Sankofa's Edge] GLB fallback used for ${url}:`, reason);
+      if (typeof fallbackFactory === 'function') {
+        resolve(fallbackFactory());
+      } else {
+        resolve(new THREE.Group());
+      }
+    };
+
+    const timer = setTimeout(() => finishFallback(`timeout after ${timeoutMs}ms`), timeoutMs);
+
+    try {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(gltf.scene);
+        },
+        undefined,
+        (err) => {
+          if (typeof fallbackFactory === 'function') {
+            finishFallback(err?.message || err);
+          } else {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(err);
+          }
+        }
+      );
+    } catch (err) {
+      finishFallback(err?.message || err);
+    }
   });
 }
 
@@ -245,15 +288,27 @@ export async function initGraphics() {
   playerRig.add(camera);
 
   // True HDRI Image-Based Lighting (IBL) via RGBELoader + PMREMGenerator
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  new RGBELoader().load('./textures/sky_twilight.hdr', (hdrTex) => {
-    const envMap = pmrem.fromEquirectangular(hdrTex).texture;
-    scene.environment = envMap;
-    scene.environmentIntensity = 1.15;
-    hdrTex.dispose();
-    pmrem.dispose();
-  });
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    new RGBELoader().load(
+      './textures/sky_twilight.hdr',
+      (hdrTex) => {
+        const envMap = pmrem.fromEquirectangular(hdrTex).texture;
+        scene.environment = envMap;
+        scene.environmentIntensity = 1.15;
+        hdrTex.dispose();
+        pmrem.dispose();
+      },
+      undefined,
+      (err) => {
+        console.warn("[Sankofa's Edge] HDRI sky failed to load, continuing with hemisphere/directional lighting:", err);
+        pmrem.dispose();
+      }
+    );
+  } catch (err) {
+    console.warn("[Sankofa's Edge] PMREM/RGBELoader skipped:", err);
+  }
 
   // Rich Indigo-Violet Bounce HemisphereLight + Warm Soft-Shadow Sun Light
   const hemiLight = new THREE.HemisphereLight(0xa78bfa, 0xe09638, 1.35);

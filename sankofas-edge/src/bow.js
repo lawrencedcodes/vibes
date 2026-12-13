@@ -42,11 +42,52 @@ export async function createBowSystem({
   enemies,
   modes,
 }) {
-  const [bowGlb, arrowGlb, handGlb] = await Promise.all([
-    loadDracoGlb('./models/solar_bow.glb'),
-    loadDracoGlb('./models/solar_arrow.glb'),
-    loadDracoGlb('./models/gauntlet_hand.glb'),
+  const fallbackBow = () => {
+    const g = new THREE.Group();
+    const matObs = new THREE.MeshStandardMaterial({ name: 'Obsidian', color: 0x221933, roughness: 0.4, metalness: 0.45 });
+    const matGold = new THREE.MeshStandardMaterial({ name: 'Gold', color: 0xf5c542, roughness: 0.25, metalness: 0.85 });
+    const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.3, 10), matObs);
+    g.add(riser);
+    for (const dir of [1, -1]) {
+      const limb = new THREE.Group();
+      limb.name = dir === 1 ? 'UpperLimb' : 'LowerLimb';
+      limb.position.set(0, dir * 0.15, 0.015);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.016, 0.44, 8), matGold);
+      bar.position.set(0, dir * 0.22, 0.04);
+      const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.02, 0), new THREE.MeshBasicMaterial({ color: 0xffe484 }));
+      tip.name = dir === 1 ? 'UpperTip' : 'LowerTip';
+      tip.position.set(0, dir * 0.44, 0.07);
+      limb.add(bar, tip);
+      g.add(limb);
+    }
+    return g;
+  };
+  const fallbackArrow = () => {
+    const g = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.7, 6), new THREE.MeshBasicMaterial({ color: 0xffdf70 }));
+    shaft.rotation.x = Math.PI / 2;
+    shaft.position.z = 0.35;
+    const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.025, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    head.position.z = 0.72;
+    g.add(shaft, head);
+    return g;
+  };
+  const fallbackHand = () => {
+    const g = new THREE.Group();
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), new THREE.MeshStandardMaterial({ color: 0x6f4128, roughness: 0.6 }));
+    palm.scale.set(0.4, 0.9, 1.0);
+    g.add(palm);
+    return g;
+  };
+
+  const glbResults = await Promise.allSettled([
+    loadDracoGlb('./models/solar_bow.glb', fallbackBow),
+    loadDracoGlb('./models/solar_arrow.glb', fallbackArrow),
+    loadDracoGlb('./models/gauntlet_hand.glb', fallbackHand),
   ]);
+  const bowGlb = glbResults[0].status === 'fulfilled' ? glbResults[0].value : fallbackBow();
+  const arrowGlb = glbResults[1].status === 'fulfilled' ? glbResults[1].value : fallbackArrow();
+  const handGlb = glbResults[2].status === 'fulfilled' ? glbResults[2].value : fallbackHand();
 
   // Enhance Solar Bow with Fresnel rim-light shader
   bowGlb.traverse((child) => {
