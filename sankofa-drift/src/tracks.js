@@ -54,6 +54,7 @@ import {
   goldGlowMat,
   globalShaderTime,
   createSelectiveGlowSprite,
+  createInstancedContactShadows,
   applyVerticalVertexAO,
   spawnSpark,
   spawnVoxelBurst,
@@ -538,16 +539,21 @@ function createRoadPBRMaterial(stage) {
   // Lift brightness so PBR albedo multiplies into rich, readable surface instead of mud
   tintHex.lerp(_color.setHex(0xffffff), 0.58);
 
+  const usePaverPBR =
+    (stage.theme === 'meroe' || stage.theme === 'victoria' || stage.theme === 'caldera') &&
+    extraMaps.paver_roughness &&
+    extraMaps.paver_normal;
+
   const roadMat = new THREE.MeshStandardMaterial({
     color: tintHex,
     map: getRepeatedTex(pbr.albedo, repeatX, repeatY),
-    normalMap: getRepeatedTex(pbr.normal, repeatX, repeatY),
-    normalScale: new THREE.Vector2(stage.theme === 'kilimanjaro' ? 0.55 : 0.9, stage.theme === 'kilimanjaro' ? 0.55 : 0.9),
-    roughnessMap: getRepeatedTex(pbr.roughness, repeatX, repeatY),
+    normalMap: getRepeatedTex(usePaverPBR ? extraMaps.paver_normal : pbr.normal, repeatX, repeatY),
+    normalScale: new THREE.Vector2(stage.theme === 'kilimanjaro' ? 0.55 : 0.95, stage.theme === 'kilimanjaro' ? 0.55 : 0.95),
+    roughnessMap: getRepeatedTex(usePaverPBR ? extraMaps.paver_roughness : pbr.roughness, repeatX, repeatY),
     aoMap: pbr.ao ? getRepeatedTex(pbr.ao, repeatX, repeatY) : null,
-    aoMapIntensity: 0.5,
-    roughness: stage.theme === 'victoria' ? 0.34 : stage.theme === 'kilimanjaro' ? 0.28 : stage.roadRoughness ?? 0.74,
-    metalness: stage.theme === 'kilimanjaro' ? 0.26 : stage.roadMetalness ?? 0.16,
+    aoMapIntensity: 0.55,
+    roughness: usePaverPBR ? 0.92 : stage.theme === 'kilimanjaro' ? 0.26 : stage.roadRoughness ?? 0.72,
+    metalness: stage.theme === 'kilimanjaro' ? 0.28 : stage.theme === 'meroe' ? 0.22 : stage.roadMetalness ?? 0.16,
     vertexColors: true,
     side: THREE.DoubleSide,
   });
@@ -625,13 +631,26 @@ function createRoadPBRMaterial(stage) {
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        // Specular wet puddles / icy polish sheen + polished center rail
+        // High-contrast glossy/matte surface storytelling:
+        // Polished stone pavers & damp reflection patches (0.20-0.32) vs. matte tire rubber & dusty shoulders (0.85-0.95)
         float wetWave = sin(vRoadUv.y * 72.0 + vRoadUv.x * 18.0) * 0.5 + 0.5;
+        float skidBand = clamp(
+          smoothstep(0.055, 0.0, abs(vRoadUv.x - 0.27)) +
+          smoothstep(0.055, 0.0, abs(vRoadUv.x - 0.36)) +
+          smoothstep(0.055, 0.0, abs(vRoadUv.x - 0.64)) +
+          smoothstep(0.055, 0.0, abs(vRoadUv.x - 0.73)),
+          0.0, 1.0
+        );
+        float shoulderDust = smoothstep(0.39, 0.48, abs(vRoadUv.x - 0.5));
         if (uIsWet > 0.5) {
-          roughnessFactor = mix(roughnessFactor, 0.14, smoothstep(0.55, 0.88, wetWave) * 0.68);
+          roughnessFactor = mix(roughnessFactor, 0.20, smoothstep(0.45, 0.85, wetWave) * 0.72);
+        } else {
+          roughnessFactor = mix(roughnessFactor, 0.26, smoothstep(0.58, 0.90, wetWave) * 0.42);
         }
+        roughnessFactor = mix(roughnessFactor, 0.89, skidBand * 0.65);
+        roughnessFactor = mix(roughnessFactor, 0.93, shoulderDust * 0.82);
         float centerGloss = smoothstep(0.018, 0.010, abs(vRoadUv.x - 0.5));
-        roughnessFactor = mix(roughnessFactor, 0.16, centerGloss);`
+        roughnessFactor = mix(roughnessFactor, 0.18, centerGloss);`
       );
   };
 
@@ -1302,6 +1321,9 @@ export function buildStageEnvironment(stageIndex, customStageOverride = null) {
 
   // 8. Stage-Specific Sculpted African Biome Landmarks (InstancedMesh for 72–90 FPS)
   buildStageBiomeProps(currentStage, hw);
+
+  // 8B. World-Density Trackside Micro-Clutter, City Blocks, Monorails, Skylines & Contact Shadows
+  buildTracksideClutterAndSkylines(currentStage, hw);
 
   // 9 & 10. Instanced Crystalline Adinkra Holo-Pickups & High-Altitude Aerial Shortcut Decks
   const gateFractions = [0.14, 0.38, 0.64, 0.86];
@@ -2714,6 +2736,384 @@ export function buildStageBiomeProps(stage, hw) {
   motes.userData.isBlizzard = isNight && isSnow;
   waterfallParticles = motes;
   stageGroup.add(motes);
+}
+
+// ---------------------------------------------------------------------------
+// World-Density Pass: Trackside Micro-Clutter, City Blocks, Monorails,
+// Biome Clusters, Road Studs, Horizon Skylines & Batched Contact Shadows
+// ---------------------------------------------------------------------------
+function buildTracksideClutterAndSkylines(stage, hw) {
+  const stPbr = pbrSets.stone_relief;
+  const gldPbr = pbrSets.gold_metal;
+  const volPbr = pbrSets.volcanic;
+  const shadowEntries = [];
+
+  const registerShadow = (x, y, z, sx, sz = sx, yaw = 0) => {
+    shadowEntries.push({ x, y: y + 0.03, z, sx, sz, yaw });
+  };
+
+  // Helper to place an array of transforms into an InstancedMesh safely
+  const makeInstanced = (geo, mat, matrices, isShared = false, castShad = false, recShad = true) => {
+    if (!geo || !matrices || matrices.length === 0) return null;
+    const mesh = new THREE.InstancedMesh(geo, mat, matrices.length);
+    for (let i = 0; i < matrices.length; i++) {
+      mesh.setMatrixAt(i, matrices[i]);
+    }
+    mesh.count = matrices.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = castShad;
+    mesh.receiveShadow = recShad;
+    if (isShared) mesh.userData.sharedGeo = true;
+    stageGroup.add(mesh);
+    return mesh;
+  };
+
+  const buildTransform = (x, y, z, yaw, sx = 1, sy = sx, sz = sx) => {
+    const m = new THREE.Matrix4();
+    _v1.set(x, y, z);
+    _q1.setFromAxisAngle(_up, yaw);
+    _v2.set(sx, sy, sz);
+    m.compose(_v1, _q1, _v2);
+    return m;
+  };
+
+  // 1. Recessed Glowing Road-Stud Reflectors (Cat's Eyes along curve edges, 1 draw call)
+  const studMats = [];
+  const studStep = 5;
+  for (let i = 0; i < TRACK_SAMPLES; i += studStep) {
+    const p = trackPts[i];
+    const b = trackBinormals[i];
+    const n = trackNormals[i];
+    const t = trackTangents[i];
+    const yaw = Math.atan2(t.x, t.z);
+    for (const side of [-1, 1]) {
+      const sx = p.x + b.x * side * (hw - 0.35) + n.x * 0.05;
+      const sy = p.y + b.y * side * (hw - 0.35) + n.y * 0.05;
+      const sz = p.z + b.z * side * (hw - 0.35) + n.z * 0.05;
+      studMats.push(buildTransform(sx, sy, sz, yaw, 1, 1, 1));
+    }
+  }
+  const studGeo = new THREE.BoxGeometry(0.28, 0.08, 0.42);
+  const studMat = new THREE.MeshBasicMaterial({
+    color: stage.theme === 'kilimanjaro' || stage.theme === 'victoria' ? 0x38bdf8 : 0xf5c542,
+  });
+  stageMaterials.push(studMat);
+  makeInstanced(studGeo, studMat, studMats, false, false, false);
+
+  // 2. Trackside Pit-Lane & Street-Level Micro-Clutter (pit_clutter_pack.glb — 4 draw calls)
+  const bollardGeo = getModelSubmesh('pit_clutter_pack', 'bollard');
+  const cratesGeo = getModelSubmesh('pit_clutter_pack', 'crates');
+  const planterGeo = getModelSubmesh('pit_clutter_pack', 'planter');
+  const chevronGeo = getModelSubmesh('pit_clutter_pack', 'chevron');
+
+  const bollardTransforms = [];
+  const crateTransforms = [];
+  const planterTransforms = [];
+  const chevronTransforms = [];
+
+  for (let i = 0; i < TRACK_SAMPLES; i += 4) {
+    const p = trackPts[i];
+    const b = trackBinormals[i];
+    const t = trackTangents[i];
+    const yaw = Math.atan2(t.x, t.z);
+    const inPitZone = i >= TRACK_SAMPLES - 28 || i <= 22;
+    const rollMag = Math.abs(trackRolls[i] || 0);
+
+    for (const side of [-1, 1]) {
+      const edgeDist = hw + 2.35;
+      const wx = p.x + b.x * side * edgeDist;
+      const wy = p.y + b.y * side * edgeDist;
+      const wz = p.z + b.z * side * edgeDist;
+      const faceInYaw = yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+
+      if (inPitZone) {
+        if (i % 8 === 0) {
+          bollardTransforms.push(buildTransform(wx, wy, wz, yaw, 1.0));
+          registerShadow(wx, wy, wz, 3.6, 1.4, yaw);
+        } else {
+          const cx = p.x + b.x * side * (hw + 4.4);
+          const cz = p.z + b.z * side * (hw + 4.4);
+          if (isClearOfTrack(cx, cz, hw + 2.6)) {
+            crateTransforms.push(buildTransform(cx, wy, cz, faceInYaw, 1.05));
+            registerShadow(cx, wy, cz, 4.4, 2.4, faceInYaw);
+          }
+        }
+      } else if (rollMag > 0.075 && Math.sign(trackRolls[i]) === -side && i % 8 === 0) {
+        // Outer curve apex: reflective turn chevron gantry
+        const gx = p.x + b.x * side * (hw + 2.6);
+        const gz = p.z + b.z * side * (hw + 2.6);
+        if (isClearOfTrack(gx, gz, hw + 1.8)) {
+          chevronTransforms.push(buildTransform(gx, wy, gz, yaw + Math.PI, 1.15));
+          registerShadow(gx, wy, gz, 3.2, 1.3, yaw);
+        }
+      } else if (i % 16 === 0) {
+        // Concrete palm/fern jersey planters along straightaways
+        const px = p.x + b.x * side * (hw + 2.8);
+        const pz = p.z + b.z * side * (hw + 2.8);
+        if (isClearOfTrack(px, pz, hw + 2.0)) {
+          planterTransforms.push(buildTransform(px, wy, pz, yaw, 1.05));
+          registerShadow(px, wy, pz, 3.0, 1.8, yaw);
+        }
+      } else if (i % 20 === 4 && side === 1) {
+        const bx = p.x + b.x * side * (hw + 3.4);
+        const bz = p.z + b.z * side * (hw + 3.4);
+        if (isClearOfTrack(bx, bz, hw + 2.2)) {
+          bollardTransforms.push(buildTransform(bx, wy, bz, yaw, 0.95));
+          registerShadow(bx, wy, bz, 3.2, 1.3, yaw);
+        }
+      }
+    }
+  }
+
+  const hazardMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: extraMaps.hazard_chevron || hazardStripeTex,
+    roughness: 0.42,
+    metalness: 0.22,
+    vertexColors: Boolean(bollardGeo),
+  });
+  const crateMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    map: gldPbr?.albedo ? getRepeatedTex(gldPbr.albedo, 1, 1) : null,
+    normalMap: gldPbr?.normal ? getRepeatedTex(gldPbr.normal, 1, 1) : null,
+    roughness: 0.48,
+    metalness: 0.42,
+    vertexColors: Boolean(cratesGeo),
+  });
+  const planterMat = new THREE.MeshStandardMaterial({
+    color: stage.theme === 'kilimanjaro' ? 0x64748b : 0x2d7a47,
+    map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 1, 1) : null,
+    normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 1, 1) : null,
+    roughness: 0.78,
+    metalness: 0.08,
+    vertexColors: Boolean(planterGeo),
+  });
+  const chevronMat = new THREE.MeshStandardMaterial({
+    color: 0xffd564,
+    map: extraMaps.hazard_chevron || hazardStripeTex,
+    emissive: 0xf59e0b,
+    emissiveIntensity: stage.isNightStorm ? 1.1 : 0.48,
+    roughness: 0.28,
+    metalness: 0.35,
+    vertexColors: Boolean(chevronGeo),
+  });
+  stageMaterials.push(hazardMat, crateMat, planterMat, chevronMat);
+
+  makeInstanced(bollardGeo, hazardMat, bollardTransforms, true, false, true);
+  makeInstanced(cratesGeo, crateMat, crateTransforms, true, false, true);
+  makeInstanced(planterGeo, planterMat, planterTransforms, true, false, true);
+  makeInstanced(chevronGeo, chevronMat, chevronTransforms, true, false, true);
+
+  // 3. Multi-Story Afrofuturist City Blocks & Storefronts (afro_city_block.glb — 3 draw calls)
+  const cityFacadeGeo = getModelSubmesh('afro_city_block', 'facade');
+  const cityWinGeo = getModelSubmesh('afro_city_block', 'windows');
+  const citySignGeo = getModelSubmesh('afro_city_block', 'neon_sign');
+
+  if (cityFacadeGeo && cityWinGeo && citySignGeo) {
+    const cityTransforms = [];
+    const cityStep = stage.theme === 'meroe' ? 12 : 44;
+    for (let i = 0; i < TRACK_SAMPLES; i += cityStep) {
+      const p = trackPts[i];
+      const b = trackBinormals[i];
+      const t = trackTangents[i];
+      const trackYaw = Math.atan2(t.x, t.z);
+      const sides = stage.theme === 'meroe' ? [-1, 1] : [i % 88 === 0 ? 1 : -1];
+      for (const side of sides) {
+        const dist = hw + (stage.theme === 'meroe' ? 16.5 + (i % 3) * 5.2 : 24.0);
+        const cx = p.x + b.x * side * dist;
+        const cz = p.z + b.z * side * dist;
+        if (!isClearOfTrack(cx, cz, hw + 11.5)) continue;
+        const sy = 0.82 + ((i * 17) % 10) * 0.075;
+        const sxz = 0.92 + ((i * 13) % 6) * 0.08;
+        const faceYaw = trackYaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+        const baseY = stage.theme === 'meroe' ? -5.0 : p.y - 6.5;
+        cityTransforms.push(buildTransform(cx, baseY, cz, faceYaw, sxz, sy, sxz));
+        registerShadow(cx, baseY, cz, 17.5 * sxz, 14.5 * sxz, faceYaw);
+      }
+    }
+
+    const facadeMat = new THREE.MeshStandardMaterial({
+      color: stage.theme === 'meroe' ? 0xcbb69b : 0x94a3b8,
+      map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 2, 3) : null,
+      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 2, 3) : null,
+      roughnessMap: stPbr?.roughness ? getRepeatedTex(stPbr.roughness, 2, 3) : null,
+      roughness: 0.66,
+      metalness: 0.22,
+      vertexColors: true,
+    });
+    const winTex = extraMaps.building_windows || null;
+    const windowsMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      map: winTex,
+      emissive: new THREE.Color(stage.isNightStorm ? 0xffd580 : 0xffe4b5),
+      emissiveMap: winTex,
+      emissiveIntensity: stage.isNightStorm ? 1.45 : 0.72,
+      roughness: 0.16,
+      metalness: 0.65,
+    });
+    const signMat = new THREE.MeshBasicMaterial({
+      color: stage.theme === 'kilimanjaro' ? 0x38bdf8 : stage.theme === 'victoria' ? 0x2dd4bf : 0xf5c542,
+    });
+    stageMaterials.push(facadeMat, windowsMat, signMat);
+
+    makeInstanced(cityFacadeGeo, facadeMat, cityTransforms, true, false, true);
+    makeInstanced(cityWinGeo, windowsMat, cityTransforms, true, false, false);
+    makeInstanced(citySignGeo, signMat, cityTransforms, true, false, false);
+  }
+
+  // 4. Elevated Monorail & Twin-Pylon Suspension Bridges (monorail_bridge.glb — 2 draw calls)
+  const monoStructGeo = getModelSubmesh('monorail_bridge', 'structure');
+  const monoGlowGeo = getModelSubmesh('monorail_bridge', 'rail_glow');
+  if (monoStructGeo && monoGlowGeo) {
+    const bridgeFractions = stage.theme === 'meroe' ? [0.11, 0.34, 0.61, 0.84] : [0.22, 0.76];
+    const bridgeTransforms = [];
+    for (const f of bridgeFractions) {
+      const idx = Math.floor(f * TRACK_SAMPLES) % TRACK_SAMPLES;
+      const p = trackPts[idx];
+      const t = trackTangents[idx];
+      const yaw = Math.atan2(t.x, t.z);
+      bridgeTransforms.push(buildTransform(p.x, p.y - 4.5, p.z, yaw, 1.08));
+    }
+    const monoStructMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 2, 2) : null,
+      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 2, 2) : null,
+      roughness: 0.42,
+      metalness: 0.52,
+      vertexColors: true,
+    });
+    const monoGlowMat = new THREE.MeshBasicMaterial({
+      color: stage.theme === 'caldera' ? 0xf97316 : 0x38bdf8,
+    });
+    stageMaterials.push(monoStructMat, monoGlowMat);
+    makeInstanced(monoStructGeo, monoStructMat, bridgeTransforms, true, false, true);
+    makeInstanced(monoGlowGeo, monoGlowMat, bridgeTransforms, true, false, false);
+  }
+
+  // 5. Biome-Specific Clutter Clusters (2 draw calls per non-Meroë biome)
+  const biomeClusterTransforms = [];
+  for (let i = 0; i < TRACK_SAMPLES; i += 18) {
+    const p = trackPts[i];
+    const b = trackBinormals[i];
+    const t = trackTangents[i];
+    const yaw = Math.atan2(t.x, t.z);
+    const side = (i / 18) % 2 === 0 ? 1 : -1;
+    const dist = hw + 9.5 + ((i * 7) % 8);
+    const bx = p.x + b.x * side * dist;
+    const bz = p.z + b.z * side * dist;
+    if (!isClearOfTrack(bx, bz, hw + 5.8)) continue;
+    const baseY = stage.theme === 'victoria' ? p.y - 1.2 : stage.theme === 'kilimanjaro' ? p.y - 2.2 : p.y - 2.8;
+    const faceYaw = yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    biomeClusterTransforms.push(buildTransform(bx, baseY, bz, faceYaw, 1.15));
+    registerShadow(bx, baseY, bz, 8.4, 6.2, faceYaw);
+  }
+
+  if (stage.theme === 'serengeti') {
+    const ruinStoneGeo = getModelSubmesh('serengeti_ruins', 'stone');
+    const ruinCanopyGeo = getModelSubmesh('serengeti_ruins', 'canopy');
+    const ruinStoneMat = new THREE.MeshStandardMaterial({
+      color: 0xd6a66c,
+      map: stPbr?.albedo ? getRepeatedTex(stPbr.albedo, 1, 1) : null,
+      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 1, 1) : null,
+      roughness: 0.84,
+      metalness: 0.06,
+      vertexColors: true,
+    });
+    const canopyMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      roughness: 0.88,
+      metalness: 0.02,
+      vertexColors: true,
+    });
+    stageMaterials.push(ruinStoneMat, canopyMat);
+    makeInstanced(ruinStoneGeo, ruinStoneMat, biomeClusterTransforms, true);
+    makeInstanced(ruinCanopyGeo, canopyMat, biomeClusterTransforms, true);
+  } else if (stage.theme === 'kilimanjaro') {
+    const statGeo = getModelSubmesh('alpine_station', 'station');
+    const fenceGeo = getModelSubmesh('alpine_station', 'fence');
+    const statMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.36,
+      metalness: 0.45,
+      vertexColors: true,
+    });
+    const fenceMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      roughness: 0.65,
+      metalness: 0.15,
+      vertexColors: true,
+    });
+    stageMaterials.push(statMat, fenceMat);
+    makeInstanced(statGeo, statMat, biomeClusterTransforms, true);
+    makeInstanced(fenceGeo, fenceMat, biomeClusterTransforms, true);
+  } else if (stage.theme === 'victoria') {
+    const woodGeo = getModelSubmesh('victoria_walkway', 'wood');
+    const mossGeo = getModelSubmesh('victoria_walkway', 'moss_rock');
+    const woodMat = new THREE.MeshStandardMaterial({
+      color: 0x7c4a26,
+      map: pbrSets.bark?.albedo ? getRepeatedTex(pbrSets.bark.albedo, 1, 1) : null,
+      normalMap: pbrSets.bark?.normal ? getRepeatedTex(pbrSets.bark.normal, 1, 1) : null,
+      roughness: 0.62,
+      metalness: 0.05,
+      vertexColors: true,
+    });
+    const mossMat = new THREE.MeshStandardMaterial({
+      color: 0x2f6b48,
+      normalMap: stPbr?.normal ? getRepeatedTex(stPbr.normal, 1, 1) : null,
+      roughness: 0.28,
+      metalness: 0.12,
+      vertexColors: true,
+    });
+    stageMaterials.push(woodMat, mossMat);
+    makeInstanced(woodGeo, woodMat, biomeClusterTransforms, true);
+    makeInstanced(mossGeo, mossMat, biomeClusterTransforms, true);
+  } else if (stage.theme === 'caldera') {
+    const rigGeo = getModelSubmesh('caldera_rig', 'rig');
+    const heatGeo = getModelSubmesh('caldera_rig', 'heat_glow');
+    const rigMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      map: volPbr?.albedo ? getRepeatedTex(volPbr.albedo, 1, 1) : null,
+      normalMap: volPbr?.normal ? getRepeatedTex(volPbr.normal, 1, 1) : null,
+      roughness: 0.52,
+      metalness: 0.58,
+      vertexColors: true,
+    });
+    const heatMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+    stageMaterials.push(rigMat, heatMat);
+    makeInstanced(rigGeo, rigMat, biomeClusterTransforms, true);
+    makeInstanced(heatGeo, heatMat, biomeClusterTransforms, true, false, false);
+  }
+
+  // 6. Distant Layered Atmospheric Skyline / Mountain Silhouette Ring (1 draw call)
+  const horizonTransforms = [];
+  const horizonCount = 48;
+  for (let i = 0; i < horizonCount; i++) {
+    const ang = (i / horizonCount) * Math.PI * 2;
+    const rad = 285 + (i % 4) * 34;
+    const hx = 75 + Math.cos(ang) * rad;
+    const hz = Math.sin(ang) * rad;
+    const hScaleY = stage.theme === 'meroe' ? 42 + (i % 5) * 26 : 55 + (i % 4) * 32;
+    const hScaleXZ = stage.theme === 'meroe' ? 18 + (i % 3) * 9 : 46 + (i % 3) * 18;
+    horizonTransforms.push(buildTransform(hx, hScaleY * 0.42 - 12, hz, ang, hScaleXZ, hScaleY, hScaleXZ));
+  }
+  const horizonGeo =
+    stage.theme === 'meroe'
+      ? new THREE.BoxGeometry(1, 1, 1)
+      : new THREE.ConeGeometry(0.95, 1.0, 5);
+  const horizonMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(stage.fogColor).lerp(_color.setHex(stage.theme === 'meroe' ? 0x334155 : 0x475569), 0.45),
+    roughness: 0.92,
+    metalness: 0.08,
+  });
+  stageMaterials.push(horizonMat);
+  makeInstanced(horizonGeo, horizonMat, horizonTransforms, false, false, false);
+
+  // 7. Single-Draw-Call Batched Radial AO Contact Shadows beneath all placed props
+  const shadowMesh = createInstancedContactShadows(shadowEntries, 0.62);
+  if (shadowMesh) {
+    stageMaterials.push(shadowMesh.material);
+    stageGroup.add(shadowMesh);
+  }
 }
 
 export function updateStageAnimations(dt, nowMs) {

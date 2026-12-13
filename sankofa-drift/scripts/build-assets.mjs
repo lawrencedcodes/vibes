@@ -274,6 +274,57 @@ async function buildFoliageAndCurbAtlases() {
     ['kente_curb_albedo.webp', kenteSvg, false],
   ];
 
+  // Recessed interior parallax office/apartment window lighting map (512x512)
+  const winCells = [];
+  winCells.push('<rect width="512" height="512" fill="#090c14" />');
+  const cols = 8;
+  const rows = 10;
+  const cellW = 512 / cols;
+  const cellH = 512 / rows;
+  const litPalette = ['#ffe4a8', '#ffd07a', '#f6ad55', '#bae6fd', '#38bdf8', '#fde68a'];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const seed = (r * 31 + c * 17 + r * c * 7) % 100;
+      const x = c * cellW + 5;
+      const y = r * cellH + 5;
+      const w = cellW - 10;
+      const h = cellH - 10;
+      if (seed < 26) {
+        // Dark unlit room with subtle cool sky glass reflection
+        winCells.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#111827" />`);
+        winCells.push(`<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h * 0.35}" fill="#1e293b" opacity="0.6" />`);
+      } else {
+        const col = litPalette[seed % litPalette.length];
+        const op = (0.55 + ((seed * 13) % 45) / 100).toFixed(2);
+        // Faux interior parallax: bright ceiling band, warm mid room, darker sill/blinds
+        winCells.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${col}" opacity="${op}" />`);
+        winCells.push(`<rect x="${x}" y="${y}" width="${w}" height="${(h * 0.24).toFixed(1)}" fill="#ffffff" opacity="0.32" />`);
+        winCells.push(`<rect x="${x}" y="${(y + h * 0.72).toFixed(1)}" width="${w}" height="${(h * 0.28).toFixed(1)}" fill="#1e1b2e" opacity="0.48" />`);
+        if (seed % 3 === 0) {
+          winCells.push(`<rect x="${x}" y="${y}" width="${(w * 0.38).toFixed(1)}" height="${h}" fill="#0f172a" opacity="0.34" />`);
+        }
+      }
+      // Subtle vertical window mullion
+      winCells.push(`<rect x="${(x + w * 0.5 - 1).toFixed(1)}" y="${y}" width="2" height="${h}" fill="#090c14" opacity="0.7" />`);
+    }
+  }
+  const buildingWinSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">${winCells.join('')}</svg>`;
+
+  // Crisp yellow-and-black hazard striping & glowing chevron signage texture (512x256)
+  const hazParts = ['<rect width="512" height="256" fill="#f5c542" />'];
+  for (let i = -4; i < 14; i++) {
+    const x = i * 56;
+    hazParts.push(`<polygon points="${x},0 ${x + 28},0 ${x - 28},256 ${x - 56},256" fill="#11131a" />`);
+  }
+  hazParts.push('<rect x="0" y="0" width="512" height="12" fill="#11131a" />');
+  hazParts.push('<rect x="0" y="244" width="512" height="12" fill="#11131a" />');
+  const hazardSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">${hazParts.join('')}</svg>`;
+
+  customMaps.push(
+    ['building_windows_emissive.webp', buildingWinSvg, false],
+    ['hazard_chevron_albedo.webp', hazardSvg, false]
+  );
+
   for (const [filename, svg, hasAlpha] of customMaps) {
     const outPath = path.join(PBR_DIR, filename);
     if (await fileReady(outPath)) continue;
@@ -282,6 +333,83 @@ async function buildFoliageAndCurbAtlases() {
       .toFile(outPath);
     const st = await fs.stat(outPath);
     console.log(`  + ${filename} (${(st.size / 1024).toFixed(0)} KB)`);
+  }
+
+  // High-contrast Glossy/Matte Paver Roughness & Normal Maps (1024x1024)
+  // Polished stone tiles & damp reflection zones: 0.20-0.32; grout seams, tire rubber & dusty edges: 0.85-0.95
+  const roughPath = path.join(PBR_DIR, 'paver_highcontrast_roughness.webp');
+  const normPath = path.join(PBR_DIR, 'paver_highcontrast_normal.webp');
+  if (!(await fileReady(roughPath)) || !(await fileReady(normPath))) {
+    const S = 1024;
+    const roughBuf = Buffer.alloc(S * S);
+    const normBuf = Buffer.alloc(S * S * 3);
+    const tileW = 128;
+    const tileH = 128;
+    for (let y = 0; y < S; y++) {
+      const rowIdx = Math.floor(y / tileH);
+      const ly = y % tileH;
+      const offsetX = (rowIdx % 2) * (tileW >> 1);
+      const uY = y / S;
+      for (let x = 0; x < S; x++) {
+        const sx = (x + offsetX) % S;
+        const lx = sx % tileW;
+        const colIdx = Math.floor(sx / tileW);
+        const uX = x / S;
+
+        const edgeX = Math.min(lx, tileW - 1 - lx);
+        const edgeY = Math.min(ly, tileH - 1 - ly);
+        const isGrout = edgeX < 4 || edgeY < 4;
+        const isBevel = !isGrout && (edgeX < 9 || edgeY < 9);
+
+        // Deterministic per-tile polish variation + broad damp reflection patches
+        const tileHash = Math.sin(rowIdx * 127.1 + colIdx * 311.7) * 43758.5453;
+        const tileRand = tileHash - Math.floor(tileHash);
+        const grain = Math.sin(x * 0.37 + y * 0.29) * Math.cos(x * 0.19 - y * 0.41);
+        const dampWave = Math.sin(uX * Math.PI * 4 + Math.cos(uY * Math.PI * 6) * 0.8) * 0.5 + 0.5;
+        const edgeDust = Math.abs(uX - 0.5) > 0.42 ? (Math.abs(uX - 0.5) - 0.42) / 0.08 : 0;
+
+        let roughVal;
+        if (isGrout) {
+          roughVal = 0.90 + grain * 0.04;
+        } else if (isBevel) {
+          roughVal = 0.62 + grain * 0.06;
+        } else {
+          // Polished stone pavers (0.21-0.31) with damp sheen patches & dusty outer edges
+          const basePolish = 0.22 + tileRand * 0.11 + grain * 0.025;
+          roughVal = dampWave > 0.56 ? Math.max(0.19, basePolish - 0.05) : basePolish + 0.04;
+          roughVal = roughVal * (1 - edgeDust * 0.75) + 0.91 * (edgeDust * 0.75);
+        }
+        roughBuf[y * S + x] = Math.max(0, Math.min(255, Math.round(roughVal * 255)));
+
+        // Tangent-space normal for beveled paver joints + subtle micro-grain
+        let nx = grain * 0.04;
+        let ny = -grain * 0.04;
+        let nz = 1.0;
+        if (isBevel) {
+          if (lx < 9) nx -= 0.55;
+          else if (lx > tileW - 10) nx += 0.55;
+          if (ly < 9) ny -= 0.55;
+          else if (ly > tileH - 10) ny += 0.55;
+          nz = 0.75;
+        } else if (isGrout) {
+          nx = grain * 0.22;
+          ny = -grain * 0.22;
+          nz = 0.92;
+        }
+        const invLen = 1 / Math.hypot(nx, ny, nz);
+        const pIdx = (y * S + x) * 3;
+        normBuf[pIdx] = Math.round((nx * invLen * 0.5 + 0.5) * 255);
+        normBuf[pIdx + 1] = Math.round((ny * invLen * 0.5 + 0.5) * 255);
+        normBuf[pIdx + 2] = Math.round((nz * invLen * 0.5 + 0.5) * 255);
+      }
+    }
+    await sharp(roughBuf, { raw: { width: S, height: S, channels: 1 } })
+      .webp({ quality: 84, effort: 4 })
+      .toFile(roughPath);
+    await sharp(normBuf, { raw: { width: S, height: S, channels: 3 } })
+      .webp({ quality: 84, effort: 4 })
+      .toFile(normPath);
+    console.log('  + paver_highcontrast_roughness.webp & paver_highcontrast_normal.webp (1024x1024)');
   }
 }
 
@@ -886,6 +1014,377 @@ function buildWaterfallCliffParts() {
 }
 
 // ---------------------------------------------------------------------------
+// 4B. WORLD-DENSITY ARCHITECTURAL CLUSTERS, MONORAILS & BIOME MICRO-CLUTTER
+// ---------------------------------------------------------------------------
+function buildAfroCityBlockParts() {
+  const facadeParts = [];
+  const windowParts = [];
+  const signParts = [];
+
+  // Ground-floor colonnade plinth + arcade pillars
+  const plinth = new THREE.BoxGeometry(14.5, 4.2, 11.2);
+  plinth.translate(0, 2.1, 0);
+  facadeParts.push(plinth);
+  for (let i = -2; i <= 2; i++) {
+    const col = new THREE.BoxGeometry(0.95, 4.2, 1.15);
+    col.translate(i * 3.1, 2.1, 5.9);
+    facadeParts.push(col);
+  }
+  const colonnadeLintel = new THREE.BoxGeometry(14.9, 0.85, 2.2);
+  colonnadeLintel.translate(0, 4.35, 5.5);
+  facadeParts.push(colonnadeLintel);
+
+  // Main stepped Afrofuturist tower body + cantilevered balconies
+  const mainTower = new THREE.BoxGeometry(12.6, 22.0, 9.6);
+  mainTower.translate(0, 15.0, -0.3);
+  facadeParts.push(mainTower);
+
+  const crown = new THREE.BoxGeometry(8.8, 5.2, 7.2);
+  crown.translate(-1.2, 28.4, -0.5);
+  facadeParts.push(crown);
+
+  // Cantilevered mid-rise balcony ledges & sun-louvers
+  for (let fl = 0; fl < 4; fl++) {
+    const by = 8.4 + fl * 4.4;
+    const balc = new THREE.BoxGeometry(13.6, 0.42, 1.65);
+    balc.translate(0, by, 5.1);
+    facadeParts.push(balc);
+    const rail = new THREE.BoxGeometry(13.4, 0.72, 0.14);
+    rail.translate(0, by + 0.56, 5.82);
+    facadeParts.push(rail);
+  }
+
+  // Rooftop AC / solar condenser units & communication mast
+  for (let i = 0; i < 3; i++) {
+    const unit = new THREE.BoxGeometry(1.9, 1.35, 1.6);
+    unit.translate(2.6 + i * 1.1 - 1.5, 26.7, -1.8 + (i % 2) * 2.2);
+    facadeParts.push(unit);
+  }
+  const solarTilt = new THREE.BoxGeometry(4.8, 0.16, 3.2);
+  solarTilt.rotateX(-0.34);
+  solarTilt.translate(-1.2, 31.6, -0.4);
+  facadeParts.push(solarTilt);
+
+  // Recessed emissive window bays (front, back, left, right)
+  const winFront = new THREE.PlaneGeometry(11.4, 20.0);
+  winFront.translate(0, 15.2, 4.56);
+  windowParts.push(winFront);
+
+  const winBack = new THREE.PlaneGeometry(11.4, 20.0);
+  winBack.rotateY(Math.PI);
+  winBack.translate(0, 15.2, -5.16);
+  windowParts.push(winBack);
+
+  const winLeft = new THREE.PlaneGeometry(8.4, 20.0);
+  winLeft.rotateY(-Math.PI / 2);
+  winLeft.translate(-6.36, 15.2, -0.3);
+  windowParts.push(winLeft);
+
+  const winRight = new THREE.PlaneGeometry(8.4, 20.0);
+  winRight.rotateY(Math.PI / 2);
+  winRight.translate(6.36, 15.2, -0.3);
+  windowParts.push(winRight);
+
+  // Storefront glowing awning strip + vertical Adinkra/neon signage blades
+  const awningGlow = new THREE.BoxGeometry(13.2, 0.36, 0.28);
+  awningGlow.translate(0, 4.35, 6.62);
+  signParts.push(awningGlow);
+
+  const bladeR = new THREE.BoxGeometry(0.28, 12.5, 1.85);
+  bladeR.translate(6.95, 16.5, 4.8);
+  signParts.push(bladeR);
+
+  const bladeL = new THREE.BoxGeometry(0.28, 8.2, 1.45);
+  bladeL.translate(-6.95, 12.2, 4.8);
+  signParts.push(bladeL);
+
+  const crownHalo = new THREE.BoxGeometry(9.2, 0.35, 7.6);
+  crownHalo.translate(-1.2, 30.85, -0.5);
+  signParts.push(crownHalo);
+
+  return {
+    facade: mergeParts(facadeParts),
+    windows: mergeParts(windowParts),
+    neon_sign: mergeParts(signParts),
+  };
+}
+
+function buildMonorailBridgeParts() {
+  const structParts = [];
+  const glowParts = [];
+
+  // Span width = 46m across the circuit (X from -23 to +23), deck at Y = 14.5m
+  const deck = new THREE.BoxGeometry(48.0, 1.6, 5.2);
+  deck.translate(0, 14.5, 0);
+  structParts.push(deck);
+
+  const keel = new THREE.BoxGeometry(46.0, 1.1, 2.8);
+  keel.translate(0, 13.3, 0);
+  structParts.push(keel);
+
+  // Twin sculpted suspension pylons at X = ±19.5
+  for (const side of [-1, 1]) {
+    const px = side * 19.5;
+    for (const pz of [-2.4, 2.4]) {
+      const leg = new THREE.BoxGeometry(1.7, 29.0, 1.5);
+      leg.translate(px, 14.5, pz);
+      structParts.push(leg);
+    }
+    const crossTop = new THREE.BoxGeometry(2.1, 1.6, 7.2);
+    crossTop.translate(px, 28.4, 0);
+    structParts.push(crossTop);
+
+    const crossMid = new THREE.BoxGeometry(1.8, 1.2, 6.6);
+    crossMid.translate(px, 21.0, 0);
+    structParts.push(crossMid);
+
+    // Stay cables from pylon apex to deck
+    for (let c = 1; c <= 3; c++) {
+      const targetX = px - side * c * 4.8;
+      const dx = targetX - px;
+      const dy = 14.9 - 28.0;
+      const len = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      for (const pz of [-2.3, 2.3]) {
+        const cable = new THREE.CylinderGeometry(0.08, 0.08, len, 6);
+        cable.rotateZ(ang - Math.PI / 2);
+        cable.translate((px + targetX) * 0.5, (28.0 + 14.9) * 0.5, pz);
+        structParts.push(cable);
+      }
+    }
+  }
+
+  // Glowing maglev guide rails & transit strip
+  for (const rz of [-2.68, 2.68]) {
+    const rail = new THREE.BoxGeometry(47.8, 0.34, 0.24);
+    rail.translate(0, 14.8, rz);
+    glowParts.push(rail);
+  }
+  const beaconL = new THREE.BoxGeometry(1.2, 0.5, 5.8);
+  beaconL.translate(-19.5, 29.4, 0);
+  const beaconR = new THREE.BoxGeometry(1.2, 0.5, 5.8);
+  beaconR.translate(19.5, 29.4, 0);
+  glowParts.push(beaconL, beaconR);
+
+  return {
+    structure: mergeParts(structParts),
+    rail_glow: mergeParts(glowParts),
+  };
+}
+
+function buildPitClutterPackParts() {
+  // 1. Yellow-and-black hazard bollard + jersey barrier cluster
+  const bollardParts = [];
+  const barrier = new THREE.BoxGeometry(2.6, 0.92, 0.58);
+  barrier.translate(0, 0.46, 0);
+  bollardParts.push(barrier);
+  for (const bx of [-1.55, 1.55]) {
+    const post = new THREE.CylinderGeometry(0.14, 0.17, 1.05, 8);
+    post.translate(bx, 0.525, 0);
+    bollardParts.push(post);
+  }
+
+  // 2. Stacked energy-cell cargo crates + power junction box + tool cart + cable conduit
+  const crateParts = [];
+  const crateA = new THREE.BoxGeometry(1.4, 1.0, 1.1);
+  crateA.translate(-0.75, 0.5, 0);
+  const crateB = new THREE.BoxGeometry(1.15, 0.85, 0.95);
+  crateB.rotateY(0.24);
+  crateB.translate(-0.68, 1.42, 0.04);
+  const juncBox = new THREE.BoxGeometry(0.85, 1.45, 0.65);
+  juncBox.translate(0.75, 0.725, -0.15);
+  const toolCart = new THREE.BoxGeometry(0.95, 0.82, 0.58);
+  toolCart.translate(1.85, 0.48, 0.22);
+  const conduit = new THREE.CylinderGeometry(0.08, 0.08, 3.2, 6);
+  conduit.rotateZ(Math.PI / 2);
+  conduit.translate(0.35, 0.08, 0.75);
+  crateParts.push(crateA, crateB, juncBox, toolCart, conduit);
+
+  // 3. Concrete jersey planter with sculpted tropical palm fronds
+  const planterParts = [];
+  const tub = new THREE.BoxGeometry(2.4, 0.72, 1.05);
+  tub.translate(0, 0.36, 0);
+  planterParts.push(tub);
+  const stem = new THREE.CylinderGeometry(0.12, 0.2, 2.2, 7);
+  stem.translate(0, 1.75, 0);
+  planterParts.push(stem);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const frond = new THREE.ConeGeometry(0.45, 1.75, 4);
+    frond.scale(1.0, 1.0, 0.22);
+    frond.rotateX(1.18);
+    frond.rotateY(a);
+    frond.translate(Math.sin(a) * 0.78, 2.65, Math.cos(a) * 0.78);
+    planterParts.push(frond);
+  }
+
+  // 4. Holographic / reflective turn chevron gantry board
+  const chevParts = [];
+  const mastL = new THREE.CylinderGeometry(0.09, 0.11, 2.4, 6);
+  mastL.translate(-1.1, 1.2, 0);
+  const mastR = new THREE.CylinderGeometry(0.09, 0.11, 2.4, 6);
+  mastR.translate(1.1, 1.2, 0);
+  const board = new THREE.BoxGeometry(2.8, 1.15, 0.16);
+  board.translate(0, 2.1, 0);
+  chevParts.push(mastL, mastR, board);
+
+  return {
+    bollard: mergeParts(bollardParts),
+    crates: mergeParts(crateParts),
+    planter: mergeParts(planterParts),
+    chevron: mergeParts(chevParts),
+  };
+}
+
+function buildSerengetiRuinsParts() {
+  const stoneParts = [];
+  const canopyParts = [];
+
+  const wall = new THREE.BoxGeometry(6.8, 2.2, 0.95);
+  wall.translate(0, 1.1, -1.2);
+  stoneParts.push(wall);
+  for (const cx of [-2.8, -0.6, 2.6]) {
+    const h = cx === -0.6 ? 4.8 : 3.4;
+    const col = new THREE.CylinderGeometry(0.42, 0.56, h, 8);
+    col.translate(cx, h * 0.5, 0.8);
+    stoneParts.push(col);
+  }
+  const lintel = new THREE.BoxGeometry(3.4, 0.65, 1.05);
+  lintel.rotateZ(0.08);
+  lintel.translate(-1.7, 3.8, 0.8);
+  stoneParts.push(lintel);
+
+  // Market canopy awning + poles
+  for (const px of [-2.2, 2.2]) {
+    for (const pz of [-1.2, 1.6]) {
+      const pole = new THREE.CylinderGeometry(0.07, 0.08, 3.2, 6);
+      pole.translate(px + 2.8, 1.6, pz);
+      canopyParts.push(pole);
+    }
+  }
+  const roof = new THREE.BoxGeometry(4.8, 0.14, 3.2);
+  roof.rotateX(0.18);
+  roof.translate(2.8, 3.25, 0.2);
+  canopyParts.push(roof);
+
+  return {
+    stone: mergeParts(stoneParts),
+    canopy: mergeParts(canopyParts),
+  };
+}
+
+function buildAlpineStationParts() {
+  const stationParts = [];
+  const fenceParts = [];
+
+  // Angled alpine research dome/shelter + radar mast
+  const hull = new THREE.CylinderGeometry(2.4, 3.0, 2.8, 8);
+  hull.translate(0, 1.4, 0);
+  const cap = new THREE.CylinderGeometry(1.2, 2.4, 1.1, 8);
+  cap.translate(0, 3.35, 0);
+  const mast = new THREE.CylinderGeometry(0.1, 0.16, 4.8, 6);
+  mast.translate(1.8, 2.4, -1.2);
+  const dish = new THREE.ConeGeometry(0.95, 0.45, 10);
+  dish.rotateX(-1.1);
+  dish.translate(1.8, 4.6, -0.9);
+  stationParts.push(hull, cap, mast, dish);
+
+  // Slatted alpine snow-fence
+  for (const fx of [-2.4, 0, 2.4]) {
+    const post = new THREE.BoxGeometry(0.16, 1.7, 0.16);
+    post.translate(fx, 0.85, 0);
+    fenceParts.push(post);
+  }
+  for (const fy of [0.55, 1.0, 1.45]) {
+    const slat = new THREE.BoxGeometry(5.4, 0.18, 0.08);
+    slat.translate(0, fy, 0.1);
+    fenceParts.push(slat);
+  }
+
+  return {
+    station: mergeParts(stationParts),
+    fence: mergeParts(fenceParts),
+  };
+}
+
+function buildVictoriaWalkwayParts() {
+  const woodParts = [];
+  const rockParts = [];
+
+  // Wooden suspension walkway deck + rope posts
+  const deck = new THREE.BoxGeometry(7.2, 0.28, 2.4);
+  deck.translate(0, 1.25, 0);
+  woodParts.push(deck);
+  for (const px of [-3.2, 0, 3.2]) {
+    for (const pz of [-1.05, 1.05]) {
+      const post = new THREE.CylinderGeometry(0.11, 0.14, 2.6, 6);
+      post.translate(px, 1.3, pz);
+      woodParts.push(post);
+    }
+  }
+  for (const rz of [-1.05, 1.05]) {
+    const rail = new THREE.CylinderGeometry(0.05, 0.05, 6.8, 6);
+    rail.rotateZ(Math.PI / 2);
+    rail.translate(0, 2.35, rz);
+    woodParts.push(rail);
+  }
+
+  // Mist-drenched mossy boulders
+  const b1 = new THREE.IcosahedronGeometry(1.7, 1);
+  b1.scale(1.3, 0.78, 1.1);
+  b1.translate(-2.4, 0.9, 2.4);
+  const b2 = new THREE.IcosahedronGeometry(1.2, 1);
+  b2.scale(1.2, 0.85, 1.0);
+  b2.translate(2.2, 0.65, -2.2);
+  rockParts.push(b1, b2);
+
+  return {
+    wood: mergeParts(woodParts),
+    moss_rock: mergeParts(rockParts),
+  };
+}
+
+function buildCalderaRigParts() {
+  const rigParts = [];
+  const glowParts = [];
+
+  // Basalt retaining wall + steel geothermal drill derrick
+  const wall = new THREE.BoxGeometry(7.6, 2.6, 1.4);
+  wall.translate(0, 1.3, -1.8);
+  rigParts.push(wall);
+
+  const base = new THREE.BoxGeometry(3.8, 1.1, 3.8);
+  base.translate(0, 0.55, 0.6);
+  rigParts.push(base);
+
+  for (const sx of [-1.4, 1.4]) {
+    for (const sz of [-1.4, 1.4]) {
+      const strut = new THREE.CylinderGeometry(0.12, 0.22, 9.6, 6);
+      strut.rotateZ(sx * 0.08);
+      strut.rotateX(-sz * 0.08);
+      strut.translate(sx * 0.75, 5.2, 0.6 + sz * 0.75);
+      rigParts.push(strut);
+    }
+  }
+  const drillPipe = new THREE.CylinderGeometry(0.32, 0.36, 9.0, 8);
+  drillPipe.translate(0, 4.8, 0.6);
+  rigParts.push(drillPipe);
+
+  // Geothermal heat vents & warning collar
+  const ventRing = new THREE.TorusGeometry(0.85, 0.16, 8, 16);
+  ventRing.rotateX(Math.PI / 2);
+  ventRing.translate(0, 1.35, 0.6);
+  const beacon = new THREE.CylinderGeometry(0.45, 0.45, 0.45, 8);
+  beacon.translate(0, 9.9, 0.6);
+  glowParts.push(ventRing, beacon);
+
+  return {
+    rig: mergeParts(rigParts),
+    heat_glow: mergeParts(glowParts),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // 5. EXPORT TO DRACO-COMPRESSED .GLB USING @gltf-transform
 // ---------------------------------------------------------------------------
 async function exportDracoGLB(io, modelName, namedGeometries) {
@@ -932,7 +1431,7 @@ async function exportDracoGLB(io, modelName, namedGeometries) {
 }
 
 async function buildSculptedGLBs() {
-  console.log('[3/4] Sculpting, AO-baking, and Draco-compressing 11 .glb models...');
+  console.log('[3/4] Sculpting, AO-baking, and Draco-compressing 18 .glb models...');
   const io = new NodeIO()
     .registerExtensions([KHRDracoMeshCompression])
     .registerDependencies({
@@ -952,6 +1451,13 @@ async function buildSculptedGLBs() {
     ['obsidian_spire', buildObsidianSpireParts],
     ['crystal_cluster', buildCrystalClusterParts],
     ['waterfall_cliff', buildWaterfallCliffParts],
+    ['afro_city_block', buildAfroCityBlockParts],
+    ['monorail_bridge', buildMonorailBridgeParts],
+    ['pit_clutter_pack', buildPitClutterPackParts],
+    ['serengeti_ruins', buildSerengetiRuinsParts],
+    ['alpine_station', buildAlpineStationParts],
+    ['victoria_walkway', buildVictoriaWalkwayParts],
+    ['caldera_rig', buildCalderaRigParts],
   ];
 
   for (const [name, builder] of modelCatalog) {

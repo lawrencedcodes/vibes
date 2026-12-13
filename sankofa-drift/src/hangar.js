@@ -52,6 +52,7 @@ import {
   goldGlowMat,
   violetGlowMat,
   createSelectiveGlowSprite,
+  createInstancedContactShadows,
 } from './graphics.js';
 import {
   playerSkiffRoot,
@@ -201,21 +202,27 @@ function buildHangarGeometry() {
   if (hangarState.built) return;
   hangarState.built = true;
 
-  // 1. Bay Floor & Carved Kente Hydraulic Turntable
-  const floorTex = pbrSets.asphalt?.albedo ? pbrSets.asphalt.albedo.clone() : null;
-  if (floorTex) {
-    floorTex.wrapS = THREE.RepeatWrapping;
-    floorTex.wrapT = THREE.RepeatWrapping;
-    floorTex.repeat.set(8, 8);
-    floorTex.needsUpdate = true;
-  }
+  // 1. Bay Floor (High-Contrast Glossy/Matte Paver Reflections) & Carved Kente Turntable
+  const cloneRepeat = (tex, rx, ry) => {
+    if (!tex) return null;
+    const c = tex.clone();
+    c.wrapS = THREE.RepeatWrapping;
+    c.wrapT = THREE.RepeatWrapping;
+    c.repeat.set(rx, ry);
+    c.needsUpdate = true;
+    return c;
+  };
+  const floorTex = cloneRepeat(pbrSets.asphalt?.albedo, 8, 8);
+  const floorNorm = cloneRepeat(extraMaps.paver_normal || pbrSets.asphalt?.normal, 8, 8);
+  const floorRough = cloneRepeat(extraMaps.paver_roughness || pbrSets.asphalt?.roughness, 8, 8);
   const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1628,
+    color: 0x262136,
     map: floorTex,
-    normalMap: pbrSets.asphalt?.normal || null,
-    roughnessMap: pbrSets.asphalt?.roughness || null,
-    roughness: 0.48,
-    metalness: 0.25,
+    normalMap: floorNorm,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: floorRough,
+    roughness: extraMaps.paver_roughness ? 0.94 : 0.42,
+    metalness: 0.28,
   });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(24, 48), floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -396,6 +403,96 @@ function buildHangarGeometry() {
   createHoloConsole('workshop', new THREE.Vector3(-3.45, 1.48, -3.15), new THREE.Vector3(-0.4, 1.48, 2.0), 'SKIFF WORKSHOP', drawWorkshopConsole);
   createHoloConsole('leaderboard', new THREE.Vector3(4.95, 1.48, 0.85), new THREE.Vector3(-1.2, 1.48, 1.2), 'GLOBAL RECORDS', drawLeaderboardConsole);
   createHoloConsole('comfort', new THREE.Vector3(-4.95, 1.48, 0.85), new THREE.Vector3(1.2, 1.48, 1.2), 'VR COMFORT', drawComfortConsole);
+
+  // 7. Lived-In Hangar Bay Micro-Clutter & Batched Radial AO Contact Shadows
+  const hShadows = [
+    { x: 0, y: 0.025, z: 0, sx: 8.6, sz: 8.6, yaw: 0 },
+    { x: 2.15, y: 0.025, z: -2.55, sx: 0.95, sz: 0.95, yaw: 0 },
+  ];
+  const hBollardGeo = getModelSubmesh('pit_clutter_pack', 'bollard');
+  const hCratesGeo = getModelSubmesh('pit_clutter_pack', 'crates');
+  const hPlanterGeo = getModelSubmesh('pit_clutter_pack', 'planter');
+
+  const placeHangarInstanced = (geo, mat, placements, shadowW, shadowL) => {
+    if (!geo || placements.length === 0) return;
+    const im = new THREE.InstancedMesh(geo, mat, placements.length);
+    const m4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const sc = new THREE.Vector3();
+    placements.forEach((p, idx) => {
+      pos.set(p.x, 0, p.z);
+      q.setFromAxisAngle(_up, p.yaw);
+      sc.setScalar(p.s || 1);
+      m4.compose(pos, q, sc);
+      im.setMatrixAt(idx, m4);
+      hShadows.push({ x: p.x, y: 0.025, z: p.z, sx: shadowW * (p.s || 1), sz: shadowL * (p.s || 1), yaw: p.yaw });
+    });
+    im.count = placements.length;
+    im.instanceMatrix.needsUpdate = true;
+    im.receiveShadow = true;
+    hangarGroup.add(im);
+  };
+
+  placeHangarInstanced(
+    hBollardGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: extraMaps.hazard_chevron || null,
+      roughness: 0.42,
+      metalness: 0.24,
+      vertexColors: true,
+    }),
+    [
+      { x: -5.8, z: -12.6, yaw: 0.22, s: 0.95 },
+      { x: 5.8, z: -12.6, yaw: -0.22, s: 0.95 },
+      { x: -8.8, z: -6.5, yaw: 1.12, s: 0.9 },
+      { x: 8.8, z: -6.5, yaw: -1.12, s: 0.9 },
+    ],
+    3.4,
+    1.3
+  );
+  placeHangarInstanced(
+    hCratesGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      map: pbrSets.gold_metal?.albedo || null,
+      normalMap: pbrSets.gold_metal?.normal || null,
+      roughness: 0.46,
+      metalness: 0.44,
+      vertexColors: true,
+    }),
+    [
+      { x: -8.2, z: -2.4, yaw: 0.85, s: 0.95 },
+      { x: 8.4, z: -2.6, yaw: -0.95, s: 0.95 },
+      { x: -6.8, z: 6.2, yaw: 2.35, s: 0.9 },
+      { x: 6.8, z: 6.2, yaw: -2.35, s: 0.9 },
+    ],
+    4.2,
+    2.2
+  );
+  placeHangarInstanced(
+    hPlanterGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0x2d7a47,
+      map: pbrSets.stone_relief?.albedo || null,
+      normalMap: pbrSets.stone_relief?.normal || null,
+      roughness: 0.76,
+      metalness: 0.08,
+      vertexColors: true,
+    }),
+    [
+      { x: -5.4, z: 4.8, yaw: 0.55, s: 0.92 },
+      { x: 5.4, z: 4.8, yaw: -0.55, s: 0.92 },
+      { x: -7.2, z: -9.4, yaw: 0.4, s: 0.92 },
+      { x: 7.2, z: -9.4, yaw: -0.4, s: 0.92 },
+    ],
+    3.0,
+    1.8
+  );
+
+  const hangarShadowMesh = createInstancedContactShadows(hShadows, 0.58);
+  if (hangarShadowMesh) hangarGroup.add(hangarShadowMesh);
 }
 
 // -------------------------------------------------------------------------
@@ -1042,16 +1139,16 @@ export function enterHangarBay() {
   if (worldState.pbGhostMesh) worldState.pbGhostMesh.visible = false;
   if (worldState.rivalGhostMesh) worldState.rivalGhostMesh.visible = false;
 
-  // Apply warm Sankofa Hangar lighting & HDRI reflection sky
+  // Apply photographic warm-sunlit vs. cool-shadow Sankofa Hangar lighting & HDRI reflection sky
   skyUniforms.uTop.value.setHex(0x12082b);
   skyUniforms.uMid.value.setHex(0x5b2482);
   skyUniforms.uBot.value.setHex(0xf59e0b);
-  hemiLight.color.setHex(0xd8b4fe);
-  hemiLight.groundColor.setHex(0x581c87);
-  dirLight.color.setHex(0xffe4a0);
-  dirLight.intensity = 1.65;
-  fog.color.setHex(0x1c1030);
-  fog.density = 0.0045;
+  hemiLight.color.setHex(0xb8d4ff);
+  hemiLight.groundColor.setHex(0x3b4659);
+  dirLight.color.setHex(0xfff4e0);
+  dirLight.intensity = 2.5;
+  fog.color.setHex(0x3b2a4d);
+  fog.density = 0.0038;
   updateStageEnvMap(STAGES[0]);
 
   setHangarStation('overview');

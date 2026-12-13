@@ -21,7 +21,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.xr.enabled = true;
@@ -41,12 +41,12 @@ worldState.scene = scene;
 export const fog = new THREE.FogExp2(0x2d164a, 0.0017);
 scene.fog = fog;
 
-// Rich cool-toned HemisphereLight ensures shadowed sides keep deep colorful bounce light
-export const hemiLight = new THREE.HemisphereLight(0xc4b5fd, 0x3b234a, 1.35);
+// Cool slate-blue HemisphereLight provides photographic cool shadow fill against warm sunlight
+export const hemiLight = new THREE.HemisphereLight(0xb8d4ff, 0x3b4659, 1.35);
 scene.add(hemiLight);
 
-// Warm directional sunlight with tight player-tracking soft shadow frustum (Quest-safe 1024x1024)
-export const dirLight = new THREE.DirectionalLight(0xffe4a0, 1.85);
+// Warm golden-white directional sunlight with tight player-tracking soft shadow frustum (Quest-safe 1024x1024)
+export const dirLight = new THREE.DirectionalLight(0xfff4e0, 2.6);
 dirLight.position.set(45, 72, -55);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(1024, 1024);
@@ -274,6 +274,10 @@ export function loadPBRTextureSets() {
     { key: 'foliage_acacia', url: './textures/pbr/foliage_acacia.webp', srgb: true },
     { key: 'foliage_fern', url: './textures/pbr/foliage_fern.webp', srgb: true },
     { key: 'kente_curb', url: './textures/pbr/kente_curb_albedo.webp', srgb: true, rx: 1, ry: 16 },
+    { key: 'building_windows', url: './textures/pbr/building_windows_emissive.webp', srgb: true, rx: 1, ry: 2 },
+    { key: 'paver_roughness', url: './textures/pbr/paver_highcontrast_roughness.webp', srgb: false, rx: 2, ry: 6 },
+    { key: 'paver_normal', url: './textures/pbr/paver_highcontrast_normal.webp', srgb: false, rx: 2, ry: 6 },
+    { key: 'hazard_chevron', url: './textures/pbr/hazard_chevron_albedo.webp', srgb: true, rx: 2, ry: 1 },
   ];
 
   pbrPromise = Promise.all([
@@ -325,6 +329,13 @@ export function loadSculptedModels() {
     'obsidian_spire',
     'crystal_cluster',
     'waterfall_cliff',
+    'afro_city_block',
+    'monorail_bridge',
+    'pit_clutter_pack',
+    'serengeti_ruins',
+    'alpine_station',
+    'victoria_walkway',
+    'caldera_rig',
   ];
   modelsPromise = Promise.all(
     names.map(
@@ -1118,6 +1129,35 @@ export function updateDualContactShadow(shadowObj, heightGap) {
   penumbraMesh.scale.setScalar(penScale);
   coreMat.opacity = clamp(0.78 - heightGap * 0.16, 0.04, 0.78);
   penMat.opacity = clamp(0.42 - heightGap * 0.042, 0.08, 0.42);
+}
+
+/** Single-draw-call batched radial AO contact shadows beneath trackside props, buildings & hangar clutter. */
+export function createInstancedContactShadows(entries, opacity = 0.64) {
+  if (!entries || entries.length === 0) return null;
+  const geo = new THREE.PlaneGeometry(1, 1);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({
+    map: contactShadowTex,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, entries.length);
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    _v1.set(e.x, e.y, e.z);
+    _q1.setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.yaw || 0);
+    _v2.set(e.sx || 2.0, 1, e.sz || e.sx || 2.0);
+    _m4.compose(_v1, _q1, _v2);
+    mesh.setMatrixAt(i, _m4);
+  }
+  mesh.count = entries.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.renderOrder = 2;
+  return mesh;
 }
 
 export function applyVerticalVertexAO(geo, minY, maxY, darkVal = 0.45, brightVal = 1.0) {

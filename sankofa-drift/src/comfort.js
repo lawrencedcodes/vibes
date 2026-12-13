@@ -96,7 +96,7 @@ export function updateFadeTransition(dt) {
   if (fadeState.dir === 'out') {
     const smoothT = tNorm * tNorm * (3 - 2 * tNorm);
     comfortUniforms.uFadeBlack.value = smoothT;
-    renderer.toneMappingExposure = lerp(1.15, 0.14, smoothT);
+    renderer.toneMappingExposure = lerp(1.12, 0.14, smoothT);
     if (tNorm >= 1) {
       const cb = fadeState.onMidpoint;
       fadeState.onMidpoint = null;
@@ -111,10 +111,10 @@ export function updateFadeTransition(dt) {
   } else if (fadeState.dir === 'in') {
     const smoothT = 1 - tNorm * tNorm * (3 - 2 * tNorm);
     comfortUniforms.uFadeBlack.value = smoothT;
-    renderer.toneMappingExposure = lerp(1.15, 0.14, smoothT);
+    renderer.toneMappingExposure = lerp(1.12, 0.14, smoothT);
     if (tNorm >= 1) {
       comfortUniforms.uFadeBlack.value = 0.0;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.12;
       fadeState.active = false;
       fadeState.dir = 'idle';
     }
