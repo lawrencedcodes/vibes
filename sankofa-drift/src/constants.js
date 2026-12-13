@@ -29,6 +29,7 @@ export const worldState = {
   scene: null,
   camera: null,
   cockpitRig: null,
+  xrSpaceRig: null,
   playerSkiffRoot: null,
   playerSkiffBody: null,
   activeProjectiles: [],
@@ -848,6 +849,7 @@ export const gpState = {
   lastBeepWhole: 4,
   raceClock: 0,
   xrCalibrated: false,
+  xrRecenterPending: false,
   fireLatch: false,
 };
 

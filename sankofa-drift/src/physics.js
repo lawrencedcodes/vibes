@@ -289,28 +289,31 @@ export function syncRacerTransform(r, dt = 0.016, nowMs = performance.now()) {
   if (r.celebrateTimer > 0) r.celebrateTimer = Math.max(0, r.celebrateTimer - dt);
   if (r.damageSparkTimer > 0) r.damageSparkTimer = Math.max(0, r.damageSparkTimer - dt);
 
-  if (r.def.isPlayer && playerSkiffBody) {
+  if (r.def.isPlayer) {
     const tt = trackTangents[r.segIdx];
     updateHorizonStabilization(dt, worldState.cockpitRig, r, trackRoll, tt ? tt.y : 0);
+    r.mesh.rotation.order = 'YXZ';
     r.mesh.rotation.set(0, r.heading + Math.PI, 0);
-    const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
-    playerSkiffBody.rotation.set(r.gliderPitch * 0.45, spinYaw, r.bank + trackRoll * 0.55);
-    playerSkiffBody.visible = r.invulnTimer <= 0 || Math.floor(r.invulnTimer * 16) % 2 === 0;
-    const ud = playerSkiffBody.userData;
-    if (ud.gliderWingsGroup) {
-      ud.gliderWingsGroup.visible = r.gliderDeploy > 0.03;
-      if (ud.gliderWingsGroup.visible) ud.gliderWingsGroup.scale.set(r.gliderDeploy, 1, 1);
-    }
-    updateDualContactShadow(ud.shadowObj, heightGap);
+    if (playerSkiffBody) {
+      const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
+      playerSkiffBody.rotation.set(r.gliderPitch * 0.45, spinYaw, r.bank + trackRoll * 0.55);
+      playerSkiffBody.visible = r.invulnTimer <= 0 || Math.floor(r.invulnTimer * 16) % 2 === 0;
+      const ud = playerSkiffBody.userData;
+      if (ud.gliderWingsGroup) {
+        ud.gliderWingsGroup.visible = r.gliderDeploy > 0.03;
+        if (ud.gliderWingsGroup.visible) ud.gliderWingsGroup.scale.set(r.gliderDeploy, 1, 1);
+      }
+      updateDualContactShadow(ud.shadowObj, heightGap);
 
-    const emitTrail = r.drifting || r.boostTimer > 0 || Math.abs(r.bank) > 0.17;
-    const livTrail = getActivePlayerVisualPalette().trailHex || 0x38bdf8;
-    const trailCol =
-      r.driftCharge >= 1.6 ? 0xc084fc : r.driftCharge >= 0.7 || r.boostTimer > 0 ? 0xf5c542 : livTrail;
-    ud.wingTipL.getWorldPosition(_v1);
-    ud.wingTipR.getWorldPosition(_v2);
-    r.trailL.update(dt, emitTrail, _v1, _up, trailCol, 0.15);
-    r.trailR.update(dt, emitTrail, _v2, _up, trailCol, 0.15);
+      const emitTrail = r.drifting || r.boostTimer > 0 || Math.abs(r.bank) > 0.17;
+      const livTrail = getActivePlayerVisualPalette().trailHex || 0x38bdf8;
+      const trailCol =
+        r.driftCharge >= 1.6 ? 0xc084fc : r.driftCharge >= 0.7 || r.boostTimer > 0 ? 0xf5c542 : livTrail;
+      ud.wingTipL.getWorldPosition(_v1);
+      ud.wingTipR.getWorldPosition(_v2);
+      r.trailL.update(dt, emitTrail, _v1, _up, trailCol, 0.15);
+      r.trailR.update(dt, emitTrail, _v2, _up, trailCol, 0.15);
+    }
   } else if (!r.def.isPlayer) {
     const spinYaw = r.spinTimer > 0 ? (r.spinTimer / 0.95) * Math.PI * 2 : 0;
     r.mesh.rotation.set(r.gliderPitch * 0.4, r.heading + Math.PI + spinYaw, r.bank + trackRoll * 0.75);
@@ -1026,16 +1029,19 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
     }
   }
   const speedTurnScale = clamp(Math.abs(r.speed) / 18 + 0.55, 0.62, 1.15);
-  r.heading += effectiveSteer * turnRate * dt * speedTurnScale;
+  r.heading = Math.atan2(
+    Math.sin(r.heading + effectiveSteer * turnRate * dt * speedTurnScale),
+    Math.cos(r.heading + effectiveSteer * turnRate * dt * speedTurnScale)
+  );
+  if (r.mesh) r.mesh.quaternion.setFromAxisAngle(_up, r.heading + Math.PI);
 
   const targetBank = clamp(effectiveSteer * 0.244, -0.244, 0.244);
   r.bank = lerp(r.bank, targetBank, clamp(dt * 8, 0, 1));
 
   const weatherSlip = isWetOrBlizzard ? r.bank * (1.0 - stageGrip) * 1.15 : 0;
   const slideAngle = (isIce ? r.bank * 0.45 : r.drifting ? -r.driftDir * 0.18 : 0) + weatherSlip;
-  const moveAngle = r.heading + slideAngle;
-  r.pos.x += Math.sin(moveAngle) * r.speed * dt;
-  r.pos.z += Math.cos(moveAngle) * r.speed * dt;
+  _v1.set(0, 0, -1).applyAxisAngle(_up, r.heading + Math.PI + slideAngle);
+  r.pos.addScaledVector(_v1, r.speed * dt);
 
   const prevSeg = r.segIdx;
   r.segIdx = findClosestTrackSample(r.pos, r.segIdx);
@@ -1049,7 +1055,10 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   const relHeading = shortestAngleDiff(trackYaw, r.heading);
 
   if (r.def.isPlayer && Math.abs(relHeading) > 1.75 && steer * Math.sign(relHeading) < -0.1) {
-    r.heading += steer * 1.15 * dt;
+    r.heading = Math.atan2(
+      Math.sin(r.heading + steer * 1.15 * dt),
+      Math.cos(r.heading + steer * 1.15 * dt)
+    );
   }
 
   _v2.subVectors(r.pos, tp);
@@ -1088,10 +1097,16 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
     r.speed *= steeringAwayFromWall ? 0.985 : 0.92;
     if (pointingIntoWall) {
       const alignFactor = clamp(dt * (steeringAwayFromWall ? 16 : 12), 0.12, 0.35);
-      r.heading += yawDiff * alignFactor;
+      r.heading = Math.atan2(
+        Math.sin(r.heading + yawDiff * alignFactor),
+        Math.cos(r.heading + yawDiff * alignFactor)
+      );
     }
     if (steeringAwayFromWall) {
-      r.heading += steer * 0.9 * dt;
+      r.heading = Math.atan2(
+        Math.sin(r.heading + steer * 0.9 * dt),
+        Math.cos(r.heading + steer * 0.9 * dt)
+      );
       if (r.speed >= 0) {
         const peel = Math.min(0.45, dt * 6.0);
         r.pos.addScaledVector(tb, -wallSign * peel);

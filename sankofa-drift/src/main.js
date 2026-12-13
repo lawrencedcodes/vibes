@@ -32,6 +32,7 @@ import {
   shortestAngleDiff,
   ordinal,
   _v4,
+  _up,
 } from './constants.js';
 import {
   socialState,
@@ -104,6 +105,7 @@ import {
 import {
   playerSkiffRoot,
   cockpitRig,
+  xrSpaceRig,
   buildOpenCockpitMesh,
   applyCockpitHandedness,
   applyPlayerSkiffStyle,
@@ -264,10 +266,22 @@ function showBanner(text, dur = 1.5) {
   bannerTimer = dur;
 }
 
+const _xrHeadFwd = new THREE.Vector3();
+const _xrHeadPos = new THREE.Vector3();
+const _diagCamFwd = new THREE.Vector3();
+const _diagSkiffFwd = new THREE.Vector3();
+
 function recenterSeatedView() {
   mouseLook.yaw = 0;
   mouseLook.pitch = 0;
+  if (!renderer.xr.isPresenting) {
+    xrSpaceRig.position.set(0, 0, 0);
+    xrSpaceRig.rotation.set(0, 0, 0);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(0, 0, 0);
+  }
   gpState.xrCalibrated = false;
+  gpState.xrRecenterPending = true;
   sound.playButtonChime(740);
   showBanner('VR VIEW RECENTERED!', 1.0);
 }
@@ -1013,6 +1027,9 @@ function startStageRace(stageIndex) {
   cupHoloBoard.visible = false;
   toggleVRSocialTerminal(false);
   gpState.stageIndex = stageIndex;
+  mouseLook.yaw = 0;
+  mouseLook.pitch = 0;
+  gpState.xrCalibrated = false;
   gpState.raceShardsEarned = 0;
   gpState.playerSpinCount = 0;
   gpState.aerialLandings = 0;
@@ -1065,6 +1082,9 @@ function launchTutorialWithFade() {
     resultModal?.classList.add('hidden');
     if (racers[0]) racers[0].def = getActivePilotDefs(saveData.selectedSkiff)[0];
     applyPlayerSkiffStyle(getSelectedSkiff());
+    mouseLook.yaw = 0;
+    mouseLook.pitch = 0;
+    gpState.xrCalibrated = false;
     startTutorialFlightCheck(placeRacersOnGrid, player);
     if (domStageName) domStageName.textContent = 'Neo-Meroë Proving Ground · 60s Flight Check';
     syncOverlayVisibility();
@@ -2652,6 +2672,7 @@ renderer.xr.addEventListener('sessionstart', () => {
   sound.unlock();
   renderer.xr.setFoveation?.(1);
   gpState.xrCalibrated = false;
+  gpState.xrRecenterPending = true;
   syncOverlayVisibility();
   if (desktopGauntletL) desktopGauntletL.visible = false;
   if (desktopGauntletR) desktopGauntletR.visible = false;
@@ -2660,8 +2681,15 @@ renderer.xr.addEventListener('sessionstart', () => {
 renderer.xr.addEventListener('sessionend', () => {
   if (desktopGauntletL) desktopGauntletL.visible = true;
   if (desktopGauntletR) desktopGauntletR.visible = true;
+  xrSpaceRig.position.set(0, 0, 0);
+  xrSpaceRig.rotation.set(0, 0, 0);
   cockpitRig.position.set(0, 0, 0);
+  cockpitRig.rotation.set(0, 0, 0);
   camera.position.set(0, 1.15, 0.22);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(0, 0, 0);
+  mouseLook.yaw = 0;
+  mouseLook.pitch = 0;
   syncOverlayVisibility();
 });
 
@@ -2756,9 +2784,27 @@ function animate(now) {
 
   if (renderer.xr.isPresenting) {
     const xrCam = renderer.xr.getCamera();
-    if (!gpState.xrCalibrated && xrCam.position.lengthSq() > 0.0001) {
-      const localHeadY = camera.position.y;
-      cockpitRig.position.set(0, clamp(1.12 - localHeadY, -0.75, 0.45), 0.18);
+    const hasHeadPose =
+      camera.position.lengthSq() > 0.0001 ||
+      Math.abs(camera.quaternion.w) < 0.999999 ||
+      xrCam.position.lengthSq() > 0.0001;
+    if ((!gpState.xrCalibrated || gpState.xrRecenterPending) && hasHeadPose) {
+      if (gpState.xrRecenterPending) {
+        _xrHeadFwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+        const headYaw = Math.atan2(-_xrHeadFwd.x, -_xrHeadFwd.z);
+        xrSpaceRig.rotation.set(0, -headYaw, 0);
+        _xrHeadPos.set(camera.position.x, 0, camera.position.z).applyAxisAngle(_up, -headYaw);
+        gpState.xrRecenterPending = false;
+      } else {
+        const keepYaw = xrSpaceRig.rotation.y;
+        _xrHeadPos.set(camera.position.x, 0, camera.position.z).applyAxisAngle(_up, keepYaw);
+      }
+      xrSpaceRig.position.set(
+        -_xrHeadPos.x,
+        inHangar ? 0 : clamp(1.12 - camera.position.y, -0.75, 0.55),
+        (inHangar ? 0 : 0.18) - _xrHeadPos.z
+      );
+      cockpitRig.position.set(0, 0, 0);
       gpState.xrCalibrated = true;
     }
   } else {
@@ -2961,11 +3007,25 @@ function animate(now) {
 
 window.__getRenderStats = () => {
   const currentStage = getCurrentStage();
+  const activeCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
+  activeCam.getWorldDirection(_diagCamFwd);
+  _diagSkiffFwd.set(0, 0, -1).applyQuaternion(playerSkiffRoot.quaternion).normalize();
+  const forwardDot = _diagCamFwd.dot(_diagSkiffFwd);
   return {
     bootComplete: graphicsState.bootComplete,
     hdriLoaded: graphicsState.hdriLoaded,
     modelsLoaded: graphicsState.modelsLoaded,
     pbrSetsLoaded: graphicsState.pbrSetsLoaded,
+    playerSkiffAttached: Boolean(worldState.playerSkiffBody && worldState.playerSkiffBody.parent === playerSkiffRoot),
+    playerSkiffVisible: Boolean(worldState.playerSkiffBody?.visible),
+    playerSkiffRootVisible: Boolean(playerSkiffRoot.visible),
+    playerHeading: player?.heading ?? null,
+    skiffRootYaw: playerSkiffRoot.rotation.y,
+    cockpitRigYaw: cockpitRig.rotation.y,
+    xrSpaceRigYaw: xrSpaceRig.rotation.y,
+    cameraWorldForward: [_diagCamFwd.x, _diagCamFwd.y, _diagCamFwd.z],
+    skiffForward: [_diagSkiffFwd.x, _diagSkiffFwd.y, _diagSkiffFwd.z],
+    forwardDot,
     calls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,
     stage: currentStage?.short || '',

@@ -156,6 +156,8 @@ export function updateComfortVignette(dt, player, isActive) {
 // -------------------------------------------------------------------------
 export function updateHorizonStabilization(dt, rig, player, trackRoll = 0, trackSlopeY = 0) {
   if (!rig) return;
+  rig.rotation.order = 'YXZ';
+  rig.rotation.y = 0; // Never lock or override cockpit yaw heading
   const inRaceView =
     gpState.phase === 'racing' ||
     gpState.phase === 'countdown' ||

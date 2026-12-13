@@ -63,13 +63,20 @@ import {
 // 1. PLAYER SKIFF ROOT, OPEN VR COCKPIT RIG & SPEED WIND-LINES
 // ---------------------------------------------------------------------------
 export const playerSkiffRoot = new THREE.Group();
+playerSkiffRoot.rotation.order = 'YXZ';
 scene.add(playerSkiffRoot);
 worldState.playerSkiffRoot = playerSkiffRoot;
 
 export const cockpitRig = new THREE.Group();
+cockpitRig.rotation.order = 'YXZ';
 playerSkiffRoot.add(cockpitRig);
-cockpitRig.add(camera);
 worldState.cockpitRig = cockpitRig;
+
+export const xrSpaceRig = new THREE.Group();
+xrSpaceRig.rotation.order = 'YXZ';
+cockpitRig.add(xrSpaceRig);
+xrSpaceRig.add(camera);
+worldState.xrSpaceRig = xrSpaceRig;
 
 const windLineData = [];
 const windStreakGeo = new THREE.CylinderGeometry(0.002, 0.012, 1.9, 6);
@@ -652,6 +659,8 @@ export function buildOpenCockpitMesh() {
     throttleHandleMat,
     consoleButtons,
   };
+  playerSkiffRoot.add(body);
+  worldState.playerSkiffBody = body;
   applyCockpitHandedness(saveData.dominantHand, body);
   return body;
 }
@@ -1459,7 +1468,7 @@ worldState.reticleOuterMat = reticleOuterMat;
 
 export const xrControllers = [0, 1].map((idx) => {
   const ctrl = renderer.xr.getController(idx);
-  cockpitRig.add(ctrl);
+  xrSpaceRig.add(ctrl);
   const gauntlet = buildControllerGauntlet(idx === 1);
   ctrl.add(gauntlet);
   return { ctrl, gauntlet, handedness: idx === 0 ? 'right' : 'left', inputSource: null };

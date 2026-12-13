@@ -1028,12 +1028,14 @@ export function enterHangarBay() {
   }
   if (Array.isArray(worldState.racers)) {
     for (const r of worldState.racers) {
-      if (!r || r.isPlayer) continue;
+      if (!r || r.def?.isPlayer) continue;
       if (r.mesh) r.mesh.visible = false;
       if (r.trailL) r.trailL.visible = false;
       if (r.trailR) r.trailR.visible = false;
     }
   }
+  playerSkiffRoot.visible = true;
+  gpState.xrCalibrated = false;
   worldState.onClearCombatEntities?.();
   if (worldState.cupHoloBoard) worldState.cupHoloBoard.visible = false;
   if (worldState.vrSocialTerminal) worldState.vrSocialTerminal.visible = false;
@@ -1068,6 +1070,8 @@ export function leaveHangarBay() {
   hangarGroup.visible = false;
   vrMenuLaser.visible = false;
   vrMenuDot.visible = false;
+  playerSkiffRoot.visible = true;
+  cockpitRig.rotation.set(0, 0, 0);
   if (worldState.playerSkiffBody) {
     worldState.playerSkiffBody.visible = true;
     worldState.playerSkiffBody.rotation.set(0, 0, 0);
