@@ -48,7 +48,7 @@ const SEED_PILOTS = [
   { callsign: 'SOLAR-01', skiffId: 'kaelo', liveryId: 'vanguard', mult: 1.268 },
 ];
 
-const STATIC_CACHE_EXT_RE = /\.(glb|webp|jpg|jpeg|png|hdr|ogg|mp3|wasm|js|mjs|css|svg)$/i;
+const STATIC_CACHE_EXT_RE = /\.(glb|webp|jpg|jpeg|png|hdr|ogg|mp3|wav|wasm|js|mjs|css|svg)$/i;
 const MAX_JSON_BODY_BYTES = 24576;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const RATE_LIMIT_MAX_POSTS = 24;

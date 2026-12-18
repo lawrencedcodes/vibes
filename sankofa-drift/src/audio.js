@@ -20,7 +20,7 @@ const SAMPLE_MANIFEST = [
   ['crash_heavy', './audio/crash_heavy.ogg'],
   ['crash_light', './audio/crash_light.ogg'],
   ['wall_grind', './audio/wall_grind.ogg'],
-  ['missile_launch', './audio/missile_launch.ogg'],
+  ['weapon_shot', './audio/SCIWeap_Shot%20Pulse%20TM%2002_RSCPC_SFEW.wav'],
   ['missile_flyby', './audio/missile_flyby.ogg'],
   ['explosion_boom', './audio/explosion_boom.ogg'],
   ['shield_hum', './audio/shield_hum.ogg'],
@@ -1368,7 +1368,7 @@ export class SoundEngine {
 
   playSonicOrbPew() {
     if (!this.ctx || this.ctx.state !== 'running') return;
-    this._playSampleOneShot('missile_launch', { gain: 0.45, rate: 1.38, reverb: 0.25 });
+    this._playSampleOneShot('weapon_shot', { gain: 0.45, rate: 1.38, reverb: 0.25 });
     this._playSampleOneShot('ui_click', { gain: 0.24, rate: 1.45, reverb: 0.2 });
   }
 
@@ -1393,7 +1393,7 @@ export class SoundEngine {
 
   playSunSpearLock() {
     if (!this.ctx || this.ctx.state !== 'running') return;
-    this._playSampleOneShot('missile_launch', { gain: 0.62, rate: 1.0, reverb: 0.3 });
+    this._playSampleOneShot('weapon_shot', { gain: 0.62, rate: 1.0, reverb: 0.3 });
     this._playSampleOneShot('ui_click', { gain: 0.28, rate: 1.5, reverb: 0.15 });
   }
 

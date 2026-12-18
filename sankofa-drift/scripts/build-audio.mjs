@@ -216,7 +216,7 @@ async function main() {
   const expLS = path.join(WIKI_DIR, 'Explosion-LS100155.ogg');
   const wikiCrash = path.join(WIKI_DIR, 'Crash_Sample.wav');
 
-  console.log('3/4 Encoding 15 console-grade 44.1 kHz Ogg Vorbis SFX samples...');
+  console.log('3/4 Encoding 14 console-grade 44.1 kHz Ogg Vorbis SFX samples...');
 
   // --- A. 3-Band Engine Loops & Afterburner ---
   makeLoopableOgg(
@@ -285,13 +285,7 @@ async function main() {
   );
 
   // --- D. Weapons, Shield, UI & Race Horn ---
-  makeOneShotOgg(
-    ['-i', whooshSrc, '-i', kenneyThruster, '-filter_complex',
-      '[0:a]aresample=44100,atrim=0:0.9,asetpts=PTS-STARTPTS,asetrate=44100*1.15,aresample=44100,volume=0.95[a];' +
-      '[1:a]aresample=44100,atrim=0:0.85,asetpts=PTS-STARTPTS,highpass=f=220,afade=t=out:st=0.35:d=0.5,volume=0.65[b];' +
-      '[a][b]amix=inputs=2:duration=longest:normalize=0'],
-    'missile_launch.ogg', -13
-  );
+  // Note: Weapon fire SFX uses custom audio/SCIWeap_Shot Pulse TM 02_RSCPC_SFEW.wav (preserved below).
 
   makeLoopableOgg(
     ['-i', kenneyThruster, '-i', whooshSrc, '-filter_complex',
@@ -328,15 +322,15 @@ async function main() {
     'countdown_horn.ogg', -13
   );
 
-  // --- E. Race Music Track Preservation (audio/music1.mp3) ---
-  // Gameplay music is served from the single looping track audio/music1.mp3.
-  // Never overwrite or delete music1.mp3 during SFX builds, and prune any obsolete music_*.ogg stems.
-  const primaryMusicMp3 = path.join(AUDIO_DIR, 'music1.mp3');
-  if (fs.existsSync(primaryMusicMp3)) {
-    const mp3SizeKb = (fs.statSync(primaryMusicMp3).size / 1024).toFixed(1);
-    console.log(`  ✓ Preserving existing audio/music1.mp3 (${mp3SizeKb} KB)`);
-  } else {
-    console.warn('  ! Note: audio/music1.mp3 not found; place your race MP3 at audio/music1.mp3');
+  // --- E. Custom Audio Asset Preservation (music1.mp3 & SCIWeap_Shot Pulse WAV) ---
+  for (const customFile of ['music1.mp3', 'SCIWeap_Shot Pulse TM 02_RSCPC_SFEW.wav']) {
+    const customPath = path.join(AUDIO_DIR, customFile);
+    if (fs.existsSync(customPath)) {
+      const sizeKb = (fs.statSync(customPath).size / 1024).toFixed(1);
+      console.log(`  ✓ Preserving existing audio/${customFile} (${sizeKb} KB)`);
+    } else {
+      console.warn(`  ! Note: audio/${customFile} not found`);
+    }
   }
 
   console.log('4/4 Cleaning legacy audio filenames & writing audio/CREDITS.txt...');
@@ -346,6 +340,7 @@ async function main() {
       existing === 'crash.ogg' ||
       existing === 'skid.ogg' ||
       existing === 'thruster.ogg' ||
+      existing === 'missile_launch.ogg' ||
       (existing.startsWith('music_') && existing.endsWith('.ogg'))
     ) {
       fs.unlinkSync(path.join(AUDIO_DIR, existing));
@@ -356,7 +351,7 @@ async function main() {
 ====================================================================
 Race SFX samples bundled in /audio/*.ogg are built from Creative Commons Zero
 (CC0 1.0 Universal) and Public Domain recorded sound sources via scripts/build-audio.mjs,
-paired with the dedicated race soundtrack file /audio/music1.mp3:
+paired with custom race music (/audio/music1.mp3) and weapon pulse SFX (/audio/SCIWeap_Shot Pulse TM 02_RSCPC_SFEW.wav):
 
 1. Wikimedia Commons (CC0 / Public Domain):
    - Fog_signal_Bremerhaven.ogg (CC0 1.0) — acoustic brass foghorn (countdown_horn)
@@ -367,7 +362,7 @@ paired with the dedicated race soundtrack file /audio/music1.mp3:
 2. OpenGameArt (CC0 1.0 Universal):
    - domasx2 — Racing Car Engine Sound Loops (loop_0.wav, loop_2_0.wav, loop_5_0.wav) -> engine_idle, engine_mid, engine_high
    - Kenney.nl — 51 UI Sound Effects (UI_SFX_Set.zip) -> ui_click
-   - rubberduck — 100 CC0 SFX & 80 CC0 RPG SFX (metal impacts, scrapes, gravel, whooshes) -> crash_light, wall_grind, drift_screech, surface_gravel_ice, missile_launch
+   - rubberduck — 100 CC0 SFX & 80 CC0 RPG SFX (metal impacts, scrapes, gravel, whooshes) -> crash_light, wall_grind, drift_screech, surface_gravel_ice
 
 3. Kenney.nl (CC0 1.0 Universal):
    - Sci-Fi Sounds & Impact Sounds (engine_circular_000.ogg, thruster_fire_000.ogg, force_field_000.ogg, impact_metal_heavy_000.ogg) -> thruster/afterburner, shield_hum, engine/impact layering
