@@ -1,1 +1,11 @@
+# Dependencies & local Wrangler state
+node_modules/
+.wrangler/
+
+# Temporary build caches
 scripts/.audio-cache/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log

@@ -1,5 +1,14 @@
+/**
+ * @fileoverview Sample-based Web Audio engine for racing, music, spatial HRTF emitters,
+ * and controller haptics. Persistent buses are reused; transient emitters are explicitly cleaned up.
+ */
 import * as THREE from 'three';
+import { AUDIO_CONFIG, PHYSICS_CONFIG } from './config.js';
 import { TRACK_SAMPLES, worldState, clamp, lerp, _v1, _v2, _v3, _q1 } from './constants.js';
+
+export const MUSIC_LOOP_TRIM_START = 0.03;
+export const MUSIC_LOOP_TRIM_END = 0.03;
+const MUSIC_TRACK_URL = './audio/music1.mp3';
 
 const SAMPLE_MANIFEST = [
   ['engine_idle', './audio/engine_idle.ogg'],
@@ -17,11 +26,11 @@ const SAMPLE_MANIFEST = [
   ['shield_hum', './audio/shield_hum.ogg'],
   ['ui_click', './audio/ui_click.ogg'],
   ['countdown_horn', './audio/countdown_horn.ogg'],
-  ['music_drums', './audio/music_drums.ogg'],
-  ['music_bass', './audio/music_bass.ogg'],
-  ['music_pad', './audio/music_pad.ogg'],
 ];
 
+const hazardAudioCandidates = [];
+
+/** Owns the game's persistent audio graph and racing sound state. */
 export class SoundEngine {
   constructor() {
     this.listener = null;
@@ -37,8 +46,8 @@ export class SoundEngine {
     this.muted = false;
     this.paused = false;
     this.unlocked = false;
-    this.musicVolume = 0.72;
-    this.sfxVolume = 0.85;
+    this.musicVolume = AUDIO_CONFIG.DEFAULT_MUSIC_VOLUME;
+    this.sfxVolume = AUDIO_CONFIG.DEFAULT_SFX_VOLUME;
     this.mixBalance = 0.5;
     this.outputMode = 'headphones';
     this.stageTheme = 'meroe';
@@ -105,15 +114,13 @@ export class SoundEngine {
     this.hazardPool = [];
     this.lastOccMetrics = { occludedCount: 0, activeSpatial: 0 };
 
-    // Synchronized 3-Stem Afrofuturist Soundtrack
-    this.stemDrumsGain = null;
-    this.stemBassGain = null;
-    this.stemPadGain = null;
-    this.musicFilter = null;
-    this.stemDrumsSrc = null;
-    this.stemBassSrc = null;
-    this.stemPadSrc = null;
-    this.musicStemsStarted = false;
+    // Single-Track Gapless Race Music (./audio/music1.mp3)
+    this.musicBuffer = null;
+    this.musicTrackGain = null;
+    this.musicSource = null;
+    this.musicSourceGain = null;
+    this.musicShouldPlay = false;
+    this._musicLoadingPromise = null;
 
     // Spatial Rivals
     this.rivalEmitters = new Map();
@@ -124,7 +131,9 @@ export class SoundEngine {
   }
 
   _safeFreq(f) {
-    const maxF = this.ctx ? Math.min(18000, this.ctx.sampleRate * 0.44) : 18000;
+    const maxF = this.ctx
+      ? Math.min(AUDIO_CONFIG.OCCLUSION_OPEN_HZ, this.ctx.sampleRate * 0.44)
+      : AUDIO_CONFIG.OCCLUSION_OPEN_HZ;
     return clamp(f, 28, maxF);
   }
 
@@ -153,7 +162,7 @@ export class SoundEngine {
         this.ctx = new AC();
       }
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state !== 'running') {
       this.ctx.resume().catch(() => {});
     }
     if (!this.master) {
@@ -211,7 +220,7 @@ export class SoundEngine {
       merger.connect(this.masterLimiter);
 
       this.master = ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.82;
+      this.master.gain.value = this.muted ? 0 : AUDIO_CONFIG.MASTER_BUS_GAIN;
       this.master.connect(splitter);
 
       this.sfxBus = ctx.createGain();
@@ -220,11 +229,11 @@ export class SoundEngine {
 
       this._buildAllStageImpulseResponses();
       this.sfxReverbSend = ctx.createGain();
-      this.sfxReverbSend.gain.value = 0.72;
+      this.sfxReverbSend.gain.value = AUDIO_CONFIG.SFX_REVERB_SEND_GAIN;
       this.convolverNode = ctx.createConvolver();
       this.convolverNode.buffer = this.stageIRs.get('meroe') || null;
       this.reverbWetGain = ctx.createGain();
-      this.reverbWetGain.gain.value = 0.24;
+      this.reverbWetGain.gain.value = AUDIO_CONFIG.REVERB_WET_GAIN;
       this.sfxReverbSend.connect(this.convolverNode);
       this.convolverNode.connect(this.reverbWetGain);
       this.reverbWetGain.connect(this.sfxBus);
@@ -257,6 +266,7 @@ export class SoundEngine {
       this._initMusicNodes();
       this._initEnvironmentalNodes();
       this._loadAudioAssets();
+      this._loadMusicTrack();
 
       if (this.pendingStageAcoustics) {
         const { stage, pts } = this.pendingStageAcoustics;
@@ -278,19 +288,43 @@ export class SoundEngine {
           const arr = await res.arrayBuffer();
           const buf = await this.ctx.decodeAudioData(arr);
           this.buffers.set(key, buf);
-          this.loadedSampleCount = this.buffers.size;
+          this.loadedSampleCount = this.buffers.size + (this.musicBuffer ? 1 : 0);
         } catch {}
       })
     ).then(() => {
       this.audioAssetsLoaded = this.buffers.size >= 12;
       this._startEngineLoopSources();
-      this._startMusicStemSources();
       this._startEnvironmentalSources();
       if (worldState.racers?.length > 0) {
         this.attachRivalAudio(worldState.racers);
       }
     });
     return this._loadingPromise;
+  }
+
+  async _loadMusicTrack() {
+    if (!this.ctx) return null;
+    if (this.musicBuffer) return this.musicBuffer;
+    if (this._musicLoadingPromise) return this._musicLoadingPromise;
+
+    this._musicLoadingPromise = (async () => {
+      try {
+        const res = await fetch(MUSIC_TRACK_URL);
+        if (!res.ok || !this.ctx) return null;
+        const arr = await res.arrayBuffer();
+        const buf = await this.ctx.decodeAudioData(arr);
+        this.musicBuffer = buf;
+        this.loadedSampleCount = this.buffers.size + 1;
+        if (this.musicShouldPlay && !this.musicSource) {
+          this._spawnMusicSource();
+        }
+        return buf;
+      } catch (err) {
+        console.warn('Failed to decode race music track:', err);
+        return null;
+      }
+    })();
+    return this._musicLoadingPromise;
   }
 
   _startLoopSource(bufKey, targetNode, rate = 1.0, startAt = null) {
@@ -407,7 +441,7 @@ export class SoundEngine {
         if (em?.pa?.gain?.gain) em.pa.gain.gain.setTargetAtTime(0.0001, t, 0.04);
       }
       if (this.musicDuckGain) {
-        this.musicDuckGain.gain.setTargetAtTime(0.22, t, 0.08);
+        this.musicDuckGain.gain.setTargetAtTime(AUDIO_CONFIG.PAUSE_MUSIC_DUCK, t, 0.08);
       }
     } else if (this.musicDuckGain) {
       this.musicDuckGain.gain.setTargetAtTime(1.0, t, 0.1);
@@ -519,7 +553,7 @@ export class SoundEngine {
       hFilt.Q.value = 1.4;
       const occFilt = ctx.createBiquadFilter();
       occFilt.type = 'lowpass';
-      occFilt.frequency.value = 18000;
+      occFilt.frequency.value = AUDIO_CONFIG.OCCLUSION_OPEN_HZ;
       const hGain = ctx.createGain();
       hGain.gain.value = 0.0001;
       const hPan = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
@@ -684,7 +718,7 @@ export class SoundEngine {
         src.playbackRate.value = pr.kind === 'spear' ? 1.05 : 1.35;
         const occFilt = ctx.createBiquadFilter();
         occFilt.type = 'lowpass';
-        occFilt.frequency.value = 18000;
+        occFilt.frequency.value = AUDIO_CONFIG.OCCLUSION_OPEN_HZ;
         const gain = ctx.createGain();
         gain.gain.value = 0.0001;
         const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
@@ -712,7 +746,11 @@ export class SoundEngine {
 
       const occ = this.computeSplineOcclusion(player.pos, player.segIdx, pos, pr.segIdx);
       if (occ > 0.35) occludedCount++;
-      au.occFilt.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.06);
+      au.occFilt.frequency.setTargetAtTime(
+        this._safeFreq(lerp(AUDIO_CONFIG.OCCLUSION_OPEN_HZ, AUDIO_CONFIG.OCCLUSION_BLOCKED_HZ, occ)),
+        t,
+        0.06
+      );
 
       if (pr.kind === 'spear') {
         const isInbound = pr.target === player || (vRel < -6 && dist < 85);
@@ -737,7 +775,7 @@ export class SoundEngine {
         src.playbackRate.value = 0.72;
         const occFilt = ctx.createBiquadFilter();
         occFilt.type = 'lowpass';
-        occFilt.frequency.value = 18000;
+        occFilt.frequency.value = AUDIO_CONFIG.OCCLUSION_OPEN_HZ;
         const gain = ctx.createGain();
         gain.gain.value = 0.0001;
         const panner = this._configurePanner(ctx.createPanner(), 6, 140, 1.35);
@@ -757,7 +795,7 @@ export class SoundEngine {
       au.gain.gain.setTargetAtTime(isRacing ? 0.16 : 0.0001, t, 0.05);
     }
 
-    const activeHazards = [];
+    let activeHazardCount = 0;
     for (const h of stageHazards) {
       if (h.disruptedTimer > 0) continue;
       if (h.type === 'laser' && h.activeSide === 0) continue;
@@ -765,13 +803,32 @@ export class SoundEngine {
       const hPos = h.pos || h.groundPos || (h.segIdx !== undefined ? trackPts[h.segIdx] : null);
       if (!hPos) continue;
       const dSq = hPos.distanceToSquared(player.pos);
-      if (dSq < 12100) activeHazards.push({ h, hPos, dSq });
+      if (dSq >= 12100) continue;
+      const candidate =
+        hazardAudioCandidates[activeHazardCount] ||
+        (hazardAudioCandidates[activeHazardCount] = { h: null, hPos: null, dSq: 0 });
+      candidate.h = h;
+      candidate.hPos = hPos;
+      candidate.dSq = dSq;
+      activeHazardCount++;
     }
-    activeHazards.sort((a, b) => a.dSq - b.dSq);
+    for (let i = activeHazardCount; i < hazardAudioCandidates.length; i++) {
+      hazardAudioCandidates[i].h = null;
+      hazardAudioCandidates[i].hPos = null;
+    }
+    for (let i = 1; i < activeHazardCount; i++) {
+      const candidate = hazardAudioCandidates[i];
+      let insertionIndex = i - 1;
+      while (insertionIndex >= 0 && hazardAudioCandidates[insertionIndex].dSq > candidate.dSq) {
+        hazardAudioCandidates[insertionIndex + 1] = hazardAudioCandidates[insertionIndex];
+        insertionIndex--;
+      }
+      hazardAudioCandidates[insertionIndex + 1] = candidate;
+    }
 
     for (let i = 0; i < this.hazardPool.length; i++) {
       const slot = this.hazardPool[i];
-      const item = activeHazards[i];
+      const item = i < activeHazardCount ? hazardAudioCandidates[i] : null;
       if (!item || !isRacing) {
         slot.hGain.gain.setTargetAtTime(0.0001, t, 0.08);
         continue;
@@ -789,7 +846,11 @@ export class SoundEngine {
         h.segIdx ?? Math.floor((h.baseU || 0) * TRACK_SAMPLES)
       );
       if (occ > 0.35) occludedCount++;
-      slot.occFilt.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.06);
+      slot.occFilt.frequency.setTargetAtTime(
+        this._safeFreq(lerp(AUDIO_CONFIG.OCCLUSION_OPEN_HZ, AUDIO_CONFIG.OCCLUSION_BLOCKED_HZ, occ)),
+        t,
+        0.06
+      );
 
       const filtHz = h.type === 'laser' ? 1700 : h.type === 'geyser' ? 1200 : h.type === 'dustDevil' ? 680 : 480;
       const rate = h.type === 'laser' ? 1.3 : h.type === 'geyser' ? 1.1 : 0.78;
@@ -798,7 +859,8 @@ export class SoundEngine {
       slot.hGain.gain.setTargetAtTime(this._safeGain(0.22 * lerp(1.0, 0.5, occ)), t, 0.06);
     }
 
-    this.lastOccMetrics = { occludedCount, activeSpatial };
+    this.lastOccMetrics.occludedCount = occludedCount;
+    this.lastOccMetrics.activeSpatial = activeSpatial;
   }
 
   // -------------------------------------------------------------------------
@@ -902,39 +964,140 @@ export class SoundEngine {
   }
 
   // -------------------------------------------------------------------------
-  // Synchronized 3-Stem Afrofuturist Soundtrack (Zero MIDI / Oscillators)
+  // Gameplay-Only Single-Track Gapless Race Music (./audio/music1.mp3)
   // -------------------------------------------------------------------------
   _initMusicNodes() {
     const ctx = this.ctx;
-    this.stemDrumsGain = ctx.createGain();
-    this.stemDrumsGain.gain.value = 0.0001;
-    this.stemBassGain = ctx.createGain();
-    this.stemBassGain.gain.value = 0.0001;
-    this.stemPadGain = ctx.createGain();
-    this.stemPadGain.gain.value = 0.38;
-
-    this.musicFilter = ctx.createBiquadFilter();
-    this.musicFilter.type = 'lowpass';
-    this.musicFilter.frequency.value = 16000;
-    this.musicFilter.Q.value = 0.7;
-
-    this.stemDrumsGain.connect(this.musicFilter);
-    this.stemBassGain.connect(this.musicFilter);
-    this.stemPadGain.connect(this.musicFilter);
-    this.musicFilter.connect(this.musicBus);
+    this.musicTrackGain = ctx.createGain();
+    this.musicTrackGain.gain.value = 1.0;
+    this.musicTrackGain.connect(this.musicBus);
   }
 
-  _startMusicStemSources() {
-    if (!this.ctx || this.musicStemsStarted) return;
-    if (!this.buffers.has('music_drums') || !this.buffers.has('music_bass') || !this.buffers.has('music_pad')) {
+  _disposeMusicSource(src, gainNode) {
+    if (src) {
+      src.onended = null;
+      try {
+        src.stop();
+      } catch {}
+      try {
+        src.disconnect();
+      } catch {}
+    }
+    if (gainNode) {
+      try {
+        gainNode.disconnect();
+      } catch {}
+    }
+  }
+
+  _stopActiveMusicSource(fadeSec = 0.16) {
+    const src = this.musicSource;
+    const gainNode = this.musicSourceGain;
+    this.musicSource = null;
+    this.musicSourceGain = null;
+    if (!src || !gainNode) return;
+
+    if (!this.ctx || this.ctx.state !== 'running' || fadeSec <= 0.01) {
+      this._disposeMusicSource(src, gainNode);
       return;
     }
-    // Sample-accurate synchronized start ensures drums, bass & pad stay locked at 128 BPM
-    const t0 = this.ctx.currentTime + 0.05;
-    this.stemDrumsSrc = this._startLoopSource('music_drums', this.stemDrumsGain, 1.0, t0);
-    this.stemBassSrc = this._startLoopSource('music_bass', this.stemBassGain, 1.0, t0);
-    this.stemPadSrc = this._startLoopSource('music_pad', this.stemPadGain, 1.0, t0);
-    this.musicStemsStarted = true;
+
+    const t = this.ctx.currentTime;
+    try {
+      gainNode.gain.cancelScheduledValues(t);
+      gainNode.gain.setValueAtTime(Math.max(0.0001, gainNode.gain.value), t);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+      src.onended = () => {
+        try {
+          src.disconnect();
+        } catch {}
+        try {
+          gainNode.disconnect();
+        } catch {}
+      };
+      src.stop(t + fadeSec + 0.02);
+    } catch {
+      this._disposeMusicSource(src, gainNode);
+    }
+  }
+
+  _spawnMusicSource() {
+    if (!this.ctx || !this.musicBuffer || !this.musicTrackGain) return;
+    // Guarantee zero overlapping instances before spawning
+    if (this.musicSource) {
+      this._stopActiveMusicSource(0.04);
+    }
+
+    const ctx = this.ctx;
+    const buf = this.musicBuffer;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    const dur = buf.duration;
+    let startOffset = 0;
+    if (dur > MUSIC_LOOP_TRIM_START + MUSIC_LOOP_TRIM_END + 0.1) {
+      src.loopStart = MUSIC_LOOP_TRIM_START;
+      src.loopEnd = Math.max(MUSIC_LOOP_TRIM_START + 0.1, dur - MUSIC_LOOP_TRIM_END);
+      startOffset = MUSIC_LOOP_TRIM_START;
+    }
+
+    const srcGain = ctx.createGain();
+    const t = ctx.currentTime;
+    srcGain.gain.setValueAtTime(0.0001, t);
+    srcGain.gain.linearRampToValueAtTime(1.0, t + 0.08);
+
+    src.connect(srcGain);
+    srcGain.connect(this.musicTrackGain);
+    src.onended = () => {
+      if (this.musicSource === src) {
+        this.musicSource = null;
+        this.musicSourceGain = null;
+      }
+      try {
+        src.disconnect();
+      } catch {}
+      try {
+        srcGain.disconnect();
+      } catch {}
+    };
+
+    this.musicSource = src;
+    this.musicSourceGain = srcGain;
+    src.start(t, startOffset);
+  }
+
+  /**
+   * Start `music1.mp3` for active race gameplay.
+   * @param {object} [opts]
+   * @param {boolean} [opts.restart=false] - Force-restart track from the beginning without overlap.
+   */
+  startRaceMusic({ restart = false } = {}) {
+    this.musicShouldPlay = true;
+    if (!this.ctx) return;
+    if (this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (!this.musicBuffer) {
+      this._loadMusicTrack();
+      return;
+    }
+    if (this.musicSource) {
+      if (!restart) return;
+      this._stopActiveMusicSource(0.05);
+    }
+    this._spawnMusicSource();
+  }
+
+  /**
+   * Fade out, stop, and disconnect the active race `AudioBufferSourceNode`.
+   * @param {number} [fadeSec=0.18]
+   */
+  stopRaceMusic(fadeSec = 0.18) {
+    this.musicShouldPlay = false;
+    if (this.musicSource) {
+      this._stopActiveMusicSource(fadeSec);
+    }
   }
 
   detachRivalAudio() {
@@ -965,7 +1128,7 @@ export class SoundEngine {
 
         const occFilter = this.ctx.createBiquadFilter();
         occFilter.type = 'lowpass';
-        occFilter.frequency.value = 18000;
+        occFilter.frequency.value = AUDIO_CONFIG.OCCLUSION_OPEN_HZ;
         occFilter.Q.value = 0.8;
         pa.setFilter(occFilter);
 
@@ -1006,7 +1169,11 @@ export class SoundEngine {
 
       const occ = this.computeSplineOcclusion(player.pos, player.segIdx, r.pos, r.segIdx);
       if (occFilter) {
-        occFilter.frequency.setTargetAtTime(this._safeFreq(lerp(18000, 650, occ)), t, 0.07);
+        occFilter.frequency.setTargetAtTime(
+          this._safeFreq(lerp(AUDIO_CONFIG.OCCLUSION_OPEN_HZ, AUDIO_CONFIG.OCCLUSION_BLOCKED_HZ, occ)),
+          t,
+          0.07
+        );
       }
 
       const speedNorm = clamp(Math.abs(r.speed) / 52, 0, 1.35);
@@ -1050,7 +1217,11 @@ export class SoundEngine {
 
     const engineAudible = isRacing ? lerp(0.24, 0.52, rpm) : 0.08;
     const filterHz = isRacing
-      ? lerp(350, 14000, Math.pow(clamp(rpm + throttle * 0.15, 0, 1), 1.15))
+      ? lerp(
+          AUDIO_CONFIG.ENGINE_LPF_IDLE_HZ,
+          AUDIO_CONFIG.ENGINE_LPF_FULL_HZ,
+          Math.pow(clamp(rpm + throttle * 0.15, 0, 1), 1.15)
+        )
       : 420;
 
     this.bandIdleGain.gain.setTargetAtTime(this._safeGain(idleW * 0.85), t, 0.05);
@@ -1084,7 +1255,7 @@ export class SoundEngine {
     // Real recorded Drift / Skid friction loop scaled by slip angle
     if (isDrifting && isRacing && speedNorm > 0.18) {
       const slip = clamp(driftSlip, 0.25, 1.0);
-      const chargeBoost = clamp(driftCharge / 1.6, 0, 1);
+      const chargeBoost = clamp(driftCharge / PHYSICS_CONFIG.DRIFT_STAGE_2_SEC, 0, 1);
       this.driftFilter.frequency.setTargetAtTime(this._safeFreq(lerp(1300, 3400, slip)), t, 0.05);
       if (this.driftSrc) {
         this.driftSrc.playbackRate.setTargetAtTime(lerp(0.88, 1.24, slip * 0.6 + chargeBoost * 0.4), t, 0.05);
@@ -1160,26 +1331,13 @@ export class SoundEngine {
     }
   }
 
-  updateSoundtrack(dt, isActive, isFinalLap) {
-    if (!this.ctx || this.ctx.state !== 'running' || !this.stemDrumsGain) return;
-    const t = this.ctx.currentTime;
-    const targetRate = isActive && isFinalLap ? 1.045 : 1.0;
-
-    if (this.stemDrumsSrc) this.stemDrumsSrc.playbackRate.setTargetAtTime(targetRate, t, 0.12);
-    if (this.stemBassSrc) this.stemBassSrc.playbackRate.setTargetAtTime(targetRate, t, 0.12);
-    if (this.stemPadSrc) this.stemPadSrc.playbackRate.setTargetAtTime(targetRate, t, 0.12);
-
-    if (isActive) {
-      this.stemDrumsGain.gain.setTargetAtTime(isFinalLap ? 0.58 : 0.48, t, 0.15);
-      this.stemBassGain.gain.setTargetAtTime(0.46, t, 0.15);
-      this.stemPadGain.gain.setTargetAtTime(0.32, t, 0.2);
-      this.musicFilter.frequency.setTargetAtTime(this._safeFreq(isFinalLap ? 17500 : 14500), t, 0.18);
-    } else {
-      // Menu / Podium ambience: warm pad + light sub-bass pulse
-      this.stemDrumsGain.gain.setTargetAtTime(0.06, t, 0.25);
-      this.stemBassGain.gain.setTargetAtTime(0.22, t, 0.25);
-      this.stemPadGain.gain.setTargetAtTime(0.42, t, 0.25);
-      this.musicFilter.frequency.setTargetAtTime(this._safeFreq(3800), t, 0.25);
+  updateSoundtrack(_dt, isRaceGameplay) {
+    if (isRaceGameplay) {
+      if (!this.musicShouldPlay || (!this.musicSource && this.musicBuffer && this.ctx?.state === 'running')) {
+        this.startRaceMusic({ restart: false });
+      }
+    } else if (this.musicShouldPlay || this.musicSource) {
+      this.stopRaceMusic(0.18);
     }
   }
 

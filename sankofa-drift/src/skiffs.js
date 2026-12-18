@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Cockpit and skiff scene graphs, WebXR interaction visuals,
+ * radar and HUD displays, rivals, and time-trial ghost presentation.
+ */
 import * as THREE from 'three';
 import {
   TOTAL_LAPS,

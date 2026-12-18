@@ -1,8 +1,13 @@
+/**
+ * @fileoverview Core WebGL / WebXR renderer, HDRI IBL skybox, celestial vista,
+ * CC0 PBR texture & Draco .glb asset loaders, custom shaders, and GPU resource disposal.
+ */
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { CAMERA_CONFIG, RENDER_CONFIG } from './config.js';
 import { worldState, clamp, lerp, _v1, _v2, _m4, _q1, _color } from './constants.js';
 import { sound } from './audio.js';
 
@@ -17,11 +22,11 @@ export const graphicsState = {
 // 1. RENDERER, ACES FILMIC TONE MAPPING, SOFT SHADOWS & COOL HEMISPHERE LIGHT
 // ---------------------------------------------------------------------------
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, RENDER_CONFIG.MAX_PIXEL_RATIO));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = RENDER_CONFIG.TONE_MAPPING_EXPOSURE;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.xr.enabled = true;
@@ -42,27 +47,35 @@ export const fog = new THREE.FogExp2(0x2d164a, 0.0017);
 scene.fog = fog;
 
 // Cool slate-blue HemisphereLight provides photographic cool shadow fill against warm sunlight
-export const hemiLight = new THREE.HemisphereLight(0xb8d4ff, 0x3b4659, 1.35);
+export const hemiLight = new THREE.HemisphereLight(
+  RENDER_CONFIG.HEMI_SKY_HEX,
+  RENDER_CONFIG.HEMI_GROUND_HEX,
+  RENDER_CONFIG.HEMI_INTENSITY
+);
 scene.add(hemiLight);
 
 // Warm golden-white directional sunlight with tight player-tracking soft shadow frustum (Quest-safe 1024x1024)
-export const dirLight = new THREE.DirectionalLight(0xfff4e0, 2.6);
+export const dirLight = new THREE.DirectionalLight(
+  RENDER_CONFIG.SUN_COLOR_HEX,
+  RENDER_CONFIG.SUN_INTENSITY
+);
 dirLight.position.set(45, 72, -55);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.set(1024, 1024);
+dirLight.shadow.mapSize.set(RENDER_CONFIG.SHADOW_MAP_SIZE, RENDER_CONFIG.SHADOW_MAP_SIZE);
 dirLight.shadow.camera.near = 6;
 dirLight.shadow.camera.far = 160;
-const SHADOW_EXTENT = 32;
-dirLight.shadow.camera.left = -SHADOW_EXTENT;
-dirLight.shadow.camera.right = SHADOW_EXTENT;
-dirLight.shadow.camera.top = SHADOW_EXTENT;
-dirLight.shadow.camera.bottom = -SHADOW_EXTENT;
+dirLight.shadow.camera.left = -RENDER_CONFIG.SHADOW_EXTENT;
+dirLight.shadow.camera.right = RENDER_CONFIG.SHADOW_EXTENT;
+dirLight.shadow.camera.top = RENDER_CONFIG.SHADOW_EXTENT;
+dirLight.shadow.camera.bottom = -RENDER_CONFIG.SHADOW_EXTENT;
 dirLight.shadow.bias = -0.0005;
 dirLight.shadow.normalBias = 0.025;
 scene.add(dirLight);
 scene.add(dirLight.target);
 
 const _sunDirNorm = new THREE.Vector3(0.45, 0.28, -0.85).normalize();
+const _upAxis = new THREE.Vector3(0, 1, 0);
+const _tmpEuler = new THREE.Euler();
 export function updateSunShadowTarget(focusPos) {
   if (!focusPos) return;
   dirLight.target.position.copy(focusPos);
@@ -70,8 +83,13 @@ export function updateSunShadowTarget(focusPos) {
   dirLight.target.updateMatrixWorld();
 }
 
-export const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.08, 2200);
-camera.position.set(0, 1.15, 0.22);
+export const camera = new THREE.PerspectiveCamera(
+  CAMERA_CONFIG.DESKTOP_BASE_FOV,
+  window.innerWidth / window.innerHeight,
+  CAMERA_CONFIG.NEAR_CLIP,
+  CAMERA_CONFIG.FAR_CLIP
+);
+camera.position.fromArray(CAMERA_CONFIG.DESKTOP_EYE_POS);
 worldState.camera = camera;
 
 export const audioListener = new THREE.AudioListener();
@@ -1163,7 +1181,7 @@ export function createInstancedContactShadows(entries, opacity = 0.64) {
   for (let i = 0; i < entries.length; i++) {
     const e = entries[i];
     _v1.set(e.x, e.y, e.z);
-    _q1.setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.yaw || 0);
+    _q1.setFromAxisAngle(_upAxis, e.yaw || 0);
     _v2.set(e.sx || 2.0, 1, e.sz || e.sx || 2.0);
     _m4.compose(_v1, _q1, _v2);
     mesh.setMatrixAt(i, _m4);
@@ -1172,6 +1190,103 @@ export function createInstancedContactShadows(entries, opacity = 0.64) {
   mesh.instanceMatrix.needsUpdate = true;
   mesh.renderOrder = 2;
   return mesh;
+}
+
+function collectMaterialResources(material, resources) {
+  if (!material) return;
+  for (const value of Object.values(material)) {
+    if (value?.isTexture) resources.textures.add(value);
+    if (value?.isWebGLRenderTarget) resources.renderTargets.add(value);
+  }
+  for (const uniform of Object.values(material.uniforms || {})) {
+    const value = uniform?.value;
+    if (value?.isTexture) resources.textures.add(value);
+    if (value?.isWebGLRenderTarget) resources.renderTargets.add(value);
+    if (Array.isArray(value)) {
+      for (const entry of value) {
+        if (entry?.isTexture) resources.textures.add(entry);
+        if (entry?.isWebGLRenderTarget) resources.renderTargets.add(entry);
+      }
+    }
+  }
+}
+
+function collectObjectResources(object, resources) {
+  if (object.geometry) resources.geometries.add(object.geometry);
+  if (object.material) {
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      resources.materials.add(material);
+      collectMaterialResources(material, resources);
+    }
+  }
+  for (const target of Array.isArray(object.userData?.renderTargets) ? object.userData.renderTargets : []) {
+    if (target?.isWebGLRenderTarget) resources.renderTargets.add(target);
+  }
+}
+
+/**
+ * Recursively dispose non-shared geometries, materials, and optional textures
+ * inside a Three.js container so scene transitions keep GPU memory flat.
+ * @param {THREE.Object3D | null} root - Container group to clear and dispose.
+ * @param {object} [opts]
+ * @param {boolean} [opts.skipSharedGeo=true] - Skip cached .glb geometries marked `userData.sharedGeo`.
+ * @param {boolean} [opts.disposeMaterials=false] - Dispose materials directly on meshes.
+ * @param {boolean} [opts.disposeMaps=false] - Also dispose `.map` textures on disposed materials.
+ */
+export function disposeSceneResources(
+  root,
+  { skipSharedGeo = true, disposeMaterials = false, disposeMaps = false } = {}
+) {
+  if (!root) return;
+
+  const subtree = new Set();
+  const owned = {
+    geometries: new Set(),
+    materials: new Set(),
+    textures: new Set(),
+    renderTargets: new Set(),
+  };
+  const sharedGeometries = new Set();
+  root.traverse((object) => {
+    subtree.add(object);
+    collectObjectResources(object, owned);
+    if (object.geometry && object.userData?.sharedGeo) sharedGeometries.add(object.geometry);
+  });
+
+  const external = {
+    geometries: new Set(),
+    materials: new Set(),
+    textures: new Set(),
+    renderTargets: new Set(),
+  };
+  scene.traverse((object) => {
+    if (!subtree.has(object)) collectObjectResources(object, external);
+  });
+
+  for (const geometry of owned.geometries) {
+    if ((!skipSharedGeo || !sharedGeometries.has(geometry)) && !external.geometries.has(geometry)) {
+      geometry.dispose();
+    }
+  }
+  if (disposeMaterials) {
+    for (const material of owned.materials) {
+      if (!external.materials.has(material)) material.dispose();
+    }
+  }
+  if (disposeMaps) {
+    const targetTextures = new Set([...owned.renderTargets].map((target) => target.texture));
+    for (const texture of owned.textures) {
+      if (!targetTextures.has(texture) && !external.textures.has(texture)) texture.dispose();
+    }
+  }
+  for (const target of owned.renderTargets) {
+    if (!external.renderTargets.has(target)) target.dispose();
+  }
+
+  while (root.children.length > 0) {
+    root.remove(root.children[0]);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1377,7 +1492,7 @@ function ensureCelestialVista() {
     const cz = Math.sin(ang) * rad;
     const sc = 0.85 + (i % 5) * 0.22;
     _v1.set(cx, cy, cz);
-    _q1.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ang + Math.PI / 2);
+    _q1.setFromAxisAngle(_upAxis, -ang + Math.PI / 2);
     _v2.set(sc, sc * (0.85 + (i % 2) * 0.2), 1);
     _m4.compose(_v1, _q1, _v2);
     cloudMesh.setMatrixAt(i, _m4);
@@ -1431,7 +1546,8 @@ function ensureCelestialVista() {
     const ang = -0.65 + (i / (rayCount - 1)) * 1.3;
     const rad = 260 + (i % 3) * 65;
     _v1.set(Math.sin(ang) * rad, 115, -Math.cos(ang) * rad);
-    _q1.setFromEuler(new THREE.Euler(0.32, ang * 0.2, -0.28));
+    _tmpEuler.set(0.32, ang * 0.2, -0.28);
+    _q1.setFromEuler(_tmpEuler);
     _v2.set(0.85 + (i % 3) * 0.3, 1.0, 0.85 + (i % 2) * 0.25);
     _m4.compose(_v1, _q1, _v2);
     godRaysMesh.setMatrixAt(i, _m4);

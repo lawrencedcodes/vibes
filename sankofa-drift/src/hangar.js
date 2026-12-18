@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Builds and updates the interactive 3D Hangar Hub, including
+ * skiff inspection, workshop stations, leaderboard terminals, and launch controls.
+ */
 import * as THREE from 'three';
 import {
   CALLSIGN_PRESETS,
@@ -126,8 +130,15 @@ export const hangarState = {
 };
 
 const consoles = {};
+const consoleList = [];
 const teleportPads = [];
 const interactables = [];
+const hangarHits = [];
+
+function intersectHangarObjects(raycaster) {
+  hangarHits.length = 0;
+  return raycaster.intersectObjects(interactables, false, hangarHits);
+}
 
 function createHoloConsole(id, pos, lookAtPos, title, drawFn) {
   const canvas = document.createElement('canvas');
@@ -177,6 +188,7 @@ function createHoloConsole(id, pos, lookAtPos, title, drawFn) {
     drawFn,
   };
   consoles[id] = entry;
+  consoleList.push(entry);
   return entry;
 }
 
@@ -1072,7 +1084,7 @@ function drawComfortConsole(c) {
 }
 
 export function markAllHangarConsolesDirty() {
-  for (const c of Object.values(consoles)) {
+  for (const c of consoleList) {
     c.dirty = true;
   }
 }
@@ -1195,7 +1207,7 @@ export function triggerHangarLaunch() {
 
 export function handleHangarPointerClick(raycaster) {
   if (!hangarGroup.visible) return false;
-  const hits = raycaster.intersectObjects(interactables, false);
+  const hits = intersectHangarObjects(raycaster);
   if (hits.length === 0) return false;
   const hit = hits[0];
 
@@ -1227,7 +1239,7 @@ export function handleHangarPointerClick(raycaster) {
 
 export function handleHangarPointerMove(raycaster) {
   if (!hangarGroup.visible) return;
-  const hits = raycaster.intersectObjects(interactables, false);
+  const hits = intersectHangarObjects(raycaster);
   let nextConsole = null;
   let nextBtn = null;
   if (hits.length > 0 && hits[0].object.userData?.consoleId && hits[0].uv) {
@@ -1245,7 +1257,7 @@ export function handleHangarPointerMove(raycaster) {
   if (nextConsole !== hangarState.hoveredConsoleId || nextBtn !== hangarState.hoveredButtonId) {
     hangarState.hoveredConsoleId = nextConsole;
     hangarState.hoveredButtonId = nextBtn;
-    for (const c of Object.values(consoles)) {
+    for (const c of consoleList) {
       const targetHov = c.id === nextConsole ? nextBtn : null;
       if (c.hoveredId !== targetHov) {
         c.hoveredId = targetHov;
@@ -1257,6 +1269,7 @@ export function handleHangarPointerMove(raycaster) {
 
 const _hV1 = new THREE.Vector3();
 const _hV2 = new THREE.Vector3();
+const _hV3 = new THREE.Vector3();
 const _hQ1 = new THREE.Quaternion();
 const _hRay = new THREE.Raycaster();
 
@@ -1275,7 +1288,7 @@ export function updateHangar(dt, nowMs, { desktopMoveVec = null, freeMoveActive 
   }
 
   // 2. Render any dirty Hangar Consoles (zero wasted uploads!)
-  for (const c of Object.values(consoles)) {
+  for (const c of consoleList) {
     if (c.dirty) {
       c.dirty = false;
       c.drawFn(c);
@@ -1399,7 +1412,7 @@ export function updateHangar(dt, nowMs, { desktopMoveVec = null, freeMoveActive 
     _hV2.set(0, 0, -1).applyQuaternion(_hQ1).normalize();
     _hRay.set(_hV1, _hV2);
     handleHangarPointerMove(_hRay);
-    const hits = _hRay.intersectObjects(interactables, false);
+    const hits = intersectHangarObjects(_hRay);
     vrMenuLaser.visible = true;
     vrMenuLaser.position.copy(_hV1);
     vrMenuLaser.quaternion.copy(_hQ1);
@@ -1408,7 +1421,7 @@ export function updateHangar(dt, nowMs, { desktopMoveVec = null, freeMoveActive 
       vrMenuDot.visible = true;
       vrMenuDot.position.copy(hits[0].point).addScaledVector(_hV2, -0.01);
       if (hits[0].face) {
-        vrMenuDot.lookAt(hits[0].point.clone().add(hits[0].face.normal));
+        vrMenuDot.lookAt(_hV3.copy(hits[0].point).add(hits[0].face.normal));
       }
       if (ptrTrig > 0.65 && !hangarState.triggerLatch) {
         hangarState.triggerLatch = true;

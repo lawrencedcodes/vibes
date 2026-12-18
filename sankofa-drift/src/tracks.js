@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Track spline construction, biome and hazard instancing,
+ * stage transitions, GPU cleanup, and podium celebration lifecycle.
+ */
 import * as THREE from 'three';
 import {
   TRACK_SAMPLES,
@@ -58,6 +62,7 @@ import {
   globalShaderTime,
   createSelectiveGlowSprite,
   createInstancedContactShadows,
+  disposeSceneResources,
   applyVerticalVertexAO,
   spawnSpark,
   spawnVoxelBurst,
@@ -141,30 +146,13 @@ function syncWorldTrackState() {
 export function disposePodiumGroup() {
   if (!podiumGroup) return;
   scene.remove(podiumGroup);
-  podiumGroup.traverse((obj) => {
-    obj.geometry?.dispose?.();
-    if (obj.material) {
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      mats.forEach((m) => {
-        m.map?.dispose?.();
-        m.dispose?.();
-      });
-    }
-  });
+  disposeSceneResources(podiumGroup, { skipSharedGeo: true, disposeMaterials: true, disposeMaps: true });
   podiumGroup = null;
   podiumTrophyMesh = null;
 }
 
 export function disposeStageGroup() {
-  while (stageGroup.children.length > 0) {
-    const child = stageGroup.children[0];
-    stageGroup.remove(child);
-    child.traverse?.((obj) => {
-      if (obj.geometry && !obj.userData?.sharedGeo) {
-        obj.geometry.dispose?.();
-      }
-    });
-  }
+  disposeSceneResources(stageGroup, { skipSharedGeo: true, disposeMaterials: false });
   for (const tex of stageTextures) tex.dispose?.();
   for (const mat of stageMaterials) mat.dispose?.();
   stageTextures = [];

@@ -1,8 +1,17 @@
 {
-  // SANKOFA DRIFT VR: Solar Skiff Grand Prix — Cloudflare Workers + Static Assets + KV Config
-  // Quick Deploy:
+  // SANKOFA DRIFT VR: Solar Skiff Grand Prix — Cloudflare Workers + Static Assets + KV
+  //
+  // Architecture:
+  //   - Static assets (index.html, styles/, src/, models/, textures/, audio/) serve from `env.ASSETS`
+  //     with edge caching (`Cache-Control: public, max-age=86400` on binary/media/JS/CSS assets).
+  //   - `/api/*` routes run the Worker first for global Time Trial leaderboards,
+  //     15 Hz Int16Array holographic ghost replays, and 6-char shareable challenge codes.
+  //   - LEADERBOARD_KV is optional for local previews (the Worker uses an in-memory fallback);
+  //     bind a namespace for persistent leaderboard and challenge data in deployed environments.
+  //
+  // Deploy:
   //   1. npx wrangler kv namespace create LEADERBOARD_KV
-  //   2. Paste the returned "id" into kv_namespaces[0].id below
+  //   2. Paste the returned namespace "id" into kv_namespaces[0].id below
   //   3. npx wrangler deploy
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sankofa-drift",

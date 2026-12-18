@@ -176,9 +176,6 @@ async function main() {
 
   // Wikimedia Commons CC0 / Public Domain recordings (polite pacing to avoid 429)
   const wikiDownloads = [
-    ['Djembe.ogg', 'https://upload.wikimedia.org/wikipedia/commons/4/4e/Djembe.ogg'],
-    ['Ceramic_Djembe.wav', 'https://upload.wikimedia.org/wikipedia/commons/d/de/Ceramic_Djembe.wav'],
-    ['Djembe_accompaniment.ogg', 'https://upload.wikimedia.org/wikipedia/commons/f/f8/Djembe_accompaniment.ogg'],
     ['Fog_signal_Bremerhaven.ogg', 'https://upload.wikimedia.org/wikipedia/commons/1/19/Fog_signal_Bremerhaven.ogg'],
     ['ARP-Solina_Horn_Crescendo.ogg', 'https://upload.wikimedia.org/wikipedia/commons/4/4d/ARP-Solina_ViolaViolinHorn_modulated_Akkord_CrescendoSustain.ogg'],
     ['Explosion_10.ogg', 'https://upload.wikimedia.org/wikipedia/commons/3/37/Explosion_10.ogg'],
@@ -213,16 +210,13 @@ async function main() {
   const loopMidRaw = path.join(OGA_DIR, 'loop_2_0.wav');
   const loopHighRaw = path.join(OGA_DIR, 'loop_5_0.wav');
 
-  const djembeSolo = path.join(WIKI_DIR, 'Djembe.ogg');
-  const djembeCeramic = path.join(WIKI_DIR, 'Ceramic_Djembe.wav');
-  const djembeAccomp = path.join(WIKI_DIR, 'Djembe_accompaniment.ogg');
   const foghorn = path.join(WIKI_DIR, 'Fog_signal_Bremerhaven.ogg');
   const solinaPad = path.join(WIKI_DIR, 'ARP-Solina_Horn_Crescendo.ogg');
   const exp10 = path.join(WIKI_DIR, 'Explosion_10.ogg');
   const expLS = path.join(WIKI_DIR, 'Explosion-LS100155.ogg');
   const wikiCrash = path.join(WIKI_DIR, 'Crash_Sample.wav');
 
-  console.log('3/4 Encoding 18 console-grade 44.1 kHz Ogg Vorbis samples...');
+  console.log('3/4 Encoding 15 console-grade 44.1 kHz Ogg Vorbis SFX samples...');
 
   // --- A. 3-Band Engine Loops & Afterburner ---
   makeLoopableOgg(
@@ -334,147 +328,39 @@ async function main() {
     'countdown_horn.ogg', -13
   );
 
-  // --- E. Modern Afrofuturist Soundtrack Stems (Exact 7.500s / 4 bars @ 128 BPM) ---
-  // Step 0: Slice real acoustic drum & bass building blocks from Wikimedia CC0 Djembe & Foghorn
-  const djBassWav = path.join(CACHE_DIR, 'dj_bass.wav');
-  const djToneWav = path.join(CACHE_DIR, 'dj_tone.wav');
-  const djSlapWav = path.join(CACHE_DIR, 'dj_slap.wav');
-  const djRollWav = path.join(CACHE_DIR, 'dj_roll.wav');
-
-  // Deep resonant bass hit from Djembe.ogg + Ceramic_Djembe.wav
-  runFfmpeg([
-    '-i', djembeSolo, '-i', djembeCeramic, '-filter_complex',
-    '[0:a]atrim=0.04:0.42,asetpts=PTS-STARTPTS,lowpass=f=320,equalizer=f=85:t=q:w=1.2:g=5,afade=t=out:st=0.22:d=0.16[a];' +
-    '[1:a]atrim=0.02:0.35,asetpts=PTS-STARTPTS,lowpass=f=480,volume=0.7,afade=t=out:st=0.18:d=0.15[b];' +
-    '[a][b]amix=inputs=2:duration=longest:normalize=0',
-    '-ar', '44100', '-ac', '2', djBassWav,
-  ]);
-  // Crisp open tone from Ceramic_Djembe.wav
-  runFfmpeg([
-    '-i', djembeCeramic,
-    '-af', 'atrim=0.5:0.86,asetpts=PTS-STARTPTS,highpass=f=160,equalizer=f=420:t=q:w=1.4:g=4,afade=t=in:st=0:d=0.004,afade=t=out:st=0.18:d=0.18',
-    '-ar', '44100', '-ac', '2', djToneWav,
-  ]);
-  // Sharp acoustic hand slap from Djembe_accompaniment.ogg + light metal transient
-  runFfmpeg([
-    '-i', djembeAccomp,
-    '-af', 'atrim=0.18:0.44,asetpts=PTS-STARTPTS,highpass=f=650,equalizer=f=2400:t=q:w=1.5:g=5,afade=t=in:st=0:d=0.003,afade=t=out:st=0.12:d=0.14',
-    '-ar', '44100', '-ac', '2', djSlapWav,
-  ]);
-  // 7.500s background rhythmic shaker/accompaniment texture from Djembe_accompaniment.ogg
-  runFfmpeg([
-    '-stream_loop', '-1', '-i', djembeAccomp,
-    '-af', 'atrim=0:7.5,asetpts=PTS-STARTPTS,highpass=f=380,lowpass=f=7200,volume=0.38',
-    '-ar', '44100', '-ac', '2', djRollWav,
-  ]);
-
-  // Schedule 128 BPM (468.75 ms per beat, 117.1875 ms per 16th) syncopated West African rhythm across 4 bars (7.500s)
-  const sixteenthMs = 117.1875;
-  const drumInputs = ['-i', djRollWav];
-  const filterParts = ['[0:a]volume=0.45[bg]'];
-  const mixLabels = ['[bg]'];
-  let idx = 1;
-  for (let bar = 0; bar < 4; bar++) {
-    const barOff = bar * 16;
-    // Kick/Djembe bass hits (Afrobeat four-on-the-floor + syncopated anticipation)
-    for (const step of [0, 4, 7, 10, 12]) {
-      const ms = Math.round((barOff + step) * sixteenthMs);
-      drumInputs.push('-i', djBassWav);
-      filterParts.push(`[${idx}:a]adelay=${ms}|${ms},volume=0.95[d${idx}]`);
-      mixLabels.push(`[d${idx}]`);
-      idx++;
-    }
-    // Open tone & slap polyrhythm
-    for (const step of [2, 6, 9, 14]) {
-      const ms = Math.round((barOff + step) * sixteenthMs);
-      drumInputs.push('-i', djToneWav);
-      filterParts.push(`[${idx}:a]adelay=${ms}|${ms},volume=0.72[d${idx}]`);
-      mixLabels.push(`[d${idx}]`);
-      idx++;
-    }
-    for (const step of [4, 12, 15]) {
-      const ms = Math.round((barOff + step) * sixteenthMs);
-      drumInputs.push('-i', djSlapWav);
-      filterParts.push(`[${idx}:a]adelay=${ms}|${ms},volume=0.82[d${idx}]`);
-      mixLabels.push(`[d${idx}]`);
-      idx++;
-    }
+  // --- E. Race Music Track Preservation (audio/music1.mp3) ---
+  // Gameplay music is served from the single looping track audio/music1.mp3.
+  // Never overwrite or delete music1.mp3 during SFX builds, and prune any obsolete music_*.ogg stems.
+  const primaryMusicMp3 = path.join(AUDIO_DIR, 'music1.mp3');
+  if (fs.existsSync(primaryMusicMp3)) {
+    const mp3SizeKb = (fs.statSync(primaryMusicMp3).size / 1024).toFixed(1);
+    console.log(`  ✓ Preserving existing audio/music1.mp3 (${mp3SizeKb} KB)`);
+  } else {
+    console.warn('  ! Note: audio/music1.mp3 not found; place your race MP3 at audio/music1.mp3');
   }
-  filterParts.push(
-    `${mixLabels.join('')}amix=inputs=${mixLabels.length}:duration=first:normalize=0,` +
-    `acompressor=threshold=-14dB:ratio=4:attack=5:release=90,atrim=0:7.5,loudnorm=I=-15:TP=-1.2:LRA=9[out]`
-  );
-  runFfmpeg([
-    ...drumInputs,
-    '-filter_complex', filterParts.join(';'),
-    '-map', '[out]', '-ar', '44100', '-ac', '2', '-c:a', 'libvorbis', '-q:a', '4',
-    path.join(AUDIO_DIR, 'music_drums.ogg'),
-  ]);
-
-  // Warm sampled Djembe/Horn sub-bass groove locked to exact 7.500s (D Dorian: D, F, G, C/A)
-  const bassRootWav = path.join(CACHE_DIR, 'bass_root.wav');
-  runFfmpeg([
-    '-i', djembeSolo, '-i', foghorn, '-filter_complex',
-    '[0:a]aresample=44100,atrim=0.03:0.55,asetpts=PTS-STARTPTS,lowpass=f=220,equalizer=f=73.4:t=q:w=2.0:g=7,volume=1.1[a];' +
-    '[1:a]aresample=44100,atrim=0.2:0.8,asetpts=PTS-STARTPTS,asetrate=44100*0.72,aresample=44100,lowpass=f=240,volume=0.55[b];' +
-    '[a][b]amix=inputs=2:duration=shortest:normalize=0,afade=t=in:st=0:d=0.008,afade=t=out:st=0.22:d=0.28',
-    '-ar', '44100', '-ac', '2', bassRootWav,
-  ]);
-  const bassInputs = ['-i', djRollWav];
-  const bassFilters = ['[0:a]lowpass=f=90,volume=0.08[subpad]'];
-  const bassLabels = ['[subpad]'];
-  const bassPattern = [
-    [0, 1.0], [3, 1.0], [6, 1.189], [8, 1.0], [11, 1.335], [14, 1.189],
-    [16, 1.0], [19, 1.0], [22, 1.189], [24, 1.335], [27, 1.498], [30, 1.335],
-    [32, 0.891], [35, 0.891], [38, 1.0], [40, 1.189], [43, 1.0], [46, 0.891],
-    [48, 0.749], [51, 0.749], [54, 0.891], [56, 1.0], [59, 1.189], [62, 1.0],
-  ];
-  bassPattern.forEach(([step, pitchMult], k) => {
-    const ms = Math.round(step * sixteenthMs);
-    const iIdx = k + 1;
-    bassInputs.push('-i', bassRootWav);
-    bassFilters.push(
-      `[${iIdx}:a]asetrate=${Math.round(44100 * pitchMult)},aresample=44100,lowpass=f=320,adelay=${ms}|${ms},volume=0.95[b${iIdx}]`
-    );
-    bassLabels.push(`[b${iIdx}]`);
-  });
-  bassFilters.push(
-    `${bassLabels.join('')}amix=inputs=${bassLabels.length}:duration=first:normalize=0,` +
-    `acompressor=threshold=-12dB:ratio=4:attack=8:release=110,atrim=0:7.5,loudnorm=I=-15:TP=-1.2:LRA=8[out]`
-  );
-  runFfmpeg([
-    ...bassInputs,
-    '-filter_complex', bassFilters.join(';'),
-    '-map', '[out]', '-ar', '44100', '-ac', '2', '-c:a', 'libvorbis', '-q:a', '4',
-    path.join(AUDIO_DIR, 'music_bass.ogg'),
-  ]);
-
-  // Lush stereo-widened Afrofuturist pad stem (exact 7.500s seamless chord texture from ARP Solina String/Horn + Forcefield harmonics)
-  makeLoopableOgg(
-    ['-stream_loop', '-1', '-i', solinaPad, '-i', kenneySkid, '-filter_complex',
-      '[0:a]aresample=44100,atrim=1.0:8.9,asetpts=PTS-STARTPTS,highpass=f=140,lowpass=f=3200,volume=0.88[p1];' +
-      '[1:a]aresample=44100,lowpass=f=1800,volume=0.28[p2];' +
-      '[p1][p2]amix=inputs=2:duration=first:normalize=0,aecho=0.8:0.75:55|95:0.35|0.25,stereowiden=delay=22:feedback=0.35'],
-    'music_pad.ogg', 7.5, 0.35
-  );
 
   console.log('4/4 Cleaning legacy audio filenames & writing audio/CREDITS.txt...');
-  for (const legacy of ['engine.ogg', 'crash.ogg', 'skid.ogg', 'thruster.ogg']) {
-    const p = path.join(AUDIO_DIR, legacy);
-    if (fs.existsSync(p)) fs.unlinkSync(p);
+  for (const existing of fs.readdirSync(AUDIO_DIR)) {
+    if (
+      existing === 'engine.ogg' ||
+      existing === 'crash.ogg' ||
+      existing === 'skid.ogg' ||
+      existing === 'thruster.ogg' ||
+      (existing.startsWith('music_') && existing.endsWith('.ogg'))
+    ) {
+      fs.unlinkSync(path.join(AUDIO_DIR, existing));
+    }
   }
 
-  const credits = `SANKOFA DRIFT VR — CC0 / Public Domain Recorded Audio Credits
+  const credits = `SANKOFA DRIFT VR — Audio Asset Credits
 ====================================================================
-All audio samples bundled in /audio/ are built strictly from Creative Commons Zero
-(CC0 1.0 Universal) and Public Domain recorded sound sources via scripts/build-audio.mjs:
+Race SFX samples bundled in /audio/*.ogg are built from Creative Commons Zero
+(CC0 1.0 Universal) and Public Domain recorded sound sources via scripts/build-audio.mjs,
+paired with the dedicated race soundtrack file /audio/music1.mp3:
 
 1. Wikimedia Commons (CC0 / Public Domain):
-   - Djembe.ogg (Public Domain) — acoustic hand-drum bass/body transients (music_drums, music_bass)
-   - Ceramic_Djembe.wav (CC0 1.0) — ceramic djembe open tone strikes (music_drums)
-   - Djembe_accompaniment.ogg (CC0 1.0) — djembe accompaniment & slaps (music_drums)
-   - Fog_signal_Bremerhaven.ogg (CC0 1.0) — acoustic brass foghorn (countdown_horn, music_bass)
-   - ARP-Solina_ViolaViolinHorn_modulated_Akkord_CrescendoSustain.ogg (Public Domain) — analog Solina string/brass chord (countdown_horn, music_pad)
+   - Fog_signal_Bremerhaven.ogg (CC0 1.0) — acoustic brass foghorn (countdown_horn)
+   - ARP-Solina_ViolaViolinHorn_modulated_Akkord_CrescendoSustain.ogg (Public Domain) — analog Solina string/brass chord (countdown_horn)
    - Explosion_10.ogg & Explosion-LS100155.ogg (Public Domain) — concussive explosion layers (explosion_boom)
    - Crash_(1)_Sample.wav (CC0 1.0) — metallic vehicle crash transients (crash_heavy)
 

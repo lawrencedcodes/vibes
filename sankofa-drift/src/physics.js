@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Fixed-step racer movement, rank progression, collision handling,
+ * weapons, projectiles, and combat entity lifecycle for each race stage.
+ */
 import * as THREE from 'three';
 import {
   TOTAL_LAPS,
@@ -62,6 +66,14 @@ export const racers = [];
 export const activeProjectiles = [];
 export const activeEmps = [];
 export let player = null;
+
+const AI_SKIFF_STATS = Object.freeze({
+  accel: 1.0,
+  turnRate: 1.0,
+  driftChargeMult: 1.0,
+  boostMult: 1.0,
+  gliderLift: 1.0,
+});
 
 export function getPlayer() {
   return player;
@@ -940,14 +952,7 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   const { speedMult, aiMult } = getActiveTrackVariantFlags();
   const skiffStats = r.def.isPlayer
     ? getComputedPlayerStats(saveData.selectedSkiff)
-    : {
-        topSpeed: r.def.basePace,
-        accel: 1.0,
-        turnRate: 1.0,
-        driftChargeMult: 1.0,
-        boostMult: 1.0,
-        gliderLift: 1.0,
-      };
+    : AI_SKIFF_STATS;
   let maxSpeed = r.def.isPlayer ? skiffStats.topSpeed * speedMult : r.def.basePace * aiMult;
   if (!r.def.isPlayer) {
     const gap = player.totalProgress - r.totalProgress;

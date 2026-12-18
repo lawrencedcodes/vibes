@@ -1,3 +1,7 @@
+/**
+ * @fileoverview VR comfort controls: vignette and horizon stabilization shaders,
+ * fade transitions, diegetic settings panels, and pause-menu interaction.
+ */
 import * as THREE from 'three';
 import {
   saveData,

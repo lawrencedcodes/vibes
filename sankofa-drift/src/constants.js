@@ -1,4 +1,15 @@
+/**
+ * @fileoverview Frozen game definitions plus shared mutable runtime state and
+ * preallocated Three.js scratch objects used to avoid render-loop allocations.
+ */
 import * as THREE from 'three';
+
+function deepFreeze(value) {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  Object.freeze(value);
+  for (const child of Object.values(value)) deepFreeze(child);
+  return value;
+}
 
 export const TOTAL_LAPS = 3;
 export const TRACK_SAMPLES = 360;
@@ -709,6 +720,20 @@ export const STAGES = [
   },
 ];
 
+deepFreeze(CUP_POINTS);
+deepFreeze(CALLSIGN_PRESETS);
+deepFreeze(PLAYABLE_SKIFFS);
+deepFreeze(PILOT_POOL);
+deepFreeze(CUP_CLASSES);
+deepFreeze(SKIFF_PARTS);
+deepFreeze(ALL_PART_IDS);
+deepFreeze(LIVERIES);
+deepFreeze(MASTERY_BADGES);
+deepFreeze(NIGHT_STORM_VARIANTS);
+deepFreeze(WEAPON_DEFS);
+deepFreeze(WEAPON_KEYS);
+deepFreeze(STAGES);
+
 export function getDefaultSaveData() {
   return {
     callsign: 'SOLAR-01',
@@ -853,19 +878,28 @@ export const gpState = {
   fireLatch: false,
 };
 
+const activeTrackVariantFlags = {
+  cls: CUP_CLASSES['150cc'],
+  isReverse: false,
+  isMirror: false,
+  isNightStorm: false,
+  speedMult: CUP_CLASSES['150cc'].speedMult,
+  aiMult: CUP_CLASSES['150cc'].aiMult,
+};
+
+/** Returns the shared active-variant record; read it immediately and do not mutate it. */
 export function getActiveTrackVariantFlags() {
   const cls = CUP_CLASSES[gpState.cupClass] || CUP_CLASSES['150cc'];
   const isReverse = cls.forceReverse ? true : Boolean(gpState.isReverse);
   const isMirror = Boolean(cls.forceMirror);
   const isNightStorm = gpState.weatherMode === 'nightStorm';
-  return {
-    cls,
-    isReverse,
-    isMirror,
-    isNightStorm,
-    speedMult: cls.speedMult,
-    aiMult: cls.aiMult,
-  };
+  activeTrackVariantFlags.cls = cls;
+  activeTrackVariantFlags.isReverse = isReverse;
+  activeTrackVariantFlags.isMirror = isMirror;
+  activeTrackVariantFlags.isNightStorm = isNightStorm;
+  activeTrackVariantFlags.speedMult = cls.speedMult;
+  activeTrackVariantFlags.aiMult = cls.aiMult;
+  return activeTrackVariantFlags;
 }
 
 export function getTTVariantKey(stageIdx = gpState.stageIndex, isRev = Boolean(worldState.currentStage?.isReverse)) {
@@ -931,13 +965,45 @@ export function getActivePlayerVisualPalette() {
   };
 }
 
+const computedPlayerStatsCache = {
+  skiffId: null,
+  coreId: null,
+  finsId: null,
+  wingsId: null,
+  value: {
+    topSpeed: 0,
+    accel: 0,
+    turnRate: 0,
+    driftChargeMult: 0,
+    boostMult: 0,
+    gliderLift: 0,
+    mass: 0,
+    bars: { topSpeed: 0, accel: 0, drift: 0, lift: 0 },
+  },
+};
+
+/** Returns memoized stats, refreshed when the selected skiff or equipped parts change. */
 export function getComputedPlayerStats(skiffId = saveData.selectedSkiff) {
+  const equippedParts = saveData.equippedParts || {};
+  const { core: coreId, fins: finsId, wings: wingsId } = equippedParts;
+  const cache = computedPlayerStatsCache;
+  if (
+    cache.skiffId === skiffId &&
+    cache.coreId === coreId &&
+    cache.finsId === finsId &&
+    cache.wingsId === wingsId
+  ) {
+    return cache.value;
+  }
+
   const base = getSkiffById(skiffId).stats;
-  const eq = getEquippedParts();
-  const dTop = eq.core.deltas.topSpeed + eq.fins.deltas.topSpeed + eq.wings.deltas.topSpeed;
-  const dAcc = eq.core.deltas.accel + eq.fins.deltas.accel + eq.wings.deltas.accel;
-  const dDrf = eq.core.deltas.drift + eq.fins.deltas.drift + eq.wings.deltas.drift;
-  const dLft = eq.core.deltas.lift + eq.fins.deltas.lift + eq.wings.deltas.lift;
+  const core = getPartById('core', coreId);
+  const fins = getPartById('fins', finsId);
+  const wings = getPartById('wings', wingsId);
+  const dTop = core.deltas.topSpeed + fins.deltas.topSpeed + wings.deltas.topSpeed;
+  const dAcc = core.deltas.accel + fins.deltas.accel + wings.deltas.accel;
+  const dDrf = core.deltas.drift + fins.deltas.drift + wings.deltas.drift;
+  const dLft = core.deltas.lift + fins.deltas.lift + wings.deltas.lift;
 
   const topSpeed = base.topSpeed + dTop;
   const accel = base.accel + dAcc;
@@ -945,15 +1011,27 @@ export function getComputedPlayerStats(skiffId = saveData.selectedSkiff) {
   const driftChargeMult = base.driftChargeMult + dDrf * 0.65;
   const boostMult = base.boostMult + dAcc * 0.35;
   const gliderLift = 1.0 + dLft;
+  const stats = cache.value;
+  const bars = stats.bars;
 
-  const bars = {
-    topSpeed: Math.round(clamp(((topSpeed - 48.0) / 13.5) * 100, 18, 100)),
-    accel: Math.round(clamp(((accel - 0.82) / 0.62) * 100, 18, 100)),
-    drift: Math.round(clamp(((driftChargeMult - 0.80) / 0.88) * 100, 18, 100)),
-    lift: Math.round(clamp(((gliderLift - 0.90) / 0.62) * 100, 20, 100)),
-  };
+  bars.topSpeed = Math.round(clamp(((topSpeed - 48.0) / 13.5) * 100, 18, 100));
+  bars.accel = Math.round(clamp(((accel - 0.82) / 0.62) * 100, 18, 100));
+  bars.drift = Math.round(clamp(((driftChargeMult - 0.80) / 0.88) * 100, 18, 100));
+  bars.lift = Math.round(clamp(((gliderLift - 0.90) / 0.62) * 100, 20, 100));
 
-  return { topSpeed, accel, turnRate, driftChargeMult, boostMult, gliderLift, mass: base.mass, bars };
+  cache.skiffId = skiffId;
+  cache.coreId = coreId;
+  cache.finsId = finsId;
+  cache.wingsId = wingsId;
+  stats.topSpeed = topSpeed;
+  stats.accel = accel;
+  stats.turnRate = turnRate;
+  stats.driftChargeMult = driftChargeMult;
+  stats.boostMult = boostMult;
+  stats.gliderLift = gliderLift;
+  stats.mass = base.mass;
+
+  return stats;
 }
 
 export function awardSolarShards(amount, silent = false) {

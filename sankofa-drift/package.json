@@ -6,7 +6,8 @@
   "description": "SANKOFA DRIFT VR: Solar Skiff Grand Prix — Afrofuturist WebXR Racing with Cloudflare Workers + KV & CC0 Asset Pipeline",
   "scripts": {
     "build:assets": "node scripts/build-assets.mjs",
-    "build:audio": "node scripts/build-audio.mjs"
+    "build:audio": "node scripts/build-audio.mjs",
+    "test": "node --test scripts/worker.test.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

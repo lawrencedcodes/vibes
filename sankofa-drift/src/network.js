@@ -1,3 +1,8 @@
+/**
+ * @fileoverview Cloudflare Worker client, compact ghost replay codec, and
+ * resilient local leaderboard/challenge persistence for offline play.
+ */
+import { API_CONFIG } from './config.js';
 import {
   LOCAL_CHALLENGES_KEY,
   STAGES,
@@ -10,7 +15,7 @@ import {
   getActiveTrackVariantFlags,
 } from './constants.js';
 
-export const MAX_GHOST_ENCODE_FRAMES = 1480; // 12 + 1480*8 = 11,852 bytes (< 12 KB)
+export const MAX_GHOST_ENCODE_FRAMES = API_CONFIG.MAX_GHOST_FRAMES;
 
 const LOCAL_SEED_PILOTS = [
   { callsign: 'SANKOFA', skiffId: 'kwame', liveryId: 'kente', mult: 1.000 },
@@ -145,7 +150,7 @@ export function decodeGhostPayloadFromBase64(b64) {
   }
 }
 
-export async function apiFetchJson(url, options = {}, timeoutMs = 5000) {
+export async function apiFetchJson(url, options = {}, timeoutMs = API_CONFIG.FETCH_TIMEOUT_MS) {
   if (window.location.protocol === 'file:') {
     throw new Error('Offline file protocol');
   }
@@ -323,7 +328,9 @@ export async function selectRivalGhost(record, autoFetch = true) {
       decoded = socialState.ghostPayloadCache[record.ghostId];
     } else if (autoFetch) {
       try {
-        const ghostDoc = await apiFetchJson(`/api/ghost/${encodeURIComponent(record.ghostId)}`, {}, 5000);
+        const ghostDoc = await apiFetchJson(
+          `${API_CONFIG.GHOST_ENDPOINT}/${encodeURIComponent(record.ghostId)}`
+        );
         if (ghostDoc && ghostDoc.ghostPayload) {
           decoded = decodeGhostPayloadFromBase64(ghostDoc.ghostPayload);
           if (decoded) socialState.ghostPayloadCache[record.ghostId] = decoded;
@@ -375,7 +382,7 @@ export async function fetchTrackLeaderboard(force = false) {
 
   try {
     const qs = new URLSearchParams({ track, dir, weather }).toString();
-    const data = await apiFetchJson(`/api/leaderboard?${qs}`, {}, 5000);
+    const data = await apiFetchJson(`${API_CONFIG.LEADERBOARD_ENDPOINT}?${qs}`);
     const records = Array.isArray(data?.records) ? data.records : buildLocalOfflineLeaderboard(track, dir, weather);
     socialState.online = true;
     socialState.statusText = 'CLOUDFLARE KV LIVE';
@@ -408,7 +415,7 @@ export async function loadChallengeByCode(rawCode) {
 
   let doc = null;
   try {
-    doc = await apiFetchJson(`/api/challenge/${encodeURIComponent(code)}`, {}, 5000);
+    doc = await apiFetchJson(`${API_CONFIG.CHALLENGE_ENDPOINT}/${encodeURIComponent(code)}`);
     socialState.online = true;
   } catch {
     const localMap = readLocalChallengesMap();
@@ -487,7 +494,7 @@ export async function submitTimeTrialScore({ lapTimeMs, bestLapMs, splitTimesMs,
 
   try {
     const res = await apiFetchJson(
-      '/api/score',
+      API_CONFIG.SCORE_ENDPOINT,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -503,8 +510,7 @@ export async function submitTimeTrialScore({ lapTimeMs, bestLapMs, splitTimesMs,
           splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
           ghostPayload,
         }),
-      },
-      5000
+      }
     );
     socialState.online = true;
     socialState.statusText = 'CLOUDFLARE KV LIVE';
@@ -589,7 +595,7 @@ export async function requestChallengeCode({ lapTimeMs, bestLapMs, splitTimesMs,
 
   try {
     const res = await apiFetchJson(
-      '/api/challenge',
+      API_CONFIG.CHALLENGE_ENDPOINT,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -605,8 +611,7 @@ export async function requestChallengeCode({ lapTimeMs, bestLapMs, splitTimesMs,
           splitTimesMs: splitTimesMs.map((s) => Math.round(s * 1000)),
           ghostPayload,
         }),
-      },
-      5000
+      }
     );
     socialState.lastChallengeCode = res.code;
     saveLocalChallengeDoc({

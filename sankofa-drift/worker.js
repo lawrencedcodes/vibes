@@ -48,7 +48,102 @@ const SEED_PILOTS = [
   { callsign: 'SOLAR-01', skiffId: 'kaelo', liveryId: 'vanguard', mult: 1.268 },
 ];
 
-const STATIC_CACHE_EXT_RE = /\.(glb|webp|jpg|jpeg|png|hdr|ogg|mp3|js|svg)$/i;
+const STATIC_CACHE_EXT_RE = /\.(glb|webp|jpg|jpeg|png|hdr|ogg|mp3|wasm|js|mjs|css|svg)$/i;
+const MAX_JSON_BODY_BYTES = 24576;
+const RATE_LIMIT_WINDOW_MS = 60000;
+const RATE_LIMIT_MAX_POSTS = 24;
+const MAX_RATE_LIMIT_BUCKETS = 4096;
+const postRateBuckets = new Map();
+let nextRateBucketSweepAt = 0;
+
+/**
+ * Lightweight per-isolate sliding-window POST rate limiter.
+ * @param {Request} request
+ * @returns {boolean} True if allowed, false if rate-limited (429).
+ */
+function checkPostRateLimit(request) {
+  const ip =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'local';
+  const now = Date.now();
+  if (now >= nextRateBucketSweepAt) {
+    nextRateBucketSweepAt = now + RATE_LIMIT_WINDOW_MS;
+    for (const [bucketIp, bucket] of postRateBuckets) {
+      if (now - bucket.start > RATE_LIMIT_WINDOW_MS) postRateBuckets.delete(bucketIp);
+    }
+    while (postRateBuckets.size >= MAX_RATE_LIMIT_BUCKETS && !postRateBuckets.has(ip)) {
+      postRateBuckets.delete(postRateBuckets.keys().next().value);
+    }
+  }
+  const bucket = postRateBuckets.get(ip);
+  if (!bucket || now - bucket.start > RATE_LIMIT_WINDOW_MS) {
+    postRateBuckets.set(ip, { start: now, count: 1 });
+    return true;
+  }
+  if (bucket.count >= RATE_LIMIT_MAX_POSTS) return false;
+  bucket.count += 1;
+  return true;
+}
+
+/**
+ * Safely parse a JSON POST body with a strict byte-length cap to prevent DoS payloads.
+ * @param {Request} request
+ * @returns {Promise<{ ok: true, data: any } | { ok: false, status: number, error: string }>}
+ */
+async function readBoundedJson(request) {
+  const contentType = request.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+  if (contentType !== 'application/json') {
+    return { ok: false, status: 400, error: 'Content-Type must be application/json' };
+  }
+  const contentLength = request.headers.get('Content-Length');
+  if (contentLength !== null && !/^\d+$/.test(contentLength)) {
+    return { ok: false, status: 400, error: 'Invalid Content-Length header' };
+  }
+  if (contentLength !== null && Number(contentLength) > MAX_JSON_BODY_BYTES) {
+    return { ok: false, status: 413, error: `Payload exceeds ${MAX_JSON_BODY_BYTES} byte limit` };
+  }
+
+  if (!request.body) return { ok: false, status: 400, error: 'JSON request body is required' };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_JSON_BODY_BYTES) {
+        try {
+          await reader.cancel();
+        } catch {}
+        return { ok: false, status: 413, error: `Payload exceeds ${MAX_JSON_BODY_BYTES} byte limit` };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, status: 400, error: 'Unable to read JSON request body' };
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let data;
+  try {
+    data = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return { ok: false, status: 400, error: 'Invalid JSON payload' };
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { ok: false, status: 400, error: 'JSON payload must be an object' };
+  }
+  return { ok: true, data };
+}
 
 const FEATURED_SEED_CHALLENGES = {
   MEROE1: { track: 'meroe', dir: 'fwd', weather: 'day', seedIdx: 0 },
@@ -69,16 +164,17 @@ const ALPHANUM = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const memoryFallbackKV = new Map();
 
 function hasLiveKV(env) {
-  return Boolean(env && env.LEADERBOARD_KV && typeof env.LEADERBOARD_KV.get === 'function');
+  return Boolean(
+    env &&
+      env.LEADERBOARD_KV &&
+      typeof env.LEADERBOARD_KV.get === 'function' &&
+      typeof env.LEADERBOARD_KV.put === 'function'
+  );
 }
 
 async function kvGetJSON(env, key) {
   if (hasLiveKV(env)) {
-    try {
-      return await env.LEADERBOARD_KV.get(key, 'json');
-    } catch {
-      // Fall through to memory fallback if placeholder KV errors locally
-    }
+    return env.LEADERBOARD_KV.get(key, 'json');
   }
   const raw = memoryFallbackKV.get(key);
   return raw ? JSON.parse(raw) : null;
@@ -87,13 +183,9 @@ async function kvGetJSON(env, key) {
 async function kvPutJSON(env, key, value, ttlSeconds = null) {
   const serialized = JSON.stringify(value);
   if (hasLiveKV(env)) {
-    try {
-      const opts = ttlSeconds ? { expirationTtl: ttlSeconds } : undefined;
-      await env.LEADERBOARD_KV.put(key, serialized, opts);
-      return;
-    } catch {
-      // Fall through to memory fallback in local unconfigured dev
-    }
+    const opts = ttlSeconds ? { expirationTtl: ttlSeconds } : undefined;
+    await env.LEADERBOARD_KV.put(key, serialized, opts);
+    return;
   }
   memoryFallbackKV.set(key, serialized);
 }
@@ -104,6 +196,12 @@ function corsHeaders(extra = {}) {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
     ...extra,
   };
 }
@@ -127,15 +225,19 @@ function normalizeTrack(raw) {
 }
 
 function normalizeDir(raw) {
-  const s = String(raw || 'fwd').trim().toLowerCase();
+  if (raw === null || raw === undefined || raw === '') return 'fwd';
+  const s = String(raw).trim().toLowerCase();
   if (s === 'rev' || s === 'reverse' || s === 'r') return 'rev';
-  return 'fwd';
+  if (s === 'fwd' || s === 'forward' || s === 'f') return 'fwd';
+  return null;
 }
 
 function normalizeWeather(raw) {
-  const s = String(raw || 'day').trim().toLowerCase();
+  if (raw === null || raw === undefined || raw === '') return 'day';
+  const s = String(raw).trim().toLowerCase();
   if (s === 'night' || s === 'nightstorm' || s === 'storm') return 'night';
-  return 'day';
+  if (s === 'day' || s === 'clear') return 'day';
+  return null;
 }
 
 export function sanitizeCallsign(raw) {
@@ -162,6 +264,72 @@ function validateGhostPayload(b64) {
   } catch {
     return false;
   }
+}
+
+function parseRaceSubmission(body) {
+  const track = normalizeTrack(body.track);
+  if (!track) return { ok: false, error: 'Invalid track' };
+
+  const dir = normalizeDir(body.dir);
+  if (!dir) return { ok: false, error: 'Invalid direction' };
+  const weather = normalizeWeather(body.weather);
+  if (!weather) return { ok: false, error: 'Invalid weather' };
+
+  if (body.callsign !== undefined && (typeof body.callsign !== 'string' || body.callsign.length > 64)) {
+    return { ok: false, error: 'Invalid callsign' };
+  }
+  const callsign = sanitizeCallsign(body.callsign);
+  const skiffId = body.skiffId ?? 'kaelo';
+  if (typeof skiffId !== 'string' || !VALID_SKIFFS.has(skiffId)) {
+    return { ok: false, error: 'Invalid skiffId' };
+  }
+  const liveryId = body.liveryId ?? 'vanguard';
+  if (typeof liveryId !== 'string' || !VALID_LIVERIES.has(liveryId)) {
+    return { ok: false, error: 'Invalid liveryId' };
+  }
+
+  const lapTimeMs = body.lapTimeMs;
+  const minLapTimeMs = TRACK_MIN_MS[track];
+  if (!Number.isSafeInteger(lapTimeMs) || lapTimeMs < minLapTimeMs || lapTimeMs > MAX_RUN_MS) {
+    return {
+      ok: false,
+      error: `lapTimeMs out of bounds (${minLapTimeMs}..${MAX_RUN_MS})`,
+    };
+  }
+
+  const bestLapMs =
+    body.bestLapMs === undefined || body.bestLapMs === null
+      ? Math.round(lapTimeMs / 3)
+      : body.bestLapMs;
+  if (
+    !Number.isSafeInteger(bestLapMs) ||
+    bestLapMs < Math.round(minLapTimeMs * 0.25) ||
+    bestLapMs > lapTimeMs
+  ) {
+    return { ok: false, error: 'Invalid bestLapMs' };
+  }
+
+  let splitTimesMs = [];
+  if (body.splitTimesMs !== undefined) {
+    if (
+      !Array.isArray(body.splitTimesMs) ||
+      body.splitTimesMs.length > 12 ||
+      body.splitTimesMs.some((time, index, splits) =>
+        !Number.isSafeInteger(time) ||
+        time < 0 ||
+        time > lapTimeMs ||
+        (index > 0 && time < splits[index - 1])
+      )
+    ) {
+      return { ok: false, error: 'Invalid splitTimesMs' };
+    }
+    splitTimesMs = body.splitTimesMs;
+  }
+
+  return {
+    ok: true,
+    value: { track, dir, weather, callsign, skiffId, liveryId, lapTimeMs, bestLapMs, splitTimesMs },
+  };
 }
 
 function buildSeedRecords(track, dir, weather) {
@@ -257,7 +425,9 @@ async function handleGetLeaderboard(url, env) {
     return jsonResponse({ error: 'Invalid track parameter' }, 400);
   }
   const dir = normalizeDir(url.searchParams.get('dir'));
+  if (!dir) return jsonResponse({ error: 'Invalid direction parameter' }, 400);
   const weather = normalizeWeather(url.searchParams.get('weather'));
+  if (!weather) return jsonResponse({ error: 'Invalid weather parameter' }, 400);
   const lbKey = `lb:v1:${track}:${dir}:${weather}`;
 
   const stored = (await kvGetJSON(env, lbKey)) || [];
@@ -277,36 +447,21 @@ async function handleGetLeaderboard(url, env) {
 }
 
 async function handlePostScore(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonResponse({ error: 'Invalid JSON payload' }, 400);
+  if (!checkPostRateLimit(request)) {
+    return jsonResponse({ error: 'Too many submissions. Please retry shortly.' }, 429, { 'Retry-After': '60' });
   }
-
-  const track = normalizeTrack(body.track);
-  if (!track) return jsonResponse({ error: 'Invalid track' }, 400);
-  const dir = normalizeDir(body.dir);
-  const weather = normalizeWeather(body.weather);
-  const callsign = sanitizeCallsign(body.callsign);
-  const skiffId = VALID_SKIFFS.has(body.skiffId) ? body.skiffId : 'kaelo';
-  const liveryId = VALID_LIVERIES.has(body.liveryId) ? body.liveryId : 'vanguard';
-
-  const lapTimeMs = Math.round(Number(body.lapTimeMs));
-  const minBound = TRACK_MIN_MS[track] || 35000;
-  if (!Number.isFinite(lapTimeMs) || lapTimeMs < minBound || lapTimeMs > MAX_RUN_MS) {
-    return jsonResponse({ error: `lapTimeMs out of bounds (${minBound}..${MAX_RUN_MS})` }, 400);
-  }
-
-  const bestLapMs = Number.isFinite(Number(body.bestLapMs))
-    ? clampInt(Math.round(Number(body.bestLapMs)), Math.round(minBound * 0.25), lapTimeMs)
-    : Math.round(lapTimeMs / 3);
-
-  const splitTimesMs = Array.isArray(body.splitTimesMs)
-    ? body.splitTimesMs.slice(0, 12).map((v) => clampInt(Math.round(Number(v) || 0), 0, MAX_RUN_MS))
-    : [];
+  const parsed = await readBoundedJson(request);
+  if (!parsed.ok) return jsonResponse({ error: parsed.error }, parsed.status);
+  const submission = parseRaceSubmission(parsed.data);
+  if (!submission.ok) return jsonResponse({ error: submission.error }, 400);
+  const { track, dir, weather, callsign, skiffId, liveryId, lapTimeMs, bestLapMs, splitTimesMs } =
+    submission.value;
+  const body = parsed.data;
 
   const hasValidGhost = validateGhostPayload(body.ghostPayload);
+  if (body.ghostPayload !== undefined && body.ghostPayload !== null && !hasValidGhost) {
+    return jsonResponse({ error: 'Invalid ghostPayload' }, 400);
+  }
   const now = Date.now();
   const lbKey = `lb:v1:${track}:${dir}:${weather}`;
   const rawStored = await kvGetJSON(env, lbKey);
@@ -447,34 +602,22 @@ async function handleGetGhost(ghostId, env) {
 }
 
 async function handlePostChallenge(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonResponse({ error: 'Invalid JSON payload' }, 400);
+  if (!checkPostRateLimit(request)) {
+    return jsonResponse({ error: 'Too many challenge requests. Please retry shortly.' }, 429, { 'Retry-After': '60' });
   }
-
-  const track = normalizeTrack(body.track);
-  if (!track) return jsonResponse({ error: 'Invalid track' }, 400);
-  const dir = normalizeDir(body.dir);
-  const weather = normalizeWeather(body.weather);
-  const callsign = sanitizeCallsign(body.callsign);
-  const skiffId = VALID_SKIFFS.has(body.skiffId) ? body.skiffId : 'kaelo';
-  const liveryId = VALID_LIVERIES.has(body.liveryId) ? body.liveryId : 'vanguard';
-  const lapTimeMs = Math.round(Number(body.lapTimeMs));
-  const minBound = TRACK_MIN_MS[track] || 35000;
-  if (!Number.isFinite(lapTimeMs) || lapTimeMs < minBound || lapTimeMs > MAX_RUN_MS) {
-    return jsonResponse({ error: 'Invalid lapTimeMs' }, 400);
-  }
+  const parsed = await readBoundedJson(request);
+  if (!parsed.ok) return jsonResponse({ error: parsed.error }, parsed.status);
+  const submission = parseRaceSubmission(parsed.data);
+  if (!submission.ok) return jsonResponse({ error: submission.error }, 400);
+  const { track, dir, weather, callsign, skiffId, liveryId, lapTimeMs, bestLapMs, splitTimesMs } =
+    submission.value;
+  const body = parsed.data;
   if (!validateGhostPayload(body.ghostPayload)) {
     return jsonResponse({ error: 'Valid Int16Array base64 ghostPayload (< 12 KB) required' }, 400);
   }
 
   const code = await generateUniqueChallengeCode(env);
   const now = Date.now();
-  const splitTimesMs = Array.isArray(body.splitTimesMs)
-    ? body.splitTimesMs.slice(0, 12).map((v) => clampInt(Math.round(Number(v) || 0), 0, MAX_RUN_MS))
-    : [];
 
   const doc = {
     code,
@@ -485,7 +628,7 @@ async function handlePostChallenge(request, env) {
     skiffId,
     liveryId,
     lapTimeMs,
-    bestLapMs: Number.isFinite(Number(body.bestLapMs)) ? Math.round(Number(body.bestLapMs)) : Math.round(lapTimeMs / 3),
+    bestLapMs,
     splitTimesMs,
     ghostPayload: body.ghostPayload,
     timestamp: now,
@@ -556,9 +699,13 @@ export default {
     if (!url.pathname.startsWith('/api/')) {
       if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
         const assetRes = await env.ASSETS.fetch(request);
-        if (assetRes.ok && STATIC_CACHE_EXT_RE.test(url.pathname)) {
+        if (assetRes.ok) {
           const headers = new Headers(assetRes.headers);
-          headers.set('Cache-Control', 'public, max-age=86400');
+          headers.set('X-Content-Type-Options', 'nosniff');
+          headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+          if (STATIC_CACHE_EXT_RE.test(url.pathname)) {
+            headers.set('Cache-Control', 'public, max-age=86400');
+          }
           return new Response(assetRes.body, {
             status: assetRes.status,
             statusText: assetRes.statusText,
@@ -582,19 +729,29 @@ export default {
         return await handlePostScore(request, env);
       }
       if (request.method === 'GET' && url.pathname.startsWith('/api/ghost/')) {
-        const ghostId = decodeURIComponent(url.pathname.slice('/api/ghost/'.length));
+        let ghostId;
+        try {
+          ghostId = decodeURIComponent(url.pathname.slice('/api/ghost/'.length));
+        } catch {
+          return jsonResponse({ error: 'Invalid ghostId encoding' }, 400);
+        }
         return await handleGetGhost(ghostId, env);
       }
       if (request.method === 'POST' && url.pathname === '/api/challenge') {
         return await handlePostChallenge(request, env);
       }
       if (request.method === 'GET' && url.pathname.startsWith('/api/challenge/')) {
-        const code = decodeURIComponent(url.pathname.slice('/api/challenge/'.length));
+        let code;
+        try {
+          code = decodeURIComponent(url.pathname.slice('/api/challenge/'.length));
+        } catch {
+          return jsonResponse({ error: 'Invalid challenge code encoding' }, 400);
+        }
         return await handleGetChallenge(code, env);
       }
       return jsonResponse({ error: 'Unknown API route' }, 404);
-    } catch (err) {
-      return jsonResponse({ error: 'Internal Worker error', detail: String(err?.message || err) }, 500);
+    } catch {
+      return jsonResponse({ error: 'Internal Worker error' }, 500);
     }
   },
 };

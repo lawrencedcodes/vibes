@@ -1,14 +1,12 @@
-SANKOFA DRIFT VR — CC0 / Public Domain Recorded Audio Credits
+SANKOFA DRIFT VR — Audio Asset Credits
 ====================================================================
-All audio samples bundled in /audio/ are built strictly from Creative Commons Zero
-(CC0 1.0 Universal) and Public Domain recorded sound sources via scripts/build-audio.mjs:
+Race SFX samples bundled in /audio/*.ogg are built from Creative Commons Zero
+(CC0 1.0 Universal) and Public Domain recorded sound sources via scripts/build-audio.mjs,
+paired with the dedicated race soundtrack file /audio/music1.mp3:
 
 1. Wikimedia Commons (CC0 / Public Domain):
-   - Djembe.ogg (Public Domain) — acoustic hand-drum bass/body transients (music_drums, music_bass)
-   - Ceramic_Djembe.wav (CC0 1.0) — ceramic djembe open tone strikes (music_drums)
-   - Djembe_accompaniment.ogg (CC0 1.0) — djembe accompaniment & slaps (music_drums)
-   - Fog_signal_Bremerhaven.ogg (CC0 1.0) — acoustic brass foghorn (countdown_horn, music_bass)
-   - ARP-Solina_ViolaViolinHorn_modulated_Akkord_CrescendoSustain.ogg (Public Domain) — analog Solina string/brass chord (countdown_horn, music_pad)
+   - Fog_signal_Bremerhaven.ogg (CC0 1.0) — acoustic brass foghorn (countdown_horn)
+   - ARP-Solina_ViolaViolinHorn_modulated_Akkord_CrescendoSustain.ogg (Public Domain) — analog Solina string/brass chord (countdown_horn)
    - Explosion_10.ogg & Explosion-LS100155.ogg (Public Domain) — concussive explosion layers (explosion_boom)
    - Crash_(1)_Sample.wav (CC0 1.0) — metallic vehicle crash transients (crash_heavy)
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview 60-second Proving Ground tutorial state machine and its
+ * stage props, drill evaluation, reward, and cleanup lifecycle.
+ */
 import * as THREE from 'three';
 import {
   TRACK_SAMPLES,
