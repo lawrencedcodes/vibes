@@ -3,6 +3,7 @@
  * weapons, projectiles, and combat entity lifecycle for each race stage.
  */
 import * as THREE from 'three';
+import { PHYSICS_CONFIG } from './config.js';
 import {
   TOTAL_LAPS,
   TRACK_SAMPLES,
@@ -130,7 +131,7 @@ export function initRacers() {
       boostTimer: 0,
       boostBonus: 0,
 
-      item: null,
+      item: def.isPlayer ? PHYSICS_CONFIG.DEFAULT_STARTING_WEAPON : null,
       rouletteTimer: 0,
       rouletteDisplayIdx: 0,
       aegisTimer: 0,
@@ -256,7 +257,13 @@ export function placeRacersOnGrid() {
     r.boostTimer = 0;
     r.boostBonus = 0;
     r.ttFlaresLeft = isTT && r.def.isPlayer ? 3 : 0;
-    r.item = isTT && r.def.isPlayer ? 'flare' : null;
+    r.item = r.def.isPlayer
+      ? isTT
+        ? 'flare'
+        : gpState.phase === 'tutorial'
+        ? null
+        : PHYSICS_CONFIG.DEFAULT_STARTING_WEAPON
+      : null;
     r.rouletteTimer = 0;
     r.aegisTimer = 0;
     r.spinTimer = 0;

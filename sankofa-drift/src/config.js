@@ -39,6 +39,8 @@ export const PHYSICS_CONFIG = Object.freeze({
   DRIFT_FOV_THRESHOLD_SEC: 1.4,
   /** Progress fraction on final lap where AI catch-up rubber-banding tapers off. */
   FINAL_STRETCH_PROGRESS: 0.72,
+  /** Guaranteed starting blaster equipped on the player's skiff at the start of every race. */
+  DEFAULT_STARTING_WEAPON: 'orb',
 });
 
 /** Renderer, lighting, shadow, and Quest 3S performance budget configuration. */
