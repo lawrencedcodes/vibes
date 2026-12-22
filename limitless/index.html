@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 LIMITLESS — User Guide &amp; Quick Start</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#0c0f14',
+              surface: '#131821',
+              card: '#181f2b',
+              border: '#252f40',
+              amber: '#f59e0b',
+              amberSoft: '#fbbf24',
+              teal: '#2dd4bf',
+              tealDeep: '#0d9488',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0c0f14;
+      color: #e5e7eb;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -18%, rgba(245, 158, 11, 0.10), transparent),
+        radial-gradient(ellipse 65% 45% at 95% 95%, rgba(45, 212, 191, 0.06), transparent);
+      background-attachment: fixed;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0c0f14;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #252f40;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38465e;
+    }
+
+    .glow-amber {
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.16);
+    }
+
+    .glow-teal {
+      box-shadow: 0 0 22px rgba(45, 212, 191, 0.14);
+    }
+
+    :focus-visible {
+      outline: 2px solid #fbbf24;
+      outline-offset: 2px;
+    }
+
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #0c0f14;
+      border: 1px solid #334155;
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    section[id] {
+      scroll-margin-top: 88px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-100">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 border-b border-studio-border/80 bg-studio-bg/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-2.5 shrink-0">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"></span>
+        <span class="text-sm sm:text-base font-extrabold tracking-wide text-white">
+          2027 LIMITLESS <span class="text-amber-400 font-semibold">— GUIDE</span>
+        </span>
+      </a>
+
+      <nav aria-label="Guide sections" class="hidden md:flex items-center gap-5 text-xs font-medium text-slate-400">
+        <a href="#start" class="hover:text-white transition">Where to Start</a>
+        <a href="#workflow" class="hover:text-white transition">Workflow</a>
+        <a href="#reference" class="hover:text-white transition">Lanes &amp; KPIs</a>
+        <a href="#outputs" class="hover:text-white transition">Outputs &amp; Backup</a>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="./limitless_blank.html"
+          class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition whitespace-nowrap">
+          Start Now
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 flex flex-col gap-16">
+
+    <!-- Hero -->
+    <section
+      class="relative bg-studio-surface/90 border border-studio-border rounded-3xl p-7 sm:p-11 overflow-hidden glow-amber">
+      <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"
+        aria-hidden="true"></div>
+      <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"
+        aria-hidden="true"></div>
+
+      <div class="relative max-w-3xl flex flex-col gap-5">
+        <div
+          class="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-studio-bg border border-amber-500/35 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300">
+          Single-File Personal Operating System
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
+          Run your entire year from <span
+            class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-teal-300">one fast,
+            private HTML file</span>.
+        </h1>
+
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+          2027 Limitless turns daily focus, energy-matched sprints, auditable KPI ledgers, and executive PDF reporting
+          into a calm, local-first dashboard. Zero accounts, zero subscriptions, and full ownership of your data.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="./limitless_blank.html"
+            class="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm tracking-wide transition shadow-lg shadow-amber-500/20 flex items-center gap-2">
+            <span>Start Now</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-3 text-[11px] font-semibold">
+          <span class="px-3 py-1 rounded-full bg-studio-bg border border-studio-border text-slate-300">100%
+            Local-First</span>
+          <span class="px-3 py-1 rounded-full bg-studio-bg border border-studio-border text-slate-300">4 Energy
+            Lanes</span>
+          <span class="px-3 py-1 rounded-full bg-studio-bg border border-studio-border text-slate-300">Auditable KPI
+            Ledgers</span>
+          <span class="px-3 py-1 rounded-full bg-studio-bg border border-studio-border text-slate-300">1-Click PDF &amp;
+            Markdown</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Where to Start -->
+    <section id="start" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-1.5">
+        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">Where to Start</p>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">5-Minute First-Run Setup</h2>
+        <p class="text-sm text-slate-400 max-w-2xl">Follow these four steps once, and the board stays effortless to run
+          every morning and evening.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <span
+              class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-sm font-extrabold flex items-center justify-center shrink-0">1</span>
+            <h3 class="text-base font-bold text-white">Launch Your Local Workspace</h3>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Keep <code class="text-slate-200 bg-studio-bg px-1.5 py-0.5 rounded text-xs">index.html</code> and <code class="text-slate-200 bg-studio-bg px-1.5 py-0.5 rounded text-xs">limitless_blank.html</code> in the same folder on your machine and click <strong class="text-amber-300">Start Now</strong>. Everything runs directly in your browser and persists privately in <code class="text-slate-200 bg-studio-bg px-1.5 py-0.5 rounded text-xs">localStorage</code>—no sign-up or backend required.
+          </p>
+        </article>
+
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <span
+              class="w-8 h-8 rounded-xl bg-teal-500/15 border border-teal-400/40 text-teal-300 text-sm font-extrabold flex items-center justify-center shrink-0">2</span>
+            <h3 class="text-base font-bold text-white">Define Your 4 Personal Targets</h3>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            The first time you open the board, a <strong class="text-white">Personal Targets</strong> setup modal opens over the blurred workspace. Choose your target <strong class="text-white">number of books read</strong>, your <strong class="text-white">educational goal &amp; metric</strong> (courses, certifications, or skill milestones), your <strong class="text-white">income lift %</strong>, and your <strong class="text-amber-300">core money invested</strong> goal, then press <kbd>Enter</kbd> to clear the overlay and launch your tailored board. You can reopen <strong class="text-white">Targets</strong> anytime from the top bar.
+          </p>
+        </article>
+
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <span
+              class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-sm font-extrabold flex items-center justify-center shrink-0">3</span>
+            <h3 class="text-base font-bold text-white">Fill the 4 Sprint Lanes</h3>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Keep every card atomic (<strong class="text-white">1 sprint = 1 task</strong>). Tag each sprint with a life
+            pillar (<code class="text-xs text-slate-200">Family</code>, <code
+              class="text-xs text-slate-200">Physical</code>, <code class="text-xs text-slate-200">Mental</code>, <code
+              class="text-xs text-slate-200">Spatial</code>, <code class="text-xs text-slate-200">Work</code>) and an
+            energy mode so your board matches how you actually feel.
+          </p>
+        </article>
+
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5">
+          <div class="flex items-center gap-3">
+            <span
+              class="w-8 h-8 rounded-xl bg-teal-500/15 border border-teal-400/40 text-teal-300 text-sm font-extrabold flex items-center justify-center shrink-0">4</span>
+            <h3 class="text-base font-bold text-white">Lock In Today’s 1 Signal</h3>
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Write the single non-negotiable highlight that makes today a win in the top amber spotlight card and click
+            <strong class="text-amber-300">Lock In</strong>. Even if everything else shifts, completing your <strong
+              class="text-white">1 Signal</strong> moves the year forward.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 2: Logical Daily / Weekly / Quarterly Workflow -->
+    <section id="workflow" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-1.5">
+        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-400">Logical Workflow</p>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">The Daily, Weekly &amp; Quarterly Loop
+        </h2>
+        <p class="text-sm text-slate-400 max-w-2xl">Designed for momentum without micromanagement—spend 5 minutes a day
+          running the board, and the rest doing the work.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <article
+          class="bg-studio-surface border border-studio-border border-t-2 border-t-amber-400 rounded-2xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Phase A · Morning</span>
+            <span class="text-[11px] text-slate-500">~2 min</span>
+          </div>
+          <h3 class="text-base font-bold text-white">Calibrate &amp; Filter</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed">
+            <li>• Check your <strong class="text-white">Daily Anchors</strong> pill row.</li>
+            <li>• Watch the automated <strong class="text-amber-300">Two-Day Rule</strong> badge—it turns amber if a
+              core anchor is missed yesterday and today (click it to cycle manual override).</li>
+            <li>• Lock in your <strong class="text-white">1 Signal</strong> and tap <kbd>1</kbd>–<kbd>4</kbd> to filter
+              sprints by your current energy level.</li>
+          </ul>
+        </article>
+
+        <article
+          class="bg-studio-surface border border-studio-border border-t-2 border-t-teal-400 rounded-2xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-300">Phase B · Execution</span>
+            <span class="text-[11px] text-slate-500">Deep Blocks</span>
+          </div>
+          <h3 class="text-base font-bold text-white">Focus &amp; Ship</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed">
+            <li>• Click <strong class="text-white">Focus Mode</strong> on your 1 Signal for a distraction-free sprint
+              timer (<code class="text-xs">25m</code> / <code class="text-xs">50m</code> / <code
+                class="text-xs">90m</code>) and auto-saving notes.</li>
+            <li>• Drag and drop sprints across lanes (or use the <code class="text-xs">←</code> / <code
+                class="text-xs">→</code> buttons for keyboard navigation).</li>
+            <li>• Made a mistake? Every delete or completion toggle triggers a <strong class="text-amber-300">5-second
+                Undo Toast</strong>.</li>
+          </ul>
+        </article>
+
+        <article
+          class="bg-studio-surface border border-studio-border border-t-2 border-t-amber-500 rounded-2xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Phase C · Evening</span>
+            <span class="text-[11px] text-slate-500">~3 min</span>
+          </div>
+          <h3 class="text-base font-bold text-white">Close Out Day</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed">
+            <li>• Click <strong class="text-white">Close Out Day</strong> (or open the Evening Staging panel) to record
+              a 1-line Camp Log and stage tomorrow’s 1 Signal.</li>
+            <li>• Completed sprints are archived into that day’s snapshot while <strong class="text-teal-300">all
+                incomplete backlog lanes stay intact</strong>.</li>
+            <li>• Forgot to close yesterday? A rollover banner appears automatically the next morning.</li>
+          </ul>
+        </article>
+
+        <article
+          class="bg-studio-surface border border-studio-border border-t-2 border-t-yellow-300 rounded-2xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-yellow-300">Phase D · Review</span>
+            <span class="text-[11px] text-slate-500">Weekly / Qtr</span>
+          </div>
+          <h3 class="text-base font-bold text-white">History &amp; Rollups</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed">
+            <li>• Open <strong class="text-white">History &amp; Rollups</strong> to inspect past days read-only—or click
+              <strong class="text-teal-300">Edit / Recover</strong> to fix a missed entry.</li>
+            <li>• Use the <strong class="text-white">Weekly Reset</strong> tab to check your 7-day Two-Day streak,
+              anchor hit rates, and shipped sprints.</li>
+            <li>• Switch to <strong class="text-white">Q1–Q4 Rollups</strong> to track quarterly pace across books,
+              educational milestones, income lift, and core investments.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 3: Lanes, Auditable KPIs & Shortcuts -->
+    <section id="reference" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-1.5">
+        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">Board Reference</p>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Lanes, Auditable KPIs &amp; Shortcuts
+        </h2>
+      </div>
+
+      <!-- 4 Lanes Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-studio-surface border border-studio-border border-t-2 border-t-amber-500 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white">🔥 HOT</h3>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">Time-sensitive, blocking, or highest-leverage work that
+            deserves your next protected block.</p>
+        </div>
+        <div class="bg-studio-surface border border-studio-border border-t-2 border-t-teal-400 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white">⏭️ SOON</h3>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">Queued sprints for this week or quarter. Ready to pull
+            into HOT as slots open.</p>
+        </div>
+        <div class="bg-studio-surface border border-studio-border border-t-2 border-t-slate-400 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white">📋 ADMIN</h3>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">Low-friction logistics, reviews, and maintenance tasks
+            ideal for lower-energy hours.</p>
+        </div>
+        <div class="bg-studio-surface border border-studio-border border-t-2 border-t-yellow-300 rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white">🎨 CREATIVE</h3>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">Deep build, writing, learning, reading, and long-term
+            projects that compound over time.</p>
+        </div>
+      </div>
+
+      <!-- 4 Auditable KPIs -->
+      <div class="bg-studio-surface border border-studio-border rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">How the 4 Customizable KPI Ledgers Work</h3>
+          <span class="text-xs text-slate-400">Every target is chosen by you during first-run setup (and editable anytime via <strong class="text-slate-200">Targets</strong>).</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="bg-studio-bg/70 border border-studio-border rounded-xl p-4">
+            <h4 class="font-bold text-amber-300">Number of Books Read</h4>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">Set your annual reading target and click the card to log title, author, quarter, format, and finish date. Quarterly pace calculates automatically, and quick <code class="text-xs">−</code> / <code class="text-xs">+</code> buttons keep the log and scoreboard synced.</p>
+          </div>
+          <div class="bg-studio-bg/70 border border-studio-border rounded-xl p-4">
+            <h4 class="font-bold text-teal-300">Educational Goal &amp; Metric</h4>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">Define your own learning metric (certifications, courses, workshops, or skill projects) and target count. Track each item across 4 stages: <strong class="text-white">Started / Enrolled</strong>, <strong class="text-white">Practice / Milestone Hit</strong>, <strong class="text-white">Final Scheduled / Ready</strong>, and <strong class="text-white">Completed / Passed</strong>.</p>
+          </div>
+          <div class="bg-studio-bg/70 border border-studio-border rounded-xl p-4">
+            <h4 class="font-bold text-teal-300">Income Lift (%)</h4>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">Choose your target percentage lift, optionally set your baseline annual income, and log <strong class="text-white">Base Comp</strong>, <strong class="text-white">Consulting</strong>, or <strong class="text-white">Content / Speaking</strong> deltas. Dollar entries auto-calculate your exact percentage progress toward your target.</p>
+          </div>
+          <div class="bg-studio-bg/70 border border-studio-border rounded-xl p-4">
+            <h4 class="font-bold text-amber-300">Money Invested ($)</h4>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">Choose your annual core investment goal. Every ledger entry is tagged as <strong class="text-amber-200">Core Investable</strong> or <strong class="text-slate-300">Cash / Tax Reserve</strong>—keeping reserves visible for clarity while strictly excluding them from your core investment KPI.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcuts Strip -->
+      <div
+        class="bg-studio-surface/90 border border-studio-border rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-white">Keyboard Shortcuts</h3>
+          <p class="text-xs text-slate-400">Automatically paused whenever you are typing in an input or inside a modal
+            dialog.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+          <span class="flex items-center gap-1.5"><kbd>N</kbd> Quick-add in HOT</span>
+          <span class="flex items-center gap-1.5"><kbd>1</kbd>–<kbd>4</kbd> Energy filter</span>
+          <span class="flex items-center gap-1.5"><kbd>0</kbd> Show all</span>
+          <span class="flex items-center gap-1.5"><kbd>Esc</kbd> Close overlay</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Outputs, Reports & Backups -->
+    <section id="outputs" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-1.5">
+        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-400">Outputs &amp; Data Ownership</p>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">How to Export, Report &amp; Back Up
+        </h2>
+        <p class="text-sm text-slate-400 max-w-2xl">Turn your daily execution into crisp executive artifacts and
+          portable JSON backups anytime.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5 glow-teal">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span aria-hidden="true">🖨️</span>
+            <span>1-Click PDF Reports (Day / Quarter / Year)</span>
+          </h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Click <strong class="text-teal-300">Report &amp; Print</strong> in the top bar and choose <strong
+              class="text-white">Day PDF</strong>, any quarter (<strong class="text-white">Q1–Q4</strong>), or the
+            <strong class="text-white">Year PDF</strong>. The app isolates a clean, high-contrast white executive
+            summary for printing and opens your browser print dialog—simply choose <strong class="text-white">Save as
+              PDF</strong>. Empty periods display friendly placeholders rather than errors.
+          </p>
+        </article>
+
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span aria-hidden="true">📋</span>
+            <span>Copy Markdown for Docs &amp; Notes</span>
+          </h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Open <strong class="text-white">Report &amp; Print → Preview &amp; Copy Markdown</strong> to inspect any
+            period before printing, then click <strong class="text-amber-300">Copy Markdown</strong> to paste clean
+            headings, checklists, and tables straight into Google Docs, Notion, or Obsidian.
+          </p>
+        </article>
+
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span aria-hidden="true">💾</span>
+            <span>Export &amp; Import JSON Backups</span>
+          </h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            In the footer, click <strong class="text-white">Export JSON Backup</strong> weekly (and before switching
+            browsers or devices). API sync tokens are automatically scrubbed from exports. Use <strong
+              class="text-white">Import JSON</strong> to upload or paste a backup—you’ll get a <strong
+              class="text-teal-300">schema-validated dry-run summary</strong> before anything is overwritten. Both v1
+            and v2 backups are supported.
+          </p>
+        </article>
+
+        <article class="bg-studio-surface border border-studio-border rounded-2xl p-5 flex flex-col gap-2.5">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span aria-hidden="true">☁️</span>
+            <span>Optional Edge Sync Hook</span>
+          </h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            By default, the board runs strictly in <strong class="text-teal-300">Sync: Local</strong> mode with zero
+            network requests. When you’re ready for cross-device sync, click the footer sync pill to plug in your own
+            optional <strong class="text-white">Cloudflare Worker + KV</strong> endpoint and Bearer token.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section
+      class="bg-gradient-to-br from-studio-surface via-studio-card to-studio-surface border border-amber-500/35 rounded-3xl p-7 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6 glow-amber">
+      <div class="flex flex-col gap-1.5 max-w-xl">
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">Ready to Execute</p>
+        <h2 class="text-2xl font-extrabold text-white tracking-tight">Launch your board and lock in your 1 Signal.</h2>
+        <p class="text-sm text-slate-400">Set your four personal targets on first launch and run your entire year locally in your browser.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <a href="./limitless_blank.html"
+          class="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition whitespace-nowrap flex items-center gap-2">
+          <span>Start Now</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-studio-border/80 mt-4">
+    <div
+      class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p>2027 Limitless Personal OS · Local-first browser application · Zero backend required.</p>
+      <div class="flex items-center gap-4">
+        <a href="./limitless_blank.html" class="hover:text-amber-300 font-semibold transition">Start Now →</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+
+</html>
