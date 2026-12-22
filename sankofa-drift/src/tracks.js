@@ -1311,11 +1311,11 @@ export function buildStageEnvironment(stageIndex, customStageOverride = null) {
     }
   }
 
+  // 11. Stage-Specific Dynamic Telegraph-Warned Track Hazards (built before aerial shortcuts so Crystal Locks append cleanly)
+  buildStageHazards(currentStage, hw);
+
   buildAerialShortcuts(currentStage);
   buildInstancedItemCubeMeshes();
-
-  // 11. Stage-Specific Dynamic Telegraph-Warned Track Hazards
-  buildStageHazards(currentStage, hw);
 
   // 12. Rebuild Miniature Wireframe Radar, Foreground Motes & Stage Acoustics
   trackArchSamples = new Set([0, 36, 72, 108, 144, 180, 216, 252, 288, 324]);

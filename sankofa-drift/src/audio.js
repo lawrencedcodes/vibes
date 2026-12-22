@@ -373,13 +373,22 @@ export class SoundEngine {
 
     const dest = destination || this.sfxBus;
     if (dest) g.connect(dest);
+    let rv = null;
     if (!destination && reverb > 0 && this.sfxReverbSend) {
-      const rv = this.ctx.createGain();
+      rv = this.ctx.createGain();
       rv.gain.value = clamp(reverb, 0, 1);
       g.connect(rv);
       rv.connect(this.sfxReverbSend);
     }
 
+    src.onended = () => {
+      try {
+        src.disconnect();
+        if (tail !== src) tail.disconnect();
+        g.disconnect();
+        if (rv) rv.disconnect();
+      } catch {}
+    };
     src.start(t);
     return src;
   }
@@ -396,6 +405,12 @@ export class SoundEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
     osc.connect(g);
     g.connect(this.sfxBus);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        g.disconnect();
+      } catch {}
+    };
     osc.start(when);
     osc.stop(when + dur + 0.02);
   }
@@ -521,6 +536,26 @@ export class SoundEngine {
     panner.maxDistance = maxDist;
     panner.rolloffFactor = rolloff;
     return panner;
+  }
+
+  _setPannerPos(panner, pos, t, tc = 0) {
+    if (!panner || !pos) return;
+    const x = Number.isFinite(pos.x) ? pos.x : 0;
+    const y = Number.isFinite(pos.y) ? pos.y : 0;
+    const z = Number.isFinite(pos.z) ? pos.z : 0;
+    if (panner.positionX) {
+      if (tc > 0) {
+        panner.positionX.setTargetAtTime(x, t, tc);
+        panner.positionY.setTargetAtTime(y, t, tc);
+        panner.positionZ.setTargetAtTime(z, t, tc);
+      } else {
+        panner.positionX.setValueAtTime(x, t);
+        panner.positionY.setValueAtTime(y, t);
+        panner.positionZ.setValueAtTime(z, t);
+      }
+    } else if (panner.setPosition) {
+      panner.setPosition(x, y, z);
+    }
   }
 
   _initEnvironmentalNodes() {
@@ -1322,21 +1357,26 @@ export class SoundEngine {
     let panner = null;
     if (worldPos) {
       panner = this._configurePanner(ctx.createPanner(), 5, 130, 1.3);
-      panner.positionX.setValueAtTime(worldPos.x, t);
-      panner.positionY.setValueAtTime(worldPos.y, t);
-      panner.positionZ.setValueAtTime(worldPos.z, t);
+      this._setPannerPos(panner, worldPos, t);
       panner.connect(this.sfxBus);
       if (this.sfxReverbSend) panner.connect(this.sfxReverbSend);
       dest = panner;
     }
 
-    this._playSampleOneShot(bufKey, {
+    const src = this._playSampleOneShot(bufKey, {
       gain: isHeavy ? lerp(0.45, 0.92, imp) : lerp(0.28, 0.62, imp),
       rate: isWall ? rate : rate * 0.94,
       destination: dest,
       reverb: 0.32,
       when: t,
     });
+    if (src && panner) {
+      const prevEnd = src.onended;
+      src.onended = (ev) => {
+        prevEnd?.(ev);
+        try { panner.disconnect(); } catch {}
+      };
+    }
 
     // Sub-bass chest impulse & music compression ducking on hard collisions
     if (imp > 0.35) {
@@ -1391,18 +1431,23 @@ export class SoundEngine {
     const t = this.ctx.currentTime;
     const pan = this._configurePanner(this.ctx.createPanner(), 6, 130, 1.35);
     if (worldPos) {
-      pan.positionX.setValueAtTime(worldPos.x, t);
-      pan.positionY.setValueAtTime(worldPos.y, t);
-      pan.positionZ.setValueAtTime(worldPos.z, t);
+      this._setPannerPos(pan, worldPos, t);
     }
     pan.connect(this.sfxBus);
     if (this.sfxReverbSend) pan.connect(this.sfxReverbSend);
-    this._playSampleOneShot('crash_light', {
+    const src = this._playSampleOneShot('crash_light', {
       gain: 0.48,
       rate: 1.28 + Math.random() * 0.24,
       destination: pan,
       when: t,
     });
+    if (src) {
+      const prevEnd = src.onended;
+      src.onended = (ev) => {
+        prevEnd?.(ev);
+        try { pan.disconnect(); } catch {}
+      };
+    }
   }
 
   playSunSpearLock() {
@@ -1427,21 +1472,27 @@ export class SoundEngine {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     let dest = this.sfxBus;
+    let pan = null;
     if (worldPos) {
-      const pan = this._configurePanner(this.ctx.createPanner(), 8, 150, 1.25);
-      pan.positionX.setValueAtTime(worldPos.x, t);
-      pan.positionY.setValueAtTime(worldPos.y, t);
-      pan.positionZ.setValueAtTime(worldPos.z, t);
+      pan = this._configurePanner(this.ctx.createPanner(), 8, 150, 1.25);
+      this._setPannerPos(pan, worldPos, t);
       pan.connect(this.sfxBus);
       if (this.sfxReverbSend) pan.connect(this.sfxReverbSend);
       dest = pan;
     }
-    this._playSampleOneShot('explosion_boom', {
+    const src = this._playSampleOneShot('explosion_boom', {
       gain: 0.82,
       rate: 0.92 + Math.random() * 0.14,
       destination: dest,
       when: t,
     });
+    if (src && pan) {
+      const prevEnd = src.onended;
+      src.onended = (ev) => {
+        prevEnd?.(ev);
+        try { pan.disconnect(); } catch {}
+      };
+    }
     this._playSubThump(t, 0.54, 65, 26, 0.34);
     this.triggerMusicDuck(0.28, 0.38);
   }
@@ -1582,36 +1633,48 @@ export class SoundEngine {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     let dest = this.sfxBus;
+    let pan = null;
     if (worldPos) {
-      const pan = this._configurePanner(this.ctx.createPanner(), 8, 160, 1.2);
-      pan.positionX.setValueAtTime(worldPos.x, t);
-      pan.positionY.setValueAtTime(worldPos.y, t);
-      pan.positionZ.setValueAtTime(worldPos.z, t);
+      pan = this._configurePanner(this.ctx.createPanner(), 8, 160, 1.2);
+      this._setPannerPos(pan, worldPos, t);
       pan.connect(this.sfxBus);
       if (this.sfxReverbSend) pan.connect(this.sfxReverbSend);
       dest = pan;
     }
     this._playSampleOneShot('crash_light', { gain: 0.62, rate: 1.52, destination: dest, when: t });
     this._playSampleOneShot('ui_click', { gain: 0.42, rate: 1.65, destination: dest, when: t + 0.03 });
-    this._playSampleOneShot('afterburner_whoosh', { gain: 0.4, rate: 1.3, destination: dest, when: t + 0.04 });
+    const tailSrc = this._playSampleOneShot('afterburner_whoosh', { gain: 0.4, rate: 1.3, destination: dest, when: t + 0.04 });
+    if (tailSrc && pan) {
+      const prevEnd = tailSrc.onended;
+      tailSrc.onended = (ev) => {
+        prevEnd?.(ev);
+        try { pan.disconnect(); } catch {}
+      };
+    }
   }
 
   playRivalRadioChirp(worldPos, isUrgent = false) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     let dest = this.sfxBus;
+    let pan = null;
     if (worldPos) {
-      const pan = this._configurePanner(this.ctx.createPanner(), 8, 140, 1.15);
-      pan.positionX.setValueAtTime(worldPos.x, t);
-      pan.positionY.setValueAtTime(worldPos.y, t);
-      pan.positionZ.setValueAtTime(worldPos.z, t);
+      pan = this._configurePanner(this.ctx.createPanner(), 8, 140, 1.15);
+      this._setPannerPos(pan, worldPos, t);
       pan.connect(this.sfxBus);
       dest = pan;
     }
     const r1 = isUrgent ? 1.42 : 1.16;
     const r2 = isUrgent ? 1.62 : 1.36;
     this._playSampleOneShot('ui_click', { gain: 0.28, rate: r1, filterHz: 2200, destination: dest, when: t });
-    this._playSampleOneShot('ui_click', { gain: 0.32, rate: r2, filterHz: 2400, destination: dest, when: t + 0.055 });
+    const tailSrc = this._playSampleOneShot('ui_click', { gain: 0.32, rate: r2, filterHz: 2400, destination: dest, when: t + 0.055 });
+    if (tailSrc && pan) {
+      const prevEnd = tailSrc.onended;
+      tailSrc.onended = (ev) => {
+        prevEnd?.(ev);
+        try { pan.disconnect(); } catch {}
+      };
+    }
   }
 }
 

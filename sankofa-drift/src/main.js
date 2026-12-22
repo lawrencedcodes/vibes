@@ -3418,21 +3418,7 @@ function animate(now) {
     return;
   }
 
-  const activeRadio = worldState.activeRadioCallout;
-  if (activeRadio && activeRadio.timer > 0 && gpState.phase === 'racing') {
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.fillRect(24, 194, 704, 42);
-    ctx.strokeStyle = activeRadio.hex || '#38bdf8';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(24, 194, 704, 42);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = activeRadio.hex || '#38bdf8';
-    ctx.font = '900 17px system-ui, sans-serif';
-    ctx.fillText(`[COMMS · ${activeRadio.name}]`, 36, 221);
-    ctx.fillStyle = '#fff8df';
-    ctx.font = '700 17px system-ui, sans-serif';
-    ctx.fillText(activeRadio.text, 198, 221, 518);
-  } else if (gpState.phase === 'countdown') {
+  if (gpState.phase === 'countdown') {
     gpState.countdown -= dt;
     const whole = Math.ceil(gpState.countdown);
     if (whole < gpState.lastBeepWhole && whole >= 1) {
