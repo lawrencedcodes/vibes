@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import {
   CALLSIGN_PRESETS,
   PLAYABLE_SKIFFS,
+  PILOT_POOL,
+  RIVAL_RADIO_LINES,
   CUP_CLASSES,
   SKIFF_PARTS,
   LIVERIES,
@@ -41,6 +43,7 @@ import { sound, haptics } from './audio.js';
 import {
   renderer,
   scene,
+  camera,
   fog,
   hemiLight,
   dirLight,
@@ -65,6 +68,7 @@ import {
   cockpitRig,
   applyPlayerSkiffStyle,
   buildShowcaseSkiffMesh,
+  buildRivalSkiffMesh,
   vrMenuLaser,
   vrMenuDot,
   updateGauntletPose,
@@ -95,6 +99,22 @@ let launchLeverHitbox = null;
 let turntableSkiffMesh = null;
 let beaconMat = null;
 
+// Neighboring Rival Service Berth (Bay 02) & Blink-Teleport Arc Visuals
+const rivalBerthGroup = new THREE.Group();
+const rivalSkiffAnchor = new THREE.Group();
+let rivalBerthSkiffMesh = null;
+let rivalBerthActiveId = null;
+let rivalPlacardCanvas = null;
+let rivalPlacardCtx = null;
+let rivalPlacardTex = null;
+
+const BLINK_ARC_SEGMENTS = 16;
+const blinkArcPositions = new Float32Array((BLINK_ARC_SEGMENTS + 1) * 3);
+let blinkArcGeo = null;
+let blinkArcLine = null;
+let blinkLandingRing = null;
+const _blinkTargetPos = new THREE.Vector3();
+
 // Station camera presets (world coordinates inside the hangar bay)
 export const HANGAR_STATIONS = {
   overview: { pos: new THREE.Vector3(0, 0.25, 6.4), yaw: 0 },
@@ -124,6 +144,8 @@ export const hangarState = {
   lbKeypadBuffer: '',
   lbStatusMsg: 'SELECT A RECORD OR ENTER A 6-CHAR CODE',
   workshopMessage: '',
+  blinkAiming: false,
+  blinkValid: false,
   onLaunchAction: null,
   onStartTutorialAction: null,
   onSyncUI: null,
@@ -179,6 +201,8 @@ function createHoloConsole(id, pos, lookAtPos, title, drawFn) {
     title,
     group,
     plane,
+    frame,
+    baseY: pos.y,
     canvas,
     ctx,
     tex,
@@ -507,6 +531,59 @@ function buildHangarGeometry() {
 
   const hangarShadowMesh = createInstancedContactShadows(hShadows, 0.58);
   if (hangarShadowMesh) hangarGroup.add(hangarShadowMesh);
+
+  // 8. Neighboring Rival Service Berth (Bay 02 — Lived-in Rivalry Continuity)
+  rivalBerthGroup.position.set(-7.35, 0, -5.85);
+  rivalBerthGroup.rotation.y = 0.62;
+  const berthPad = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.55, 2.78, 0.14, 28),
+    obsidianMat
+  );
+  berthPad.position.y = 0.07;
+  const berthRing = new THREE.Mesh(
+    new THREE.TorusGeometry(2.58, 0.04, 8, 32),
+    cyanGlowMat
+  );
+  berthRing.rotation.x = Math.PI / 2;
+  berthRing.position.y = 0.15;
+  rivalSkiffAnchor.position.set(0, 0.28, 0);
+
+  rivalPlacardCanvas = document.createElement('canvas');
+  rivalPlacardCanvas.width = 640;
+  rivalPlacardCanvas.height = 192;
+  rivalPlacardCtx = rivalPlacardCanvas.getContext('2d');
+  rivalPlacardTex = new THREE.CanvasTexture(rivalPlacardCanvas);
+  rivalPlacardTex.colorSpace = THREE.SRGBColorSpace;
+  const placardPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.75, 0.82),
+    new THREE.MeshBasicMaterial({ map: rivalPlacardTex, transparent: true, side: THREE.DoubleSide })
+  );
+  placardPlane.position.set(0, 2.48, -0.35);
+  rivalBerthGroup.add(berthPad, berthRing, rivalSkiffAnchor, placardPlane);
+  hangarGroup.add(rivalBerthGroup);
+
+  // 9. Comfort Blink-Teleport Parabolic Arc & Floor Target Ring
+  blinkArcGeo = new THREE.BufferGeometry();
+  blinkArcGeo.setAttribute('position', new THREE.BufferAttribute(blinkArcPositions, 3));
+  blinkArcLine = new THREE.Line(
+    blinkArcGeo,
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
+  );
+  blinkArcLine.frustumCulled = false;
+  blinkArcLine.visible = false;
+
+  blinkLandingRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.36, 0.54, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xf5c542,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88,
+    })
+  );
+  blinkLandingRing.rotation.x = -Math.PI / 2;
+  blinkLandingRing.visible = false;
+  hangarGroup.add(blinkArcLine, blinkLandingRing);
 }
 
 // -------------------------------------------------------------------------
@@ -1096,6 +1173,67 @@ export function refreshHangarSkiff() {
   }
   turntableSkiffMesh = buildShowcaseSkiffMesh(getSelectedSkiff());
   turntableSkiffAnchor.add(turntableSkiffMesh);
+  refreshHangarRivalBay();
+}
+
+export function refreshHangarRivalBay() {
+  if (!hangarState.built || !rivalPlacardCtx) return;
+  const playerSkiffId = saveData.selectedSkiff;
+  let rivalDef = PILOT_POOL.find((p) => p.id === saveData.lastRivalId && p.id !== playerSkiffId);
+  if (!rivalDef) {
+    rivalDef = PILOT_POOL.find((p) => p.id !== playerSkiffId) || PILOT_POOL[1];
+  }
+
+  if (rivalBerthActiveId !== rivalDef.id || !rivalBerthSkiffMesh) {
+    if (rivalBerthSkiffMesh) {
+      rivalSkiffAnchor.remove(rivalBerthSkiffMesh);
+    }
+    rivalBerthSkiffMesh = buildRivalSkiffMesh(rivalDef, false, { isShowcase: true });
+    rivalSkiffAnchor.add(rivalBerthSkiffMesh);
+    rivalBerthActiveId = rivalDef.id;
+  }
+
+  const ctx = rivalPlacardCtx;
+  const W = 640;
+  const H = 192;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(8, 10, 26, 0.90)';
+  ctx.fillRect(4, 4, W - 8, H - 8);
+  ctx.strokeStyle = rivalDef.hex || '#38bdf8';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = rivalDef.hex || '#38bdf8';
+  ctx.font = '900 18px system-ui, sans-serif';
+  ctx.fillText(`BAY 02 · RIVAL BERTH · ${(rivalDef.roleLabel || 'GRAND PRIX RIVAL').toUpperCase()}`, 24, 38);
+
+  ctx.fillStyle = '#fff8df';
+  ctx.font = '900 32px system-ui, sans-serif';
+  const gap = saveData.lastRivalGapSec;
+  const gapSuffix =
+    Number.isFinite(gap) && gap !== null
+      ? Math.abs(gap) < 1.25
+        ? ` · PHOTO FINISH (${Math.abs(gap).toFixed(2)}s GAP!)`
+        : gap > 0
+          ? ` · TRAILED YOU BY ${gap.toFixed(2)}s`
+          : ` · BEAT YOU BY ${Math.abs(gap).toFixed(2)}s`
+      : '';
+  ctx.fillText(`${rivalDef.name.toUpperCase()}${gapSuffix}`, 24, 80);
+
+  const lines = RIVAL_RADIO_LINES[rivalDef.id] || RIVAL_RADIO_LINES.zuri;
+  const quote =
+    Number.isFinite(gap) && gap !== null && Math.abs(gap) < 1.5
+      ? lines.closeWin
+      : lines.hangarIdle;
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '700 19px system-ui, sans-serif';
+  ctx.fillText(`"${quote}"`, 24, 126, W - 48);
+
+  ctx.fillStyle = '#f5c542';
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('WALK OVER TO INSPECT RIVAL RIG · PULL LAUNCH LEVER TO SETTLE IT ON TRACK', 24, 166);
+  rivalPlacardTex.needsUpdate = true;
 }
 
 export function setHangarStation(stationId) {
@@ -1182,6 +1320,9 @@ export function leaveHangarBay() {
   hangarGroup.visible = false;
   vrMenuLaser.visible = false;
   vrMenuDot.visible = false;
+  if (blinkArcLine) blinkArcLine.visible = false;
+  if (blinkLandingRing) blinkLandingRing.visible = false;
+  hangarState.blinkAiming = false;
   playerSkiffRoot.visible = true;
   cockpitRig.rotation.set(0, 0, 0);
   if (worldState.playerSkiffBody) {
@@ -1277,7 +1418,7 @@ export function updateHangar(dt, nowMs, { desktopMoveVec = null, freeMoveActive 
   if (!hangarGroup.visible) return;
   updateCelestialVistaAnim(dt, playerSkiffRoot.position);
 
-  // 1. Animate Turntable & Showcase Skiff Plumes
+  // 1. Animate Turntable, Neighboring Rival Bay & Showcase Skiff Plumes
   turntableRingGroup.rotation.y += dt * 0.28;
   if (turntableSkiffMesh) {
     turntableSkiffMesh.position.y = Math.sin(nowMs * 0.0022) * 0.06;
@@ -1285,6 +1426,39 @@ export function updateHangar(dt, nowMs, { desktopMoveVec = null, freeMoveActive 
     if (ud?.thrMat) {
       ud.thrMat.uniforms.uIntensity.value = 0.72 + Math.sin(nowMs * 0.008) * 0.14;
     }
+  }
+  if (rivalBerthSkiffMesh) {
+    rivalBerthSkiffMesh.position.y = Math.sin(nowMs * 0.0025 + 1.3) * 0.055;
+    const rud = rivalBerthSkiffMesh.userData;
+    if (rud?.thrMat) {
+      rud.thrMat.uniforms.uIntensity.value = 0.58 + Math.sin(nowMs * 0.007 + 0.8) * 0.12;
+    }
+    if (rud?.pilotHeadPivot) {
+      const dx = playerSkiffRoot.position.x - rivalBerthGroup.position.x;
+      const dz = playerSkiffRoot.position.z - rivalBerthGroup.position.z;
+      const distSq = dx * dx + dz * dz;
+      let targetHeadYaw = Math.sin(nowMs * 0.0014) * 0.18;
+      if (distSq < 81) {
+        const worldAngle = Math.atan2(dx, dz);
+        targetHeadYaw = clamp(
+          shortestAngleDiff(rivalBerthGroup.rotation.y + Math.PI, worldAngle),
+          -0.88,
+          0.88
+        );
+      }
+      rud.pilotHeadPivot.rotation.y = lerp(rud.pilotHeadPivot.rotation.y, targetHeadYaw, clamp(dt * 5.0, 0, 1));
+    }
+  }
+
+  // 1B. Ergonomic Seated vs. Standing Holo-Console Auto-Tilt & Eye-Height Alignment
+  camera.getWorldPosition(_hV3);
+  const liveEyeY = clamp(_hV3.y, 1.02, 1.82);
+  const consoleTargetY = lerp(1.26, 1.56, clamp((liveEyeY - 1.05) / 0.7, 0, 1));
+  for (const c of consoleList) {
+    c.group.position.y = lerp(c.group.position.y, consoleTargetY, clamp(dt * 4.5, 0, 1));
+    const tiltX = clamp((liveEyeY - c.group.position.y) * 0.28, -0.22, 0.22);
+    c.plane.rotation.x = lerp(c.plane.rotation.x, -tiltX, clamp(dt * 5.0, 0, 1));
+    if (c.frame) c.frame.rotation.x = c.plane.rotation.x;
   }
 
   // 2. Render any dirty Hangar Consoles (zero wasted uploads!)
@@ -1353,16 +1527,77 @@ export function updateHangar(dt, nowMs, { desktopMoveVec = null, freeMoveActive 
       const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0;
 
       if (hand === 'left') {
-        if (Math.abs(ax) > 0.14 || Math.abs(ay) > 0.14) {
-          _hV1.set(ax, 0, ay).applyAxisAngle(_up, hangarState.currentYaw);
-          hangarState.targetPos.addScaledVector(_hV1, dt * 4.2);
-          const rLen = Math.hypot(hangarState.targetPos.x, hangarState.targetPos.z);
-          if (rLen < 3.95) {
-            hangarState.targetPos.x *= 3.95 / Math.max(0.01, rLen);
-            hangarState.targetPos.z *= 3.95 / Math.max(0.01, rLen);
-          } else if (rLen > 12.4) {
-            hangarState.targetPos.x *= 12.4 / rLen;
-            hangarState.targetPos.z *= 12.4 / rLen;
+        if (saveData.hangarLocomotion === 'blink') {
+          if (ay < -0.52 && slot.ctrl) {
+            hangarState.blinkAiming = true;
+            slot.ctrl.getWorldPosition(_hV1);
+            slot.ctrl.getWorldQuaternion(_hQ1);
+            _hV2.set(0, 0, -1).applyQuaternion(_hQ1).normalize();
+            const horizSpeed = 7.2;
+            const vx = _hV2.x * horizSpeed;
+            const vy = Math.max(-1.2, _hV2.y * horizSpeed + 1.8);
+            const vz = _hV2.z * horizSpeed;
+            const g = 9.8;
+            const disc = Math.max(0, vy * vy + 2 * g * Math.max(0.1, _hV1.y - 0.05));
+            const tHit = clamp((vy + Math.sqrt(disc)) / g, 0.25, 1.35);
+
+            let landX = _hV1.x + vx * tHit;
+            let landZ = _hV1.z + vz * tHit;
+            const rLen = Math.hypot(landX, landZ);
+            if (rLen < 3.95) {
+              const s = 3.95 / Math.max(0.01, rLen);
+              landX *= s;
+              landZ *= s;
+            } else if (rLen > 12.3) {
+              const s = 12.3 / rLen;
+              landX *= s;
+              landZ *= s;
+            }
+            _blinkTargetPos.set(landX, 0.25, landZ);
+            hangarState.blinkValid = true;
+
+            if (blinkArcLine && blinkLandingRing) {
+              for (let s = 0; s <= BLINK_ARC_SEGMENTS; s++) {
+                const f = s / BLINK_ARC_SEGMENTS;
+                const px = lerp(_hV1.x, landX, f);
+                const pz = lerp(_hV1.z, landZ, f);
+                const py = lerp(_hV1.y, 0.05, f) + Math.sin(f * Math.PI) * 0.85;
+                blinkArcPositions[s * 3] = px;
+                blinkArcPositions[s * 3 + 1] = py;
+                blinkArcPositions[s * 3 + 2] = pz;
+              }
+              blinkArcGeo.attributes.position.needsUpdate = true;
+              blinkArcLine.visible = true;
+              blinkLandingRing.position.set(landX, 0.05, landZ);
+              blinkLandingRing.visible = true;
+            }
+          } else if (hangarState.blinkAiming && ay > -0.25) {
+            hangarState.blinkAiming = false;
+            if (blinkArcLine) blinkArcLine.visible = false;
+            if (blinkLandingRing) blinkLandingRing.visible = false;
+            if (hangarState.blinkValid) {
+              hangarState.blinkValid = false;
+              hangarState.targetPos.copy(_blinkTargetPos);
+              playerSkiffRoot.position.copy(_blinkTargetPos);
+              sound.playButtonChime(640);
+              haptics.pulse('left', 0.35, 35, true);
+            }
+          }
+        } else {
+          if (blinkArcLine) blinkArcLine.visible = false;
+          if (blinkLandingRing) blinkLandingRing.visible = false;
+          hangarState.blinkAiming = false;
+          if (Math.abs(ax) > 0.14 || Math.abs(ay) > 0.14) {
+            _hV1.set(ax, 0, ay).applyAxisAngle(_up, hangarState.currentYaw);
+            hangarState.targetPos.addScaledVector(_hV1, dt * 4.2);
+            const rLen = Math.hypot(hangarState.targetPos.x, hangarState.targetPos.z);
+            if (rLen < 3.95) {
+              hangarState.targetPos.x *= 3.95 / Math.max(0.01, rLen);
+              hangarState.targetPos.z *= 3.95 / Math.max(0.01, rLen);
+            } else if (rLen > 12.4) {
+              hangarState.targetPos.x *= 12.4 / rLen;
+              hangarState.targetPos.z *= 12.4 / rLen;
+            }
           }
         }
       } else if (hand === 'right') {

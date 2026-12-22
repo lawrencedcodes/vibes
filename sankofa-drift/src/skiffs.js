@@ -395,14 +395,29 @@ export function buildOpenCockpitMesh() {
   cockpitRadarGroup.add(radarRing, radarTrackRoot);
   body.add(cockpitRadarGroup);
 
-  // Tactile Afrofuturist Flight Yoke
+  // Tactile Afrofuturist Flight Yoke (wrapped in telescoping ergonomic assembly)
+  const yokeAssembly = new THREE.Group();
+  yokeAssembly.position.set(0, 0, 0);
+
   const yokeColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.048, 0.28, 12), obsidianMat);
   yokeColumn.position.set(0, 0.44, -0.63);
   yokeColumn.rotation.x = 0.42;
   const yokeBaseCollar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.012, 8, 16), goldMat);
   yokeBaseCollar.position.set(0, 0.50, -0.57);
   yokeBaseCollar.rotation.x = Math.PI / 2 - 0.42;
-  body.add(yokeColumn, yokeBaseCollar);
+
+  // Ergonomic Grab-to-Adjust Collar on Yoke Column
+  const yokeAdjustMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
+    metalness: 0.75,
+  });
+  const yokeAdjustCollar = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.014, 8, 18), yokeAdjustMat);
+  yokeAdjustCollar.position.set(0, 0.47, -0.59);
+  yokeAdjustCollar.rotation.x = Math.PI / 2 - 0.42;
+  yokeAssembly.add(yokeColumn, yokeBaseCollar, yokeAdjustCollar);
 
   const yokePivot = new THREE.Group();
   yokePivot.position.set(0, 0.54, -0.52);
@@ -441,15 +456,29 @@ export function buildOpenCockpitMesh() {
   const yokeGripAnchorR = new THREE.Object3D();
   yokeGripAnchorR.position.set(0.22, 0.01, 0.02);
   yokePivot.add(handleL, handleR, yokeGlowL, yokeGlowR, yokeGripAnchorL, yokeGripAnchorR);
-  body.add(yokePivot);
+  yokeAssembly.add(yokePivot);
+  body.add(yokeAssembly);
 
-  // Left-Side Physical Throttle Lever
+  // Side Physical Throttle Lever (with Ergonomic Grab-to-Adjust Collar)
   const throttleGroup = new THREE.Group();
   throttleGroup.position.set(-0.44, 0.48, -0.46);
   const throttleRail = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.055, 0.29), obsidianMat);
   const detentStrip = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.008, 0.23), goldGlowMat);
   detentStrip.position.set(0.032, 0.03, 0);
-  throttleGroup.add(throttleRail, detentStrip);
+  const throttleAdjustMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
+    metalness: 0.75,
+  });
+  const throttleAdjustCollar = new THREE.Mesh(
+    new THREE.TorusGeometry(0.044, 0.011, 8, 16),
+    throttleAdjustMat
+  );
+  throttleAdjustCollar.position.set(0, -0.028, 0.105);
+  throttleAdjustCollar.rotation.x = Math.PI / 2;
+  throttleGroup.add(throttleRail, detentStrip, throttleAdjustCollar);
 
   const throttleLeverPivot = new THREE.Group();
   throttleLeverPivot.position.set(0, 0.02, 0);
@@ -537,6 +566,52 @@ export function buildOpenCockpitMesh() {
     consoleButtons.push({ id: spec.id, capMesh: cap, baseY: 0.022, pressDepth: 0, cooldown: 0, mat: bMat, toggleTab });
   }
   body.add(consoleBtnCluster);
+
+  // Over-the-Shoulder Solar Capacitor Docks (Left & Right upper seat bolsters for ergonomic off-hand grab)
+  const capacitorDocks = [];
+  const capSocketGeo = new THREE.CylinderGeometry(0.044, 0.054, 0.055, 12);
+  const capHaloGeo = new THREE.TorusGeometry(0.048, 0.008, 6, 16);
+  const capCoreGeo = new THREE.OctahedronGeometry(0.034, 0);
+  const capCoreMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  for (const side of [-1, 1]) {
+    const dockGroup = new THREE.Group();
+    dockGroup.position.set(side * 0.34, 1.02, 0.14);
+    dockGroup.rotation.set(0.32, 0, side * -0.22);
+    const socket = new THREE.Mesh(capSocketGeo, obsidianMat);
+    const halo = new THREE.Mesh(capHaloGeo, goldGlowMat);
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = 0.026;
+    const coreMesh = new THREE.Mesh(capCoreGeo, capCoreMat);
+    coreMesh.position.y = 0.052;
+    dockGroup.add(socket, halo, coreMesh);
+    body.add(dockGroup);
+    capacitorDocks.push({ side: side < 0 ? 'left' : 'right', group: dockGroup, coreMesh, halo });
+  }
+
+  // Overhead Emergency Vent Pull-Cord (Canopy Chaff Decoy Handle)
+  const ventCordGroup = new THREE.Group();
+  ventCordGroup.position.set(0, 1.44, -0.34);
+  const ventBracket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.026, 0.048), obsidianMat);
+  const ventCableGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 1.0, 6);
+  ventCableGeo.translate(0, -0.5, 0);
+  const ventCableMesh = new THREE.Mesh(ventCableGeo, goldMat);
+  ventCableMesh.scale.y = 0.085;
+  const ventPullHandle = new THREE.Group();
+  ventPullHandle.position.set(0, -0.085, 0);
+  const ventHandleMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    emissive: 0xea580c,
+    emissiveIntensity: 0.72,
+    roughness: 0.25,
+    metalness: 0.55,
+  });
+  const ventRing = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.009, 8, 16), ventHandleMat);
+  const ventCrossGrip = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.054, 4, 8), goldMat);
+  ventCrossGrip.rotation.z = Math.PI / 2;
+  ventCrossGrip.position.y = 0.014;
+  ventPullHandle.add(ventRing, ventCrossGrip);
+  ventCordGroup.add(ventBracket, ventCableMesh, ventPullHandle);
+  body.add(ventCordGroup);
 
   // Refractive Fresnel Adinkra Aegis Bubble Shield
   const aegisGroup = new THREE.Group();
@@ -651,6 +726,9 @@ export function buildOpenCockpitMesh() {
     cockpitRadarGroup,
     radarTrackRoot,
     shadowObj,
+    yokeAssembly,
+    yokeAdjustCollar,
+    yokeAdjustMat,
     yokePivot,
     yokeGripAnchorL,
     yokeGripAnchorR,
@@ -658,22 +736,56 @@ export function buildOpenCockpitMesh() {
     yokeGlowR,
     throttleLeverPivot,
     throttleGroup,
+    throttleAdjustCollar,
+    throttleAdjustMat,
     detentStrip,
     throttleGripAnchor,
     throttleHandleMat,
     consoleButtons,
+    capacitorDocks,
+    ventCordGroup,
+    ventCableMesh,
+    ventPullHandle,
+    ventHandleMat,
   };
   playerSkiffRoot.add(body);
   worldState.playerSkiffBody = body;
   applyCockpitHandedness(saveData.dominantHand, body);
+  applyCockpitErgonomicOffsets(body);
   return body;
+}
+
+export function applyCockpitErgonomicOffsets(targetBody = worldState.playerSkiffBody) {
+  const ud = targetBody?.userData;
+  if (!ud) return;
+  const yy = clamp(Number(saveData.yokeOffsetY) || 0, -0.18, 0.18);
+  const yz = clamp(Number(saveData.yokeOffsetZ) || 0, -0.18, 0.18);
+  const ty = clamp(Number(saveData.throttleOffsetY) || 0, -0.18, 0.18);
+  const tz = clamp(Number(saveData.throttleOffsetZ) || 0, -0.18, 0.18);
+  if (ud.yokeAssembly) {
+    ud.yokeAssembly.position.set(0, yy, yz);
+  }
+  if (ud.throttleGroup) {
+    const isLeftDom = saveData.dominantHand === 'left';
+    ud.throttleGroup.position.set(isLeftDom ? 0.44 : -0.44, 0.48 + ty, -0.46 + tz);
+  }
+}
+
+export function resetCockpitErgonomicOffsets(targetBody = worldState.playerSkiffBody) {
+  saveData.yokeOffsetY = 0;
+  saveData.yokeOffsetZ = 0;
+  saveData.throttleOffsetY = 0;
+  saveData.throttleOffsetZ = 0;
+  applyCockpitErgonomicOffsets(targetBody);
 }
 
 export function applyCockpitHandedness(dominantHand = saveData.dominantHand, targetBody = worldState.playerSkiffBody) {
   const ud = targetBody?.userData;
   if (!ud?.throttleGroup) return;
   const isLeftDom = dominantHand === 'left';
-  ud.throttleGroup.position.x = isLeftDom ? 0.44 : -0.44;
+  const ty = clamp(Number(saveData.throttleOffsetY) || 0, -0.18, 0.18);
+  const tz = clamp(Number(saveData.throttleOffsetZ) || 0, -0.18, 0.18);
+  ud.throttleGroup.position.set(isLeftDom ? 0.44 : -0.44, 0.48 + ty, -0.46 + tz);
   if (ud.detentStrip) {
     ud.detentStrip.position.x = isLeftDom ? -0.032 : 0.032;
   }
@@ -1389,7 +1501,8 @@ export function buildControllerGauntlet(isLeft) {
   railL.position.set(-0.02, 0, -0.02);
   const railR = railL.clone();
   railR.position.x = 0.02;
-  const emitterCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.018, 0), cyanGlowMat);
+  const emitterCoreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  const emitterCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.018, 0), emitterCoreMat);
   emitterCore.position.set(0, 0.004, -0.075);
   const laserGeo = new THREE.CylinderGeometry(0.004, 0.008, 1.0, 6);
   laserGeo.rotateX(Math.PI / 2);
@@ -1405,6 +1518,48 @@ export function buildControllerGauntlet(isLeft) {
   laserBeam.position.set(0, 0.004, -0.085);
   cannonGroup.add(railL, railR, emitterCore, laserBeam);
 
+  // Diegetic Dorsal Gauntlet Ammo / Overcharge Pips & Incoming Threat Bearing Arc
+  const ammoStripGroup = new THREE.Group();
+  ammoStripGroup.position.set(0, 0.029, 0.028);
+  const stripBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.044, 0.007, 0.034),
+    obsidianMat
+  );
+  ammoStripGroup.add(stripBezel);
+  const ammoPips = [];
+  const pipGeo = new THREE.BoxGeometry(0.010, 0.006, 0.022);
+  for (let i = 0; i < 3; i++) {
+    const pipMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+    const pip = new THREE.Mesh(pipGeo, pipMat);
+    pip.position.set((i - 1) * 0.013, 0.004, 0);
+    ammoStripGroup.add(pip);
+    ammoPips.push({ mesh: pip, mat: pipMat });
+  }
+
+  const threatArcPivot = new THREE.Group();
+  threatArcPivot.position.set(0, 0.035, 0.028);
+  threatArcPivot.visible = false;
+  const threatArcGeo = new THREE.RingGeometry(0.032, 0.041, 14, 1, -Math.PI * 0.85, Math.PI * 0.7);
+  threatArcGeo.rotateX(-Math.PI / 2);
+  const threatArcMat = new THREE.MeshBasicMaterial({
+    color: 0xef4444,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const threatArcMesh = new THREE.Mesh(threatArcGeo, threatArcMat);
+  threatArcPivot.add(threatArcMesh);
+
+  // Detachable Solar Core cell visual when grabbed from shoulder capacitor dock
+  const heldCapacitorMesh = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.026, 0),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  );
+  heldCapacitorMesh.position.set(0, -0.014, -0.055);
+  heldCapacitorMesh.visible = false;
+
   // Holographic Wrist-Tap Pause / Menu Watch Plate
   const wristMenuBadge = new THREE.Group();
   wristMenuBadge.position.set(isLeft ? 0.042 : -0.042, 0.025, 0.065);
@@ -1419,7 +1574,20 @@ export function buildControllerGauntlet(isLeft) {
   badgeRim.position.y = -0.001;
   wristMenuBadge.add(badgeRim, badgePlate);
 
-  g.add(cuff, ring, gem, palmMesh, indexPivot, fingersPivot, thumbPivot, cannonGroup, wristMenuBadge);
+  g.add(
+    cuff,
+    ring,
+    gem,
+    palmMesh,
+    indexPivot,
+    fingersPivot,
+    thumbPivot,
+    cannonGroup,
+    ammoStripGroup,
+    threatArcPivot,
+    heldCapacitorMesh,
+    wristMenuBadge
+  );
   g.userData = {
     isLeft,
     indexPivot,
@@ -1428,8 +1596,15 @@ export function buildControllerGauntlet(isLeft) {
     fingerTipMarker,
     wristMenuBadge,
     cannonGroup,
+    emitterCore,
+    emitterCoreMat,
     laserBeam,
     laserMat,
+    ammoStripGroup,
+    ammoPips,
+    threatArcPivot,
+    threatArcMat,
+    heldCapacitorMesh,
     gripBlend: 0,
     pointBlend: 0,
   };

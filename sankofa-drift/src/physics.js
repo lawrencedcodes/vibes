@@ -8,6 +8,7 @@ import {
   TOTAL_LAPS,
   TRACK_SAMPLES,
   WEAPON_KEYS,
+  RIVAL_RADIO_LINES,
   saveData,
   persistSaveData,
   gpState,
@@ -250,12 +251,16 @@ export function placeRacersOnGrid() {
     r.finished = false;
     r.finishTime = 0;
     r.rank = i + 1;
+    r.prevRank = i + 1;
     r.totalProgress = -0.02 * (i + 1);
     r.drifting = false;
     r.driftCharge = 0;
     r.driftCounterTimer = 0;
     r.boostTimer = 0;
     r.boostBonus = 0;
+    r.weaponOvercharged = false;
+    r.ventCooldown = 0;
+    r.drafting = false;
     r.ttFlaresLeft = isTT && r.def.isPlayer ? 3 : 0;
     r.item = r.def.isPlayer
       ? isTT
@@ -445,16 +450,78 @@ export function triggerSpinOut(victim) {
   }
 }
 
+export function emitRivalRadio(rivalRacer, eventKey, urgent = false) {
+  if (!rivalRacer || rivalRacer.def?.isPlayer) return false;
+  if (gpState.mode === 'timeTrial' || gpState.phase !== 'racing') return false;
+  if (!urgent && gpState.radioCooldown > 0) return false;
+  const bank = RIVAL_RADIO_LINES[rivalRacer.def.id] || RIVAL_RADIO_LINES.zuri;
+  const line = bank?.[eventKey];
+  if (!line) return false;
+
+  gpState.radioCooldown = urgent
+    ? Math.max(gpState.radioCooldown, 3.2)
+    : PHYSICS_CONFIG.RADIO_CALLOUT_COOLDOWN_SEC;
+  const callout = {
+    pilotId: rivalRacer.def.id,
+    name: rivalRacer.def.short || rivalRacer.def.name,
+    hex: rivalRacer.def.hex || '#38bdf8',
+    text: line,
+    timer: 3.6,
+  };
+  worldState.activeRadioCallout = callout;
+  sound.playRivalRadioChirp(rivalRacer.pos, urgent);
+  worldState.onRivalRadioCallout?.(callout);
+  return true;
+}
+
+export function triggerEmergencyVent(racer = player) {
+  if (!racer || (racer.ventCooldown || 0) > 0) return { ok: false, brokenLocks: 0 };
+  if (gpState.phase !== 'racing' && gpState.phase !== 'tutorial') return { ok: false, brokenLocks: 0 };
+
+  racer.ventCooldown = PHYSICS_CONFIG.VENT_FLARE_COOLDOWN_SEC;
+  let brokenLocks = 0;
+  for (const pr of activeProjectiles) {
+    if (
+      pr.kind === 'spear' &&
+      pr.target === racer &&
+      pr.mesh.position.distanceTo(racer.pos) <= PHYSICS_CONFIG.VENT_FLARE_RADIUS_M
+    ) {
+      pr.target = null;
+      pr.vel.x += (Math.random() - 0.5) * 34;
+      pr.vel.z += (Math.random() - 0.5) * 34;
+      pr.life = Math.min(pr.life, 1.35);
+      brokenLocks++;
+    }
+  }
+
+  spawnVoxelBurst(racer.pos, 0xf97316, 22);
+  spawnVoxelBurst(racer.pos, 0xfef08a, 14);
+  spawnShockwave(racer.pos, 0xf5c542, 6.4);
+  if (racer.def.isPlayer) {
+    sound.playThermalVentChaff();
+    haptics.pulse('both', 0.68, 120, true);
+    worldState.onShowBanner?.(
+      brokenLocks > 0
+        ? 'THERMAL CHAFF VENTED — MISSILE LOCK BROKEN!'
+        : 'THERMAL CHAFF DECOY DEPLOYED!',
+      1.35
+    );
+  }
+  return { ok: true, brokenLocks };
+}
+
 export function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
   if (!racer.item || racer.rouletteTimer > 0 || racer.spinTimer > 0 || racer.finished) return;
   const itemKey = racer.item;
+  const isOvercharged = Boolean(racer.weaponOvercharged);
+  racer.weaponOvercharged = false;
   racer.item = null;
 
   if (racer.def.isPlayer && worldState.playerSkiffBody) {
     worldState.playerSkiffBody.userData.turretGroup.position.z = -2.06;
     const recoilHand = aimOpts?.fireHand || 'right';
     if (itemKey === 'orb' || itemKey === 'spear') {
-      haptics.pulse(recoilHand, 0.72, 90, true);
+      haptics.pulse(recoilHand, isOvercharged ? 0.92 : 0.72, isOvercharged ? 125 : 90, true);
     } else if (itemKey === 'flare') {
       haptics.pulse('both', 0.65, 220, true);
     } else {
@@ -472,11 +539,14 @@ export function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
     }
   }
 
+  const spdMult = isOvercharged ? PHYSICS_CONFIG.OVERCHARGE_SPEED_MULT : 1.0;
+  const radMult = isOvercharged ? PHYSICS_CONFIG.OVERCHARGE_RADIUS_MULT : 1.0;
+
   if (itemKey === 'flare') {
-    racer.boostTimer = 2.2;
-    racer.boostBonus = 24;
-    spawnVoxelBurst(racer.pos, 0xf97316, 18);
-    spawnShockwave(racer.pos, 0xf97316, 5.2);
+    racer.boostTimer = isOvercharged ? 2.85 : 2.2;
+    racer.boostBonus = isOvercharged ? 28 : 24;
+    spawnVoxelBurst(racer.pos, isOvercharged ? 0xfef08a : 0xf97316, isOvercharged ? 26 : 18);
+    spawnShockwave(racer.pos, isOvercharged ? 0xf5c542 : 0xf97316, isOvercharged ? 6.6 : 5.2);
     if (racer.def.isPlayer) {
       sound.playBoostWhoosh();
       if (gpState.mode === 'timeTrial') {
@@ -485,15 +555,15 @@ export function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
       }
     }
   } else if (itemKey === 'aegis') {
-    racer.aegisTimer = 7.0;
-    spawnVoxelBurst(racer.pos, 0xf5c542, 20);
-    spawnShockwave(racer.pos, 0xf5c542, 5.8);
+    racer.aegisTimer = isOvercharged ? 9.0 : 7.0;
+    spawnVoxelBurst(racer.pos, 0xf5c542, isOvercharged ? 28 : 20);
+    spawnShockwave(racer.pos, 0xf5c542, isOvercharged ? 7.2 : 5.8);
     if (racer.def.isPlayer) sound.playLapFanfare(false);
   } else if (itemKey === 'emp') {
     const empGroup = new THREE.Group();
     const empCore = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.68, 1),
-      new THREE.MeshBasicMaterial({ color: 0xc084fc })
+      new THREE.MeshBasicMaterial({ color: isOvercharged ? 0xf5c542 : 0xc084fc })
     );
     const empRing1 = new THREE.Mesh(
       new THREE.TorusGeometry(1.05, 0.08, 8, 24),
@@ -515,6 +585,7 @@ export function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
     );
     empRing2.rotation.x = Math.PI / 2;
     empGroup.add(empCore, empRing1, empRing2);
+    if (isOvercharged) empGroup.scale.setScalar(1.25);
 
     const dropDist = fireBackward ? -3.4 : aimOpts?.aimDir ? 4.2 : -3.2;
     empGroup.position.set(
@@ -523,18 +594,24 @@ export function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
       racer.pos.z + (aimOpts?.aimDir ? forwardZ * 4.2 : Math.cos(racer.heading) * dropDist)
     );
     scene.add(empGroup);
-    activeEmps.push({ mesh: empGroup, owner: racer, life: 22 });
+    activeEmps.push({
+      mesh: empGroup,
+      owner: racer,
+      life: 22,
+      hitRadius: 2.25 * radMult,
+      overcharged: isOvercharged,
+    });
     if (racer.def.isPlayer) sound.playEmpDrop();
   } else if (itemKey === 'orb') {
     const orbGroup = new THREE.Group();
     const orbCore = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.54, 1),
-      new THREE.MeshBasicMaterial({ color: 0x10b981 })
+      new THREE.MeshBasicMaterial({ color: isOvercharged ? 0xfef08a : 0x10b981 })
     );
     const orbRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.76, 0.08, 8, 22),
       new THREE.MeshBasicMaterial({
-        color: 0xa7f3d0,
+        color: isOvercharged ? 0xf5c542 : 0xa7f3d0,
         blending: THREE.AdditiveBlending,
         transparent: true,
         opacity: 0.9,
@@ -542,20 +619,24 @@ export function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
     );
     orbRing.rotation.x = Math.PI / 2;
     orbGroup.add(orbCore, orbRing);
+    if (isOvercharged) orbGroup.scale.setScalar(1.26);
     orbGroup.position.set(
       racer.pos.x + forwardX * 3.2,
       racer.pos.y + 0.75,
       racer.pos.z + forwardZ * 3.2
     );
     scene.add(orbGroup);
+    const orbSpeed = 86 * spdMult;
     activeProjectiles.push({
       kind: 'orb',
       mesh: orbGroup,
       owner: racer,
-      vel: new THREE.Vector3(forwardX * 86, 0, forwardZ * 86),
+      vel: new THREE.Vector3(forwardX * orbSpeed, 0, forwardZ * orbSpeed),
       segIdx: racer.segIdx,
-      bouncesLeft: 4,
-      life: 6.0,
+      bouncesLeft: isOvercharged ? 6 : 4,
+      life: isOvercharged ? 7.2 : 6.0,
+      hitRadius: 2.4 * radMult,
+      overcharged: isOvercharged,
       spiralPhase: 0,
     });
     if (racer.def.isPlayer) sound.playSonicOrbPew();
@@ -572,29 +653,36 @@ export function useEquippedWeapon(racer, fireBackward = false, aimOpts = null) {
     spearTip.position.z = 0.65;
     const spearShaft = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.18, 1.3, 10),
-      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      new THREE.MeshBasicMaterial({ color: isOvercharged ? 0xc084fc : 0xef4444 })
     );
     spearShaft.rotation.x = Math.PI / 2;
     spearShaft.position.z = -0.35;
     spearGroup.add(spearTip, spearShaft);
+    if (isOvercharged) spearGroup.scale.setScalar(1.26);
     spearGroup.position.set(
       racer.pos.x + forwardX * 3.2,
       racer.pos.y + 0.8,
       racer.pos.z + forwardZ * 3.2
     );
     scene.add(spearGroup);
+    const spearSpeed = 82 * spdMult;
     activeProjectiles.push({
       kind: 'spear',
       mesh: spearGroup,
       owner: racer,
       target,
       targetHazard: aimOpts?.lockedHazard || null,
-      vel: new THREE.Vector3(forwardX * 82, 0, forwardZ * 82),
+      vel: new THREE.Vector3(forwardX * spearSpeed, 0, forwardZ * spearSpeed),
       segIdx: racer.segIdx,
       life: 7.0,
+      hitRadius: 2.4 * radMult,
+      overcharged: isOvercharged,
       spiralPhase: 0,
     });
     if (racer.def.isPlayer || target === player) sound.playSunSpearLock();
+    if (!racer.def.isPlayer && target === player) {
+      emitRivalRadio(racer, 'lockOn', true);
+    }
   }
 }
 
@@ -683,15 +771,23 @@ export function updateCombatEntities(dt) {
     }
 
     let hit = false;
+    const prHitRad = pr.hitRadius || 2.4;
     for (const r of racers) {
       if (r === pr.owner && pr.life > 5.6) continue;
-      if (pr.mesh.position.distanceTo(r.pos) < 2.4) {
+      if (pr.mesh.position.distanceTo(r.pos) < prHitRad) {
         if (r.aegisTimer > 0) {
           spawnVoxelBurst(pr.mesh.position, 0xf5c542, 14);
           spawnShockwave(pr.mesh.position, 0xf5c542, 4.5);
         } else {
           triggerSpinOut(r);
-          if (pr.owner && pr.owner !== r) pr.owner.celebrateTimer = 1.65;
+          if (pr.owner && pr.owner !== r) {
+            pr.owner.celebrateTimer = 1.65;
+            if (pr.owner === player && pr.overcharged) {
+              awardSolarShards(8, true);
+              spawnShockwave(r.pos, 0xfef08a, 8.2);
+              worldState.onShowBanner?.('OVERCHARGED DIRECT HIT! +8 ☀ SHARDS', 1.15);
+            }
+          }
         }
         sound.cleanupSpatialNode(pr);
         scene.remove(pr.mesh);
@@ -703,19 +799,37 @@ export function updateCombatEntities(dt) {
     if (hit) continue;
 
     if (pr.owner === player) {
+      const hazHitRad = pr.overcharged ? 4.4 : 3.6;
       for (const h of stageHazards) {
         if (h.disruptedTimer > 0) continue;
         const hPos = h.pos || h.groundPos || (h.segIdx !== undefined ? trackPts[h.segIdx] : null);
         if (!hPos) continue;
-        if (pr.mesh.position.distanceTo(hPos) < 3.5) {
-          h.disruptedTimer = 4.5;
-          spawnVoxelBurst(hPos, 0x38bdf8, 16);
-          spawnShockwave(hPos, 0xf5c542, 5.2);
-          sound.playImpactFoley(hPos, 38, false);
-          if (h.isTutorialDrone) {
-            worldState.onTutorialDroneDestroyed?.(h);
+        if (pr.mesh.position.distanceTo(hPos) < hazHitRad) {
+          if (h.isCrystalLock) {
+            h.disruptedTimer = 14.0;
+            if (h.shortcutRef) h.shortcutRef.unlockedTimer = 14.0;
+            spawnVoxelBurst(hPos, 0x38bdf8, 22);
+            spawnVoxelBurst(hPos, 0xfef08a, 14);
+            spawnShockwave(hPos, 0x10b981, 6.8);
+            sound.playCrystalLockShatter(hPos);
+            awardSolarShards(PHYSICS_CONFIG.CRYSTAL_LOCK_BONUS_SHARDS, true);
+            player.boostTimer = Math.max(player.boostTimer, PHYSICS_CONFIG.CRYSTAL_LOCK_BOOST_SEC);
+            player.boostBonus = Math.max(player.boostBonus, 18);
+            haptics.pulse('both', 0.65, 110, true);
+            worldState.onShowBanner?.(
+              `CRYSTAL LOCK SHATTERED! SHORTCUT GATE OPEN (+${PHYSICS_CONFIG.CRYSTAL_LOCK_BONUS_SHARDS} ☀)`,
+              1.45
+            );
           } else {
-            worldState.onShowBanner?.('HAZARD DISRUPTED!', 1.0);
+            h.disruptedTimer = 4.5;
+            spawnVoxelBurst(hPos, 0x38bdf8, 16);
+            spawnShockwave(hPos, 0xf5c542, 5.2);
+            sound.playImpactFoley(hPos, 38, false);
+            if (h.isTutorialDrone) {
+              worldState.onTutorialDroneDestroyed?.(h);
+            } else {
+              worldState.onShowBanner?.('HAZARD DISRUPTED!', 1.0);
+            }
           }
           sound.cleanupSpatialNode(pr);
           scene.remove(pr.mesh);
@@ -742,7 +856,7 @@ export function updateCombatEntities(dt) {
     }
     for (const r of racers) {
       if (r === em.owner && em.life > 21.2) continue;
-      if (em.mesh.position.distanceTo(r.pos) < 2.25) {
+      if (em.mesh.position.distanceTo(r.pos) < (em.hitRadius || 2.25)) {
         if (r.aegisTimer > 0) {
           spawnVoxelBurst(em.mesh.position, 0xf5c542, 14);
           spawnShockwave(em.mesh.position, 0xf5c542, 4.5);
@@ -834,6 +948,9 @@ export function updateCombatEntities(dt) {
             sound.playImpactFoley(_v3, relImp, false);
             a.bumperSfxCooldown = 0.28;
             b.bumperSfxCooldown = 0.28;
+            if (a === player || b === player) {
+              emitRivalRadio(a === player ? b : a, 'clash', false);
+            }
           }
 
           const massA = a.def.stats?.mass || (a.def.id === 'kwame' ? 1.25 : a.def.id === 'zuri' ? 0.9 : 1.0);
@@ -890,6 +1007,7 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   if (r.invulnTimer > 0) r.invulnTimer -= dt;
   if (r.spinTimer > 0) r.spinTimer -= dt;
   if (r.hazardHitCooldown > 0) r.hazardHitCooldown -= dt;
+  if (r.ventCooldown > 0) r.ventCooldown = Math.max(0, r.ventCooldown - dt);
 
   if (r.rouletteTimer > 0) {
     const prevSlot = Math.floor(r.rouletteTimer * 10);
@@ -928,17 +1046,77 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
     brakeOrDrift = Math.max(drift, brake);
   } else {
     r.aiLaneTimer -= dt;
-    if (r.aiLaneTimer <= 0) {
-      r.aiLaneTimer = 1.8 + Math.random() * 2.2;
-      r.aiTargetLane = (Math.random() - 0.5) * hw * 1.15;
+    r.drafting = false;
+    const lookAheadIdx = (r.segIdx + 8) % TRACK_SAMPLES;
+    const aheadRoll = trackRolls[lookAheadIdx] || 0;
+    const id = r.def.id;
+
+    if (id === 'nia') {
+      // Nia ("Slipstream Draft Ambusher"): Tucks into wake of racer ahead within 28m, then slingshots wide!
+      let draftLeader = null;
+      let bestAheadDist = PHYSICS_CONFIG.RIVAL_DRAFT_DIST_M;
+      for (const other of racers) {
+        if (other === r || other.finished) continue;
+        const pDiff = other.totalProgress - r.totalProgress;
+        if (pDiff > 0.002 && pDiff < 0.065) {
+          const d = r.pos.distanceTo(other.pos);
+          if (d > 3.2 && d < bestAheadDist) {
+            bestAheadDist = d;
+            draftLeader = other;
+          }
+        }
+      }
+      if (draftLeader) {
+        r.drafting = true;
+        if (bestAheadDist < 7.8) {
+          const passSign = draftLeader.lateral > 0 ? -1 : 1;
+          r.aiTargetLane = clamp(draftLeader.lateral + passSign * 3.8, -hw * 0.72, hw * 0.72);
+        } else {
+          r.aiTargetLane = lerp(r.aiTargetLane, draftLeader.lateral, clamp(dt * 4.5, 0, 1));
+        }
+      } else if (r.aiLaneTimer <= 0) {
+        r.aiLaneTimer = 1.6 + Math.random() * 1.8;
+        r.aiTargetLane = clamp(-aheadRoll * hw * 1.2 + (Math.random() - 0.5) * 3.0, -hw * 0.68, hw * 0.68);
+      }
+    } else if (id === 'kwame') {
+      // Kwame ("Inside Apex & Heavy Enforcer"): Hugs inside curbs & muscles side-by-side rivals!
+      const insideApex = Math.abs(aheadRoll) > 0.04 ? -Math.sign(aheadRoll) * hw * 0.56 : 0;
+      if (player && !player.finished && r.pos.distanceTo(player.pos) < 8.5) {
+        r.aiTargetLane = lerp(insideApex, clamp(player.lateral, -hw * 0.65, hw * 0.65), 0.45);
+      } else if (r.aiLaneTimer <= 0) {
+        r.aiLaneTimer = 1.4 + Math.random() * 1.6;
+        r.aiTargetLane = clamp(insideApex + (Math.random() - 0.5) * 2.2, -hw * 0.7, hw * 0.7);
+      }
+    } else if (id === 'zuri') {
+      // Zuri ("Outer Sweep & Sky-Line Specialist"): Sweeps wide high-momentum arcs & hunts aerial shortcuts!
+      const uNow = r.segIdx / TRACK_SAMPLES;
+      let huntingShortcut = false;
+      for (const sc of activeAerialShortcuts) {
+        const dU = (sc.start - uNow + 1) % 1;
+        if (dU < 0.055 || (uNow >= sc.start && uNow <= sc.end)) {
+          r.aiTargetLane = clamp(sc.lateralShift * 0.75, -hw * 0.72, hw * 0.72);
+          huntingShortcut = true;
+          break;
+        }
+      }
+      if (!huntingShortcut && r.aiLaneTimer <= 0) {
+        r.aiLaneTimer = 1.5 + Math.random() * 1.9;
+        const outerSweep = Math.abs(aheadRoll) > 0.04 ? Math.sign(aheadRoll) * hw * 0.48 : (Math.random() - 0.5) * hw * 0.8;
+        r.aiTargetLane = clamp(outerSweep, -hw * 0.72, hw * 0.72);
+      }
+    } else if (r.aiLaneTimer <= 0) {
+      // Vanguard Kaelo: Balanced apex line
+      r.aiLaneTimer = 1.8 + Math.random() * 2.0;
+      r.aiTargetLane = clamp(-aheadRoll * hw * 1.35 + (Math.random() - 0.5) * 2.6, -hw * 0.68, hw * 0.68);
     }
-    const lookAheadIdx = (r.segIdx + 7) % TRACK_SAMPLES;
+
     const targetPt = _v1
       .copy(trackPts[lookAheadIdx])
       .addScaledVector(trackBinormals[lookAheadIdx], r.aiTargetLane);
     const desiredHeading = Math.atan2(targetPt.x - r.pos.x, targetPt.z - r.pos.z);
     const diff = shortestAngleDiff(r.heading, desiredHeading);
-    steer = clamp(diff * 2.4, -1, 1);
+    const steerGain = id === 'zuri' ? 2.65 : id === 'kwame' ? 2.25 : 2.45;
+    steer = clamp(diff * steerGain, -1, 1);
     throttle = 1.0;
 
     if (!r.def.isPlayer && r.item && r.rouletteTimer <= 0 && gpState.phase === 'racing') {
@@ -970,6 +1148,9 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
       : 1.0;
     const catchupCap = 7.5 * finalStretchScale;
     maxSpeed += clamp(gap * 38, -5.5, catchupCap);
+    if (r.drafting) {
+      maxSpeed *= PHYSICS_CONFIG.RIVAL_DRAFT_SPEED_MULT;
+    }
   }
   if (r.aegisTimer > 0) maxSpeed += 12;
   if (r.boostTimer > 0) maxSpeed += r.boostBonus * skiffStats.boostMult;
@@ -1158,6 +1339,26 @@ export function updateRacerPhysics(r, dt, ctrlInput) {
   let matchedDeck = false;
   const uProg = r.segIdx / TRACK_SAMPLES;
   for (const sc of activeAerialShortcuts) {
+    // Unlocked Crystal-Lock Overdrive Gate launches skiffs directly onto the upper aerial shortcut!
+    if (
+      sc.unlockedTimer > 0 &&
+      r.grounded &&
+      sc.gateIdx !== undefined &&
+      (Math.abs(r.segIdx - sc.gateIdx) <= 3 || Math.abs(r.segIdx - sc.gateIdx) >= TRACK_SAMPLES - 3) &&
+      Math.abs(r.lateral - sc.gateLat) <= 4.2
+    ) {
+      r.velY = Math.max(15.6, Math.sqrt(2 * 25 * (sc.height + 1.4)));
+      r.grounded = false;
+      r.gliding = true;
+      r.boostTimer = Math.max(r.boostTimer, PHYSICS_CONFIG.CRYSTAL_LOCK_BOOST_SEC);
+      r.boostBonus = Math.max(r.boostBonus, 20);
+      if (r.def.isPlayer) {
+        sound.playGliderDeploy();
+        haptics.pulse('both', 0.72, 180, true);
+        worldState.onShowBanner?.('OVERDRIVE GATE LAUNCH — UPPER SHORTCUT!', 1.25);
+      }
+    }
+
     if (uProg >= sc.start && uProg <= sc.end && Math.abs(r.lateral - sc.lateralShift) <= sc.width * 0.5 + 0.7) {
       const deckY = surfaceY + sc.height;
       if (r.pos.y >= deckY - 1.45) {

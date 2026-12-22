@@ -758,6 +758,20 @@ export class SoundEngine {
         au.src.playbackRate.setTargetAtTime(clamp(rate, 0.65, 1.75), t, 0.03);
         const gVal = isRacing ? (isInbound ? 0.38 : 0.18) * lerp(1.0, 0.5, occ) : 0.0001;
         au.gain.gain.setTargetAtTime(this._safeGain(gVal), t, 0.03);
+
+        // Directional 3D HRTF Missile Lock-On Warning Pulse routed directly through missile's 3D PannerNode
+        if (isRacing && pr.target === player && dist < 48) {
+          const intervalMs = lerp(115, 420, clamp((dist - 8) / 40, 0, 1));
+          if (!this._lastThreatBeepAt || nowMs - this._lastThreatBeepAt >= intervalMs) {
+            this._lastThreatBeepAt = nowMs;
+            this._playSampleOneShot('ui_click', {
+              gain: lerp(0.55, 0.26, clamp((dist - 8) / 40, 0, 1)),
+              rate: lerp(1.72, 1.32, clamp((dist - 8) / 40, 0, 1)),
+              destination: au.panner,
+              when: t,
+            });
+          }
+        }
       } else {
         au.src.playbackRate.setTargetAtTime(clamp(1.35 * doppler, 0.75, 1.9), t, 0.03);
         const gVal = isRacing ? 0.22 * lerp(1.0, 0.5, occ) : 0.0001;
@@ -1538,6 +1552,66 @@ export class SoundEngine {
     if (isVictory) {
       this._playSampleOneShot('afterburner_whoosh', { gain: 0.3, rate: 1.15, reverb: 0.35, when: t });
     }
+  }
+
+  playOverchargeGrab() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    this._playSampleOneShot('ui_click', { gain: 0.38, rate: 1.18, reverb: 0.18, when: t });
+    this._playSampleOneShot('shield_hum', { gain: 0.26, rate: 1.55, reverb: 0.24, when: t });
+  }
+
+  playOverchargeSlotted() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    this._playSampleOneShot('ui_click', { gain: 0.44, rate: 1.48, reverb: 0.2, when: t });
+    this._playSampleOneShot('afterburner_whoosh', { gain: 0.38, rate: 1.35, filterHz: 4200, reverb: 0.28, when: t });
+    this._playSubThump(t, 0.28, 72, 36, 0.18);
+  }
+
+  playThermalVentChaff() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    this._playSampleOneShot('ui_click', { gain: 0.42, rate: 0.86, reverb: 0.15, when: t });
+    this._playSampleOneShot('afterburner_whoosh', { gain: 0.58, rate: 1.24, filterHz: 3800, reverb: 0.35, when: t + 0.02 });
+    this._playSampleOneShot('crash_light', { gain: 0.32, rate: 1.45, filterHz: 3200, reverb: 0.3, when: t + 0.03 });
+    this._playSubThump(t, 0.36, 68, 30, 0.22);
+  }
+
+  playCrystalLockShatter(worldPos) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    let dest = this.sfxBus;
+    if (worldPos) {
+      const pan = this._configurePanner(this.ctx.createPanner(), 8, 160, 1.2);
+      pan.positionX.setValueAtTime(worldPos.x, t);
+      pan.positionY.setValueAtTime(worldPos.y, t);
+      pan.positionZ.setValueAtTime(worldPos.z, t);
+      pan.connect(this.sfxBus);
+      if (this.sfxReverbSend) pan.connect(this.sfxReverbSend);
+      dest = pan;
+    }
+    this._playSampleOneShot('crash_light', { gain: 0.62, rate: 1.52, destination: dest, when: t });
+    this._playSampleOneShot('ui_click', { gain: 0.42, rate: 1.65, destination: dest, when: t + 0.03 });
+    this._playSampleOneShot('afterburner_whoosh', { gain: 0.4, rate: 1.3, destination: dest, when: t + 0.04 });
+  }
+
+  playRivalRadioChirp(worldPos, isUrgent = false) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    let dest = this.sfxBus;
+    if (worldPos) {
+      const pan = this._configurePanner(this.ctx.createPanner(), 8, 140, 1.15);
+      pan.positionX.setValueAtTime(worldPos.x, t);
+      pan.positionY.setValueAtTime(worldPos.y, t);
+      pan.positionZ.setValueAtTime(worldPos.z, t);
+      pan.connect(this.sfxBus);
+      dest = pan;
+    }
+    const r1 = isUrgent ? 1.42 : 1.16;
+    const r2 = isUrgent ? 1.62 : 1.36;
+    this._playSampleOneShot('ui_click', { gain: 0.28, rate: r1, filterHz: 2200, destination: dest, when: t });
+    this._playSampleOneShot('ui_click', { gain: 0.32, rate: r2, filterHz: 2400, destination: dest, when: t + 0.055 });
   }
 }
 

@@ -17,6 +17,7 @@ export {
   LIVERIES,
   MASTERY_BADGES,
   NIGHT_STORM_VARIANTS,
+  RIVAL_RADIO_LINES,
   WEAPON_DEFS,
   WEAPON_KEYS,
   STAGES,
@@ -41,6 +42,21 @@ export const PHYSICS_CONFIG = Object.freeze({
   FINAL_STRETCH_PROGRESS: 0.72,
   /** Guaranteed starting blaster equipped on the player's skiff at the start of every race. */
   DEFAULT_STARTING_WEAPON: 'orb',
+  /** Over-the-shoulder Solar Capacitor Overcharge projectile multipliers. */
+  OVERCHARGE_RADIUS_MULT: 1.25,
+  OVERCHARGE_SPEED_MULT: 1.2,
+  /** Overhead Emergency Vent thermal flare chaff cooldown & decoy radius. */
+  VENT_FLARE_COOLDOWN_SEC: 9.0,
+  VENT_FLARE_RADIUS_M: 52.0,
+  /** Shootable Adinkra Crystal Lock shortcut gate rewards. */
+  CRYSTAL_LOCK_BONUS_SHARDS: 15,
+  CRYSTAL_LOCK_BOOST_SEC: 1.65,
+  /** Rival AI slipstream drafting & spatial radio callout tuning. */
+  RIVAL_DRAFT_DIST_M: 28.0,
+  RIVAL_DRAFT_SPEED_MULT: 1.06,
+  RADIO_CALLOUT_COOLDOWN_SEC: 6.5,
+  /** Maximum telescoping cockpit rig ergonomic offset in meters. */
+  MAX_RIG_OFFSET_M: 0.18,
 });
 
 /** Renderer, lighting, shadow, and Quest 3S performance budget configuration. */

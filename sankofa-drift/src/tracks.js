@@ -102,6 +102,7 @@ let podiumTrophyMesh = null;
 let podiumFireworkTimer = 0;
 let waterfallParticles = null;
 let solarCollectorRings = null;
+let solarHarvesterGroup = null;
 let itemCubeBatches = null; // { outerInst, innerInst, haloInst, doubleCount }
 let stageTextures = [];
 let stageMaterials = [];
@@ -163,6 +164,7 @@ export function disposeStageGroup() {
   activeAerialShortcuts = [];
   waterfallParticles = null;
   solarCollectorRings = null;
+  solarHarvesterGroup = null;
   syncWorldTrackState();
 }
 
@@ -1376,7 +1378,95 @@ function buildAerialShortcuts(stage) {
       stageGroup.add(gate);
     }
 
-    activeAerialShortcuts.push({ ...sc });
+    const scRecord = { ...sc, unlockedTimer: 0 };
+    activeAerialShortcuts.push(scRecord);
+
+    // Shootable Adinkra Crystal Lock Pylon + Overdrive Shortcut Launch Pad ahead of each aerial deck
+    if (!stage.isTutorialStage) {
+      const hw = stage.trackHalfWidth;
+      const lockU = (sc.start - 0.032 + 1) % 1;
+      const lockIdx = Math.floor(lockU * TRACK_SAMPLES) % TRACK_SAMPLES;
+      const lockLat = clamp(sc.lateralShift * 0.85, -hw + 1.6, hw - 1.6);
+      const lockPos = trackPts[lockIdx]
+        .clone()
+        .addScaledVector(trackBinormals[lockIdx], lockLat)
+        .addScaledVector(trackNormals[lockIdx], 1.85);
+
+      const lockGroup = new THREE.Group();
+      lockGroup.position.copy(lockPos);
+      const crystalSrc =
+        getModelSubmesh('crystal_cluster', 'crystal') || getModelSubmesh('crystal_cluster', 'cluster');
+      const crystalMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 1.15,
+        roughness: 0.14,
+        metalness: 0.35,
+      });
+      const lockRingMat = new THREE.MeshBasicMaterial({
+        color: 0xf5c542,
+        transparent: true,
+        opacity: 0.92,
+      });
+      stageMaterials.push(crystalMat, lockRingMat);
+
+      let crystalMesh;
+      if (crystalSrc) {
+        crystalMesh = new THREE.Mesh(crystalSrc, crystalMat);
+        crystalMesh.userData.sharedGeo = true;
+        crystalMesh.scale.setScalar(0.85);
+      } else {
+        crystalMesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), crystalMat);
+      }
+      const lockRing = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.09, 8, 22), lockRingMat);
+      const lockPed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 1.8, 8), obsidianMat);
+      lockPed.position.y = -1.35;
+      lockGroup.add(lockPed, crystalMesh, lockRing);
+      stageGroup.add(lockGroup);
+
+      // Overdrive Launch Gate on the road surface leading up to the aerial deck (activates when Crystal Lock shatters)
+      const gateU = (sc.start - 0.011 + 1) % 1;
+      const gateIdx = Math.floor(gateU * TRACK_SAMPLES) % TRACK_SAMPLES;
+      const gateLat = clamp(sc.lateralShift * 0.72, -hw + 2.4, hw - 2.4);
+      const overdriveMat = new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      stageMaterials.push(overdriveMat);
+      const overdriveArch = new THREE.Mesh(
+        new THREE.TorusGeometry(3.6, 0.18, 8, 24, Math.PI),
+        overdriveMat
+      );
+      _m4.makeBasis(trackBinormals[gateIdx], trackNormals[gateIdx], trackTangents[gateIdx]);
+      overdriveArch.quaternion.setFromRotationMatrix(_m4);
+      overdriveArch.position
+        .copy(trackPts[gateIdx])
+        .addScaledVector(trackBinormals[gateIdx], gateLat)
+        .addScaledVector(trackNormals[gateIdx], 0.15);
+      stageGroup.add(overdriveArch);
+
+      scRecord.gateU = gateU;
+      scRecord.gateIdx = gateIdx;
+      scRecord.gateLat = gateLat;
+
+      stageHazards.push({
+        type: 'crystalLock',
+        isCrystalLock: true,
+        segIdx: lockIdx,
+        pos: lockPos,
+        lockGroup,
+        crystalMesh,
+        lockRing,
+        overdriveArch,
+        overdriveMat,
+        shortcutRef: scRecord,
+        disruptedTimer: 0,
+      });
+    }
 
     for (const cu of sc.cubeU) {
       const sIdx = Math.floor(cu * TRACK_SAMPLES) % TRACK_SAMPLES;
@@ -1890,6 +1980,32 @@ export function updateStageHazards(dt, nowMs) {
       h.disruptedTimer = Math.max(0, h.disruptedTimer - dt);
     }
     const isDisrupted = h.disruptedTimer > 0;
+
+    if (h.type === 'crystalLock') {
+      if (h.shortcutRef) {
+        h.shortcutRef.unlockedTimer = h.disruptedTimer;
+      }
+      if (h.crystalMesh) {
+        h.crystalMesh.visible = !isDisrupted;
+        if (!isDisrupted) {
+          h.crystalMesh.rotation.y += dt * 2.1;
+          h.crystalMesh.position.y = Math.sin(tSec * 3.2 + h.segIdx) * 0.18;
+        }
+      }
+      if (h.lockRing) {
+        h.lockRing.visible = !isDisrupted;
+        if (!isDisrupted) {
+          h.lockRing.rotation.x = tSec * 1.7;
+          h.lockRing.rotation.y = tSec * 2.3;
+        }
+      }
+      if (h.overdriveMat && h.overdriveArch) {
+        h.overdriveMat.color.setHex(isDisrupted ? 0x10b981 : 0x38bdf8);
+        h.overdriveMat.opacity = isDisrupted ? 0.78 + Math.sin(tSec * 12) * 0.18 : 0.18;
+        h.overdriveArch.scale.setScalar(isDisrupted ? 1.12 : 0.92);
+      }
+      continue;
+    }
 
     if (h.type === 'laser') {
       const cycle = (tSec + h.phase) % h.cyclePeriod;
@@ -3389,6 +3505,77 @@ function buildMonumentalMegastructures(stage, hw) {
     makeInst(frondGeo, frondMat, frondMats, false);
     makeInst(boulderGeo, boulderMat, boulderMats, false);
   }
+
+  // 5. Multi-Scale VR Set-Piece A: Claustrophobic High-Speed Solar Colonnade Compression Tunnel (2 draw calls)
+  // Compresses space tightly around the player before bursting abruptly out into the 300m open vista!
+  if (!stage.isTutorialStage) {
+    const ribGeo = new THREE.TorusGeometry(hw + 1.15, 0.42, 6, 18, Math.PI);
+    const ribMat = new THREE.MeshStandardMaterial({
+      color: 0x17132a,
+      roughness: 0.42,
+      metalness: 0.68,
+    });
+    const slatGeo = new THREE.TorusGeometry(hw + 0.86, 0.11, 6, 18, Math.PI);
+    const slatMat = new THREE.MeshBasicMaterial({
+      color: stage.isNightStorm ? 0x38bdf8 : 0xf5c542,
+    });
+    stageMaterials.push(ribMat, slatMat);
+
+    const ribMats = [];
+    const slatMats = [];
+    const tunnelStartIdx = Math.floor(0.045 * TRACK_SAMPLES);
+    const tunnelEndIdx = Math.floor(0.115 * TRACK_SAMPLES);
+    for (let sIdx = tunnelStartIdx; sIdx <= tunnelEndIdx; sIdx += 2) {
+      const idx = sIdx % TRACK_SAMPLES;
+      if (trackArchSamples.has(idx)) continue;
+      const p = trackPts[idx];
+      _m4.makeBasis(trackBinormals[idx], trackNormals[idx], trackTangents[idx]);
+      _q1.setFromRotationMatrix(_m4);
+      _v2.set(1, 0.82, 1.35);
+      const m = new THREE.Matrix4().compose(p, _q1, _v2);
+      ribMats.push(m);
+      if (sIdx % 4 === 0) slatMats.push(m);
+    }
+    makeInst(ribGeo, ribMat, ribMats, true);
+    makeInst(slatGeo, slatMat, slatMats, false);
+
+    // 6. Multi-Scale VR Set-Piece B: Colossal Overhead Solar Harvester Airship Flagship (3 meshes)
+    solarHarvesterGroup = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({
+      color: 0x18152b,
+      roughness: 0.34,
+      metalness: 0.78,
+    });
+    const sailMat = new THREE.MeshStandardMaterial({
+      color: 0xf5c542,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.48,
+      roughness: 0.24,
+      metalness: 0.82,
+      side: THREE.DoubleSide,
+    });
+    const beaconCoreMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+    });
+    stageMaterials.push(hullMat, sailMat, beaconCoreMat);
+
+    const keelGeo = new THREE.OctahedronGeometry(18, 1);
+    keelGeo.scale(0.85, 0.48, 4.2);
+    const keelMesh = new THREE.Mesh(keelGeo, hullMat);
+
+    const sailWingGeo = new THREE.BoxGeometry(118, 1.1, 22);
+    const sailWing = new THREE.Mesh(sailWingGeo, sailMat);
+    sailWing.position.set(0, 3.5, -4);
+
+    const engineCoreGeo = new THREE.CylinderGeometry(4.2, 6.4, 24, 10);
+    engineCoreGeo.rotateX(Math.PI / 2);
+    const engineCore = new THREE.Mesh(engineCoreGeo, beaconCoreMat);
+    engineCore.position.set(0, -1.2, 62);
+
+    solarHarvesterGroup.add(keelMesh, sailWing, engineCore);
+    solarHarvesterGroup.position.set(45, 114, -40);
+    stageGroup.add(solarHarvesterGroup);
+  }
 }
 
 export function updateStageAnimations(dt, nowMs) {
@@ -3404,6 +3591,21 @@ export function updateStageAnimations(dt, nowMs) {
   }
 
   syncItemCubeInstances(nowMs);
+
+  if (solarHarvesterGroup) {
+    const orbitAngle = nowMs * 0.000095;
+    const prevX = solarHarvesterGroup.position.x;
+    const prevZ = solarHarvesterGroup.position.z;
+    const nextX = Math.cos(orbitAngle) * 165 + 40;
+    const nextZ = Math.sin(orbitAngle) * 145 - 20;
+    solarHarvesterGroup.position.set(nextX, 114 + Math.sin(nowMs * 0.0006) * 2.5, nextZ);
+    const dx = nextX - prevX;
+    const dz = nextZ - prevZ;
+    if (dx * dx + dz * dz > 0.000001) {
+      solarHarvesterGroup.rotation.y = Math.atan2(-dx, -dz);
+    }
+    solarHarvesterGroup.rotation.z = 0.08;
+  }
 
   if (solarCollectorRings) {
     for (let i = 0; i < solarCollectorRings.count; i++) {

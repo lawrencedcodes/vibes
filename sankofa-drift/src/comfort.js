@@ -13,7 +13,12 @@ import {
 } from './constants.js';
 import { sound } from './audio.js';
 import { renderer, camera } from './graphics.js';
-import { cockpitRig, applyCockpitHandedness } from './skiffs.js';
+import {
+  cockpitRig,
+  applyCockpitHandedness,
+  applyCockpitErgonomicOffsets,
+  resetCockpitErgonomicOffsets,
+} from './skiffs.js';
 
 // =========================================================================
 // VR COMFORT SUITE: DYNAMIC VIGNETTE, HORIZON LOCK, 0.4s FADE & PAUSE MENU
@@ -217,20 +222,24 @@ export function applyComfortSideEffects() {
   persistSaveData();
   gpState.controlMode = saveData.controlMode;
   applyCockpitHandedness(saveData.dominantHand);
+  applyCockpitErgonomicOffsets();
   sound.setOutputMode(saveData.audioOutputMode);
   worldState.onApplyComfortSettings?.();
+  worldState.onApplyCockpitErgonomics?.();
   worldState.onMarkHangarDirty?.();
   markPauseMenuDirty();
 }
 
 export function drawComfortSettingsPanel(ctx, W, H, registry, hoveredId, opts = {}) {
-  const topY = opts.topY ?? 110;
-  const rowGap = 76;
+  const topY = opts.topY ?? 102;
+  const rowGap = 92;
+  const btnH = 42;
 
+  // Row 1: Comfort Vignette
   ctx.textAlign = 'left';
   ctx.fillStyle = '#38bdf8';
-  ctx.font = '800 16px system-ui, sans-serif';
-  ctx.fillText('COMFORT VIGNETTE (TUNNEL VISION)', 36, topY + 26);
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('COMFORT VIGNETTE (TUNNEL VISION)', 36, topY + 20);
 
   const vigOptions = [
     { id: 'off', label: 'OFF (OPEN VIEW)' },
@@ -240,123 +249,176 @@ export function drawComfortSettingsPanel(ctx, W, H, registry, hoveredId, opts = 
   ];
   vigOptions.forEach((v, i) => {
     const bx = 36 + i * 240;
-    const by = topY + 38;
+    const by = topY + 30;
     const bid = `cmf_vig_${v.id}`;
-    drawHoloPanelBtn(ctx, hoveredId, bid, bx, by, 226, 44, v.label, {
+    drawHoloPanelBtn(ctx, hoveredId, bid, bx, by, 226, btnH, v.label, {
       active: saveData.vignetteLevel === v.id,
       activeBorder: '#f5c542',
       font: '800 15px system-ui, sans-serif',
     });
-    addCanvasButton(registry, bid, bx, by, 226, 44, () => {
+    addCanvasButton(registry, bid, bx, by, 226, btnH, () => {
       saveData.vignetteLevel = v.id;
       applyComfortSideEffects();
     });
   });
 
   // Row 2: Horizon Lock + Audio Output
-  const r2Y = topY + rowGap + 24;
+  const r2Y = topY + rowGap + 6;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#38bdf8';
-  ctx.font = '800 16px system-ui, sans-serif';
+  ctx.font = '800 15px system-ui, sans-serif';
   ctx.fillText('CAMERA HORIZON STABILIZATION', 36, r2Y);
   ctx.fillText('QUEST 3S AUDIO OUTPUT', 540, r2Y);
 
   const hOffId = 'cmf_hlock_off';
-  drawHoloPanelBtn(ctx, hoveredId, hOffId, 36, r2Y + 12, 226, 44, 'DYNAMIC BANKING', {
+  drawHoloPanelBtn(ctx, hoveredId, hOffId, 36, r2Y + 10, 226, btnH, 'DYNAMIC BANKING', {
     active: !saveData.horizonLock,
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, hOffId, 36, r2Y + 12, 226, 44, () => {
+  addCanvasButton(registry, hOffId, 36, r2Y + 10, 226, btnH, () => {
     saveData.horizonLock = false;
     applyComfortSideEffects();
   });
 
   const hOnId = 'cmf_hlock_on';
-  drawHoloPanelBtn(ctx, hoveredId, hOnId, 276, r2Y + 12, 226, 44, 'HORIZON LOCKED', {
+  drawHoloPanelBtn(ctx, hoveredId, hOnId, 276, r2Y + 10, 226, btnH, 'HORIZON LOCKED', {
     active: saveData.horizonLock,
     activeFill: 'rgba(16, 185, 129, 0.28)',
     activeBorder: '#10b981',
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, hOnId, 276, r2Y + 12, 226, 44, () => {
+  addCanvasButton(registry, hOnId, 276, r2Y + 10, 226, btnH, () => {
     saveData.horizonLock = true;
     applyComfortSideEffects();
   });
 
   const audHpId = 'cmf_aud_hp';
-  drawHoloPanelBtn(ctx, hoveredId, audHpId, 540, r2Y + 12, 218, 44, 'HEADPHONES HRTF', {
+  drawHoloPanelBtn(ctx, hoveredId, audHpId, 540, r2Y + 10, 218, btnH, 'HEADPHONES HRTF', {
     active: saveData.audioOutputMode === 'headphones',
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, audHpId, 540, r2Y + 12, 218, 44, () => {
+  addCanvasButton(registry, audHpId, 540, r2Y + 10, 218, btnH, () => {
     saveData.audioOutputMode = 'headphones';
     applyComfortSideEffects();
   });
 
   const audSpkId = 'cmf_aud_spk';
-  drawHoloPanelBtn(ctx, hoveredId, audSpkId, 770, r2Y + 12, 218, 44, 'OPEN SPEAKERS', {
+  drawHoloPanelBtn(ctx, hoveredId, audSpkId, 770, r2Y + 10, 218, btnH, 'OPEN SPEAKERS', {
     active: saveData.audioOutputMode === 'speakers',
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, audSpkId, 770, r2Y + 12, 218, 44, () => {
+  addCanvasButton(registry, audSpkId, 770, r2Y + 10, 218, btnH, () => {
     saveData.audioOutputMode = 'speakers';
     applyComfortSideEffects();
   });
 
   // Row 3: Control Scheme + Dominant Hand
-  const r3Y = r2Y + rowGap + 12;
+  const r3Y = r2Y + rowGap;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#38bdf8';
-  ctx.font = '800 16px system-ui, sans-serif';
+  ctx.font = '800 15px system-ui, sans-serif';
   ctx.fillText('FLIGHT CONTROL SCHEME', 36, r3Y);
   ctx.fillText('DOMINANT HANDEDNESS', 540, r3Y);
 
   const ctrlTacId = 'cmf_ctrl_tac';
-  drawHoloPanelBtn(ctx, hoveredId, ctrlTacId, 36, r3Y + 12, 226, 44, 'TACTILE VR YOKE', {
+  drawHoloPanelBtn(ctx, hoveredId, ctrlTacId, 36, r3Y + 10, 226, btnH, 'TACTILE VR YOKE', {
     active: saveData.controlMode === 'tactile',
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, ctrlTacId, 36, r3Y + 12, 226, 44, () => {
+  addCanvasButton(registry, ctrlTacId, 36, r3Y + 10, 226, btnH, () => {
     saveData.controlMode = 'tactile';
     applyComfortSideEffects();
   });
 
   const ctrlArcId = 'cmf_ctrl_arc';
-  drawHoloPanelBtn(ctx, hoveredId, ctrlArcId, 276, r3Y + 12, 226, 44, 'ARCADE STICK', {
+  drawHoloPanelBtn(ctx, hoveredId, ctrlArcId, 276, r3Y + 10, 226, btnH, 'ARCADE STICK', {
     active: saveData.controlMode === 'arcade',
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, ctrlArcId, 276, r3Y + 12, 226, 44, () => {
+  addCanvasButton(registry, ctrlArcId, 276, r3Y + 10, 226, btnH, () => {
     saveData.controlMode = 'arcade';
     applyComfortSideEffects();
   });
 
   const domRId = 'cmf_hand_r';
-  drawHoloPanelBtn(ctx, hoveredId, domRId, 540, r3Y + 12, 218, 44, 'RIGHT-HANDED', {
+  drawHoloPanelBtn(ctx, hoveredId, domRId, 540, r3Y + 10, 218, btnH, 'RIGHT-HANDED', {
     active: saveData.dominantHand === 'right',
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, domRId, 540, r3Y + 12, 218, 44, () => {
+  addCanvasButton(registry, domRId, 540, r3Y + 10, 218, btnH, () => {
     saveData.dominantHand = 'right';
     applyComfortSideEffects();
   });
 
   const domLId = 'cmf_hand_l';
-  drawHoloPanelBtn(ctx, hoveredId, domLId, 770, r3Y + 12, 218, 44, 'LEFT-HANDED', {
+  drawHoloPanelBtn(ctx, hoveredId, domLId, 770, r3Y + 10, 218, btnH, 'LEFT-HANDED', {
     active: saveData.dominantHand === 'left',
     font: '800 15px system-ui, sans-serif',
   });
-  addCanvasButton(registry, domLId, 770, r3Y + 12, 218, 44, () => {
+  addCanvasButton(registry, domLId, 770, r3Y + 10, 218, btnH, () => {
     saveData.dominantHand = 'left';
     applyComfortSideEffects();
   });
 
-  // Row 4: Hangar Snap Turn Angle + Recenter View
-  const r4Y = r3Y + rowGap + 12;
+  // Row 4: Ergonomic Lap Wrist-Pivot Steer + Hangar Locomotion Mode
+  const r4Y = r3Y + rowGap;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#38bdf8';
-  ctx.font = '800 16px system-ui, sans-serif';
-  ctx.fillText('HANGAR / STANDING SNAP TURN ANGLE', 36, r4Y);
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('ERGONOMIC WRIST PIVOT-STEER (LAP REST)', 36, r4Y);
+  ctx.fillText('HANGAR BAY LOCOMOTION', 540, r4Y);
+
+  const pivOffId = 'cmf_piv_off';
+  drawHoloPanelBtn(ctx, hoveredId, pivOffId, 36, r4Y + 10, 226, btnH, 'FULL 2-HAND YOKE', {
+    active: !saveData.wristPivotSteer,
+    font: '800 15px system-ui, sans-serif',
+  });
+  addCanvasButton(registry, pivOffId, 36, r4Y + 10, 226, btnH, () => {
+    saveData.wristPivotSteer = false;
+    applyComfortSideEffects();
+  });
+
+  const pivOnId = 'cmf_piv_on';
+  drawHoloPanelBtn(ctx, hoveredId, pivOnId, 276, r4Y + 10, 226, btnH, 'LAP WRIST-PIVOT', {
+    active: Boolean(saveData.wristPivotSteer),
+    activeFill: 'rgba(16, 185, 129, 0.28)',
+    activeBorder: '#10b981',
+    font: '800 15px system-ui, sans-serif',
+  });
+  addCanvasButton(registry, pivOnId, 276, r4Y + 10, 226, btnH, () => {
+    saveData.wristPivotSteer = true;
+    applyComfortSideEffects();
+  });
+
+  const locSmId = 'cmf_loc_smooth';
+  drawHoloPanelBtn(ctx, hoveredId, locSmId, 540, r4Y + 10, 218, btnH, 'SMOOTH GLIDE', {
+    active: saveData.hangarLocomotion !== 'blink',
+    font: '800 15px system-ui, sans-serif',
+  });
+  addCanvasButton(registry, locSmId, 540, r4Y + 10, 218, btnH, () => {
+    saveData.hangarLocomotion = 'smooth';
+    applyComfortSideEffects();
+  });
+
+  const locBlId = 'cmf_loc_blink';
+  drawHoloPanelBtn(ctx, hoveredId, locBlId, 770, r4Y + 10, 218, btnH, 'BLINK TELEPORT', {
+    active: saveData.hangarLocomotion === 'blink',
+    activeFill: 'rgba(16, 185, 129, 0.28)',
+    activeBorder: '#10b981',
+    font: '800 15px system-ui, sans-serif',
+  });
+  addCanvasButton(registry, locBlId, 770, r4Y + 10, 218, btnH, () => {
+    saveData.hangarLocomotion = 'blink';
+    applyComfortSideEffects();
+  });
+
+  // Row 5: Snap Turn Angle + Reset Rig Offsets + One-Tap Recenter View
+  const r5Y = r4Y + rowGap;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.fillText('SNAP TURN ANGLE', 36, r5Y);
+  ctx.fillText('COCKPIT RIG & SEATED CALIBRATION', 540, r5Y);
 
   const snaps = [
     { id: '30', label: '30° SNAP' },
@@ -366,24 +428,40 @@ export function drawComfortSettingsPanel(ctx, W, H, registry, hoveredId, opts = 
   snaps.forEach((s, i) => {
     const bx = 36 + i * 160;
     const bid = `cmf_snap_${s.id}`;
-    drawHoloPanelBtn(ctx, hoveredId, bid, bx, r4Y + 12, 148, 46, s.label, {
+    drawHoloPanelBtn(ctx, hoveredId, bid, bx, r5Y + 10, 148, 44, s.label, {
       active: saveData.snapTurnMode === s.id,
       font: '800 15px system-ui, sans-serif',
     });
-    addCanvasButton(registry, bid, bx, r4Y + 12, 148, 46, () => {
+    addCanvasButton(registry, bid, bx, r5Y + 10, 148, 44, () => {
       saveData.snapTurnMode = s.id;
       applyComfortSideEffects();
     });
   });
 
+  const hasCustomRig =
+    Math.abs(saveData.yokeOffsetY || 0) > 0.002 ||
+    Math.abs(saveData.yokeOffsetZ || 0) > 0.002 ||
+    Math.abs(saveData.throttleOffsetY || 0) > 0.002 ||
+    Math.abs(saveData.throttleOffsetZ || 0) > 0.002;
+  const resetRigId = 'cmf_reset_rig';
+  drawHoloPanelBtn(ctx, hoveredId, resetRigId, 540, r5Y + 10, 188, 44, 'RESET RIG POS', {
+    active: hasCustomRig,
+    activeBorder: '#38bdf8',
+    font: '800 14px system-ui, sans-serif',
+  });
+  addCanvasButton(registry, resetRigId, 540, r5Y + 10, 188, 44, () => {
+    resetCockpitErgonomicOffsets();
+    applyComfortSideEffects();
+  });
+
   const recId = 'cmf_recenter';
-  drawHoloPanelBtn(ctx, hoveredId, recId, 540, r4Y + 12, 448, 46, 'ONE-TAP RECENTER SEATED HEIGHT & VIEW', {
+  drawHoloPanelBtn(ctx, hoveredId, recId, 740, r5Y + 10, 248, 44, 'RECENTER SEATED VIEW', {
     active: true,
     activeFill: 'rgba(245, 197, 66, 0.24)',
     activeBorder: '#f5c542',
-    font: '900 16px system-ui, sans-serif',
+    font: '900 14px system-ui, sans-serif',
   });
-  addCanvasButton(registry, recId, 540, r4Y + 12, 448, 46, () => {
+  addCanvasButton(registry, recId, 740, r5Y + 10, 248, 44, () => {
     worldState.onRecenterView?.();
   });
 }

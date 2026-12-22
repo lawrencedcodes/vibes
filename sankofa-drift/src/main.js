@@ -85,6 +85,7 @@ import {
   enterHangarBay,
   leaveHangarBay,
   refreshHangarSkiff,
+  refreshHangarRivalBay,
   markAllHangarConsolesDirty,
   setHangarStation,
   triggerHangarLaunch,
@@ -125,6 +126,7 @@ import {
   xrSpaceRig,
   buildOpenCockpitMesh,
   applyCockpitHandedness,
+  applyCockpitErgonomicOffsets,
   applyPlayerSkiffStyle,
   initCockpitRadarBlips,
   updateCockpitRadar,
@@ -175,6 +177,8 @@ import {
   rebuildRacersForSkiff,
   placeRacersOnGrid,
   useEquippedWeapon,
+  triggerEmergencyVent,
+  emitRivalRadio,
   updateCombatEntities,
   updateRacerPhysics,
 } from './physics.js';
@@ -1184,6 +1188,19 @@ const tactileState = {
   prevY: false,
   yHoldTimer: 0,
   yHoldTriggered: false,
+  capacitorGrabHand: null,
+  ventGrabHand: null,
+  ventStartY: 0,
+  ventPullDist: 0,
+  ventTriggeredThisPull: false,
+  rigAdjustMode: null,
+  rigAdjustHand: null,
+  rigAdjustStartPos: new THREE.Vector3(),
+  rigAdjustStartY: 0,
+  rigAdjustStartZ: 0,
+  pivotHand: null,
+  pivotStartRoll: 0,
+  pivotStartAngle: 0,
 };
 const _tV1 = new THREE.Vector3();
 const _tV2 = new THREE.Vector3();
@@ -1203,6 +1220,12 @@ function releaseTactileGrabs(dt) {
   tactileState.yokeGrabL = false;
   tactileState.yokeGrabR = false;
   tactileState.throttleGrabbed = false;
+  tactileState.capacitorGrabHand = null;
+  tactileState.ventGrabHand = null;
+  tactileState.ventPullDist = 0;
+  tactileState.rigAdjustMode = null;
+  tactileState.rigAdjustHand = null;
+  tactileState.pivotHand = null;
   tactileState.aimHand = null;
   tactileState.lockedRival = null;
   tactileState.lockedHazard = null;
@@ -1211,8 +1234,185 @@ function releaseTactileGrabs(dt) {
   wristReticleGroup.visible = false;
   for (const slot of xrControllers) {
     if (slot.gauntlet.userData.cannonGroup) slot.gauntlet.userData.cannonGroup.visible = false;
+    if (slot.gauntlet.userData.heldCapacitorMesh) slot.gauntlet.userData.heldCapacitorMesh.visible = false;
     slot.gauntlet.position.lerp(_tV4.set(0, 0, 0), clamp(dt * 16, 0, 1));
     slot.gauntlet.quaternion.slerp(_tQ2.identity(), clamp(dt * 16, 0, 1));
+  }
+}
+
+const WEAPON_PIP_HEX = {
+  orb: 0x10b981,
+  spear: 0xef4444,
+  flare: 0xf97316,
+  aegis: 0xf5c542,
+  emp: 0xc084fc,
+};
+
+function updateSingleGauntletDiegeticHUD(gauntlet, handName, nowMs, threatActive, threatRelYaw, threatUrgent) {
+  const gUd = gauntlet?.userData;
+  if (!gUd?.ammoPips) return;
+
+  if (gUd.heldCapacitorMesh) {
+    gUd.heldCapacitorMesh.visible = tactileState.capacitorGrabHand === handName;
+    if (gUd.heldCapacitorMesh.visible) {
+      gUd.heldCapacitorMesh.rotation.y = nowMs * 0.006;
+    }
+  }
+
+  const pulseGold = Math.sin(nowMs * 0.016) > 0 ? 0xfef08a : 0xf5c542;
+  let litCount = 0;
+  let pipColor = 0x1e293b;
+
+  if (player) {
+    if (player.weaponOvercharged && player.item) {
+      litCount = 3;
+      pipColor = pulseGold;
+    } else if (gpState.mode === 'timeTrial') {
+      litCount = clamp(player.ttFlaresLeft || 0, 0, 3);
+      pipColor = 0xf97316;
+    } else if (player.rouletteTimer > 0) {
+      litCount = 1;
+      pipColor = 0x38bdf8;
+    } else if (player.item) {
+      litCount = 3;
+      pipColor = WEAPON_PIP_HEX[player.item] || 0x38bdf8;
+    }
+  }
+
+  const scanSlot = player?.rouletteTimer > 0 ? Math.floor(nowMs * 0.015) % 3 : -1;
+  for (let i = 0; i < gUd.ammoPips.length; i++) {
+    const isLit = scanSlot >= 0 ? i === scanSlot : i < litCount;
+    gUd.ammoPips[i].mat.color.setHex(isLit ? pipColor : 0x1e293b);
+  }
+  if (gUd.emitterCoreMat) {
+    gUd.emitterCoreMat.color.setHex(
+      player?.weaponOvercharged ? pulseGold : WEAPON_PIP_HEX[player?.item] || 0x38bdf8
+    );
+  }
+
+  if (gUd.threatArcPivot && gUd.threatArcMat) {
+    gUd.threatArcPivot.visible = threatActive;
+    if (threatActive) {
+      gUd.threatArcPivot.rotation.y = threatRelYaw;
+      gUd.threatArcMat.color.setHex(threatUrgent ? 0xef4444 : 0xf59e0b);
+      gUd.threatArcMat.opacity = threatUrgent
+        ? 0.65 + Math.abs(Math.sin(nowMs * 0.018)) * 0.35
+        : 0.68;
+    }
+  }
+}
+
+function updateCockpitDiegeticGearAndGauntlets(dt, nowMs) {
+  if (!playerSkiffBody || !player) return;
+  const ud = playerSkiffBody.userData;
+
+  // Detect nearest incoming Homing Sun-Spear (< 52m) or close tailing rival (< 13m)
+  let threatActive = false;
+  let threatUrgent = false;
+  let threatRelYaw = 0;
+  let bestThreatDist = 52;
+
+  if (gpState.phase === 'racing' || gpState.phase === 'tutorial') {
+    for (const pr of activeProjectiles) {
+      if (pr.kind === 'spear' && pr.target === player) {
+        const d = pr.mesh.position.distanceTo(player.pos);
+        if (d < bestThreatDist) {
+          bestThreatDist = d;
+          threatActive = true;
+          threatUrgent = true;
+          const worldBearing = Math.atan2(
+            pr.mesh.position.x - player.pos.x,
+            pr.mesh.position.z - player.pos.z
+          );
+          threatRelYaw = shortestAngleDiff(player.heading, worldBearing);
+        }
+      }
+    }
+    if (!threatActive && gpState.mode !== 'timeTrial') {
+      let bestRivalDist = 13.0;
+      for (const r of racers) {
+        if (r.def.isPlayer || r.finished) continue;
+        const d = r.pos.distanceTo(player.pos);
+        if (d < bestRivalDist) {
+          bestRivalDist = d;
+          threatActive = true;
+          threatUrgent = false;
+          const worldBearing = Math.atan2(r.pos.x - player.pos.x, r.pos.z - player.pos.z);
+          threatRelYaw = shortestAngleDiff(player.heading, worldBearing);
+        }
+      }
+    }
+  }
+
+  // Update shoulder Solar Capacitor Docks & Overhead Emergency Vent Pull-Cord
+  const canOvercharge = Boolean(
+    player.item &&
+      player.rouletteTimer <= 0 &&
+      !player.weaponOvercharged &&
+      !tactileState.capacitorGrabHand
+  );
+  if (ud.capacitorDocks) {
+    for (const dock of ud.capacitorDocks) {
+      dock.coreMesh.visible = canOvercharge;
+      if (canOvercharge) {
+        dock.coreMesh.rotation.y = nowMs * 0.004;
+      }
+    }
+  }
+  if (ud.ventPullHandle && ud.ventCableMesh && ud.ventHandleMat) {
+    if (!tactileState.ventGrabHand) {
+      tactileState.ventPullDist = lerp(tactileState.ventPullDist, 0, clamp(dt * 14, 0, 1));
+    }
+    const ext = 0.085 + tactileState.ventPullDist;
+    ud.ventCableMesh.scale.y = ext;
+    ud.ventPullHandle.position.y = -ext;
+    const ventReady = (player.ventCooldown || 0) <= 0;
+    if (!ventReady) {
+      ud.ventHandleMat.color.setHex(0x475569);
+      ud.ventHandleMat.emissive.setHex(0x1e293b);
+      ud.ventHandleMat.emissiveIntensity = 0.25;
+    } else if (threatUrgent) {
+      const flash = Math.sin(nowMs * 0.022) > 0;
+      ud.ventHandleMat.color.setHex(flash ? 0xfef08a : 0xef4444);
+      ud.ventHandleMat.emissive.setHex(0xdc2626);
+      ud.ventHandleMat.emissiveIntensity = flash ? 1.35 : 0.7;
+    } else {
+      ud.ventHandleMat.color.setHex(0xf97316);
+      ud.ventHandleMat.emissive.setHex(0xea580c);
+      ud.ventHandleMat.emissiveIntensity = 0.72;
+    }
+  }
+
+  for (const slot of xrControllers) {
+    const hName = slot.inputSource?.handedness || slot.handedness;
+    updateSingleGauntletDiegeticHUD(
+      slot.gauntlet,
+      hName,
+      nowMs,
+      threatActive,
+      threatRelYaw,
+      threatUrgent
+    );
+  }
+  if (desktopGauntletL) {
+    updateSingleGauntletDiegeticHUD(
+      desktopGauntletL,
+      'left',
+      nowMs,
+      threatActive,
+      threatRelYaw,
+      threatUrgent
+    );
+  }
+  if (desktopGauntletR) {
+    updateSingleGauntletDiegeticHUD(
+      desktopGauntletR,
+      'right',
+      nowMs,
+      threatActive,
+      threatRelYaw,
+      threatUrgent
+    );
   }
 }
 
@@ -1325,6 +1525,7 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
       updateGauntletPose(desktopGauntletL, dt, 0.85, 0);
       updateGauntletPose(desktopGauntletR, dt, 0.85, 0);
     }
+    updateCockpitDiegeticGearAndGauntlets(dt, nowMs);
     return;
   }
 
@@ -1367,11 +1568,143 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
   const domInfo = handInfo[domHand];
 
   if (gpState.controlMode === 'tactile' && !gpState.paused) {
+    // A. Ergonomic Grab-to-Adjust Cockpit Rig (Grip + Trigger on glowing cyan Yoke / Throttle adjustment collars)
+    if (tactileState.rigAdjustMode) {
+      const adjInfo = handInfo[tactileState.rigAdjustHand];
+      if (!adjInfo?.grip || adjInfo.trigger < 0.35) {
+        tactileState.rigAdjustMode = null;
+        tactileState.rigAdjustHand = null;
+        persistSaveData();
+        sound.playYokeLock(true);
+      } else {
+        const dy = adjInfo.pos.y - tactileState.rigAdjustStartPos.y;
+        const dz = adjInfo.pos.z - tactileState.rigAdjustStartPos.z;
+        const lim = PHYSICS_CONFIG.MAX_RIG_OFFSET_M;
+        if (tactileState.rigAdjustMode === 'yoke') {
+          saveData.yokeOffsetY = clamp(tactileState.rigAdjustStartY + dy, -lim, lim);
+          saveData.yokeOffsetZ = clamp(tactileState.rigAdjustStartZ + dz, -lim, lim);
+        } else {
+          saveData.throttleOffsetY = clamp(tactileState.rigAdjustStartY + dy, -lim, lim);
+          saveData.throttleOffsetZ = clamp(tactileState.rigAdjustStartZ + dz, -lim, lim);
+        }
+        applyCockpitErgonomicOffsets(playerSkiffBody);
+      }
+    } else {
+      ud.yokeAdjustCollar.getWorldPosition(_tV1).applyMatrix4(_tInvBody);
+      ud.throttleAdjustCollar.getWorldPosition(_tV2).applyMatrix4(_tInvBody);
+      for (const hand of HANDS) {
+        const info = handInfo[hand];
+        const justGripped = info.grip && !tactileState.prevGrip[hand];
+        if (justGripped && info.trigger > 0.5) {
+          if (info.pos.distanceTo(_tV1) < 0.17) {
+            tactileState.rigAdjustMode = 'yoke';
+            tactileState.rigAdjustHand = hand;
+            tactileState.rigAdjustStartPos.copy(info.pos);
+            tactileState.rigAdjustStartY = saveData.yokeOffsetY || 0;
+            tactileState.rigAdjustStartZ = saveData.yokeOffsetZ || 0;
+            haptics.pulse(hand, 0.5, 45, true);
+            showBanner('ADJUSTING YOKE POSITION — RELEASE TO LOCK', 1.1);
+            break;
+          }
+          if (info.pos.distanceTo(_tV2) < 0.17) {
+            tactileState.rigAdjustMode = 'throttle';
+            tactileState.rigAdjustHand = hand;
+            tactileState.rigAdjustStartPos.copy(info.pos);
+            tactileState.rigAdjustStartY = saveData.throttleOffsetY || 0;
+            tactileState.rigAdjustStartZ = saveData.throttleOffsetZ || 0;
+            haptics.pulse(hand, 0.5, 45, true);
+            showBanner('ADJUSTING THROTTLE POSITION — RELEASE TO LOCK', 1.1);
+            break;
+          }
+        }
+      }
+    }
+
+    // B. Overhead Emergency Vent Pull-Cord (Canopy Chaff Decoy)
+    if (tactileState.ventGrabHand) {
+      const vInfo = handInfo[tactileState.ventGrabHand];
+      if (!vInfo?.grip) {
+        tactileState.ventGrabHand = null;
+        tactileState.ventTriggeredThisPull = false;
+      } else {
+        tactileState.ventPullDist = clamp(tactileState.ventStartY - vInfo.pos.y, 0, 0.18);
+        if (tactileState.ventPullDist >= 0.085 && !tactileState.ventTriggeredThisPull) {
+          tactileState.ventTriggeredThisPull = true;
+          triggerEmergencyVent(player);
+        }
+      }
+    } else if (ud.ventPullHandle) {
+      ud.ventPullHandle.getWorldPosition(_tV1).applyMatrix4(_tInvBody);
+      for (const hand of HANDS) {
+        const info = handInfo[hand];
+        if (info.grip && !tactileState.prevGrip[hand] && info.pos.distanceTo(_tV1) < 0.22) {
+          tactileState.ventGrabHand = hand;
+          tactileState.ventStartY = info.pos.y;
+          tactileState.ventPullDist = 0;
+          tactileState.ventTriggeredThisPull = false;
+          haptics.pulse(hand, 0.42, 35, true);
+          break;
+        }
+      }
+    }
+
+    // C. Over-the-Shoulder Solar Capacitor Grab -> Slot into Wrist-Cannon / Yoke Hub to Overcharge
+    if (tactileState.capacitorGrabHand) {
+      const cHand = tactileState.capacitorGrabHand;
+      const cInfo = handInfo[cHand];
+      const otherHand = cHand === 'left' ? 'right' : 'left';
+      const otherInfo = handInfo[otherHand];
+      if (!cInfo?.grip || !player?.item) {
+        tactileState.capacitorGrabHand = null;
+      } else {
+        let slotted = false;
+        if (otherInfo?.slot && cInfo.pos.distanceTo(otherInfo.pos) < 0.24) {
+          slotted = true;
+        } else {
+          ud.yokePivot.getWorldPosition(_tV1).applyMatrix4(_tInvBody);
+          if (cInfo.pos.distanceTo(_tV1) < 0.22) slotted = true;
+        }
+        if (slotted && player && !player.weaponOvercharged) {
+          player.weaponOvercharged = true;
+          tactileState.capacitorGrabHand = null;
+          sound.playOverchargeSlotted();
+          haptics.pulseDoublePop('both', 0.78, 60, 85);
+          showBanner('SOLAR CAPACITOR SLOTTED — WEAPON OVERCHARGED (+25%)!', 1.35);
+        }
+      }
+    } else if (
+      player?.item &&
+      player.rouletteTimer <= 0 &&
+      !player.weaponOvercharged &&
+      ud.capacitorDocks
+    ) {
+      for (const hand of HANDS) {
+        const info = handInfo[hand];
+        if (!info.grip || tactileState.prevGrip[hand]) continue;
+        for (const dock of ud.capacitorDocks) {
+          dock.group.getWorldPosition(_tV1).applyMatrix4(_tInvBody);
+          if (info.pos.distanceTo(_tV1) < 0.25) {
+            tactileState.capacitorGrabHand = hand;
+            sound.playOverchargeGrab();
+            haptics.pulse(hand, 0.52, 45, true);
+            showBanner('CAPACITOR GRABBED — SLOT INTO WRIST CANNON!', 1.15);
+            break;
+          }
+        }
+        if (tactileState.capacitorGrabHand) break;
+      }
+    }
+
     ud.throttleGripAnchor.getWorldPosition(_tV1).applyMatrix4(_tInvBody);
     ud.yokeGripAnchorL.getWorldPosition(_tV2).applyMatrix4(_tInvBody);
     ud.yokeGripAnchorR.getWorldPosition(_tV3).applyMatrix4(_tInvBody);
 
-    const thGripJustPressed = thInfo.grip && !tactileState.prevGrip[thHand];
+    const isHandBusySpecial = (h) =>
+      tactileState.rigAdjustHand === h ||
+      tactileState.ventGrabHand === h ||
+      tactileState.capacitorGrabHand === h;
+
+    const thGripJustPressed = thInfo.grip && !tactileState.prevGrip[thHand] && !isHandBusySpecial(thHand);
     const thYokeGrabKey = thHand === 'left' ? 'yokeGrabL' : 'yokeGrabR';
     if (thGripJustPressed) {
       if (thInfo.pos.distanceTo(_tV1) < 0.25) {
@@ -1384,14 +1717,20 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
         tactileState.grabRef[thHand].startYokeAngle = tactileState.yokeAngle;
         sound.playYokeLock(true);
         haptics.pulse(thHand, 0.45, 35, true);
+      } else if (saveData.wristPivotSteer && !tactileState.pivotHand && thInfo.pos.y < 0.72) {
+        tactileState.pivotHand = thHand;
+        tactileState.pivotStartRoll = thInfo.roll;
+        tactileState.pivotStartAngle = tactileState.yokeAngle;
+        haptics.pulse(thHand, 0.28, 25, true);
       }
     } else if (!thInfo.grip) {
       if (tactileState.throttleGrabbed || tactileState[thYokeGrabKey]) sound.playYokeLock(false);
       tactileState.throttleGrabbed = false;
       tactileState[thYokeGrabKey] = false;
+      if (tactileState.pivotHand === thHand) tactileState.pivotHand = null;
     }
 
-    const domGripJustPressed = domInfo.grip && !tactileState.prevGrip[domHand];
+    const domGripJustPressed = domInfo.grip && !tactileState.prevGrip[domHand] && !isHandBusySpecial(domHand);
     const domYokeGrabKey = domHand === 'left' ? 'yokeGrabL' : 'yokeGrabR';
     if (domGripJustPressed) {
       if (domInfo.pos.distanceTo(_tV3) < 0.28 || domInfo.pos.distanceTo(_tV2) < 0.28) {
@@ -1400,14 +1739,21 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
         tactileState.grabRef[domHand].startYokeAngle = tactileState.yokeAngle;
         sound.playYokeLock(true);
         haptics.pulse(domHand, 0.45, 35, true);
+      } else if (saveData.wristPivotSteer && !tactileState.pivotHand && domInfo.pos.y < 0.72) {
+        tactileState.pivotHand = domHand;
+        tactileState.pivotStartRoll = domInfo.roll;
+        tactileState.pivotStartAngle = tactileState.yokeAngle;
+        haptics.pulse(domHand, 0.28, 25, true);
       }
     } else if (!domInfo.grip) {
       if (tactileState[domYokeGrabKey]) sound.playYokeLock(false);
       tactileState[domYokeGrabKey] = false;
+      if (tactileState.pivotHand === domHand) tactileState.pivotHand = null;
     }
 
     if (tactileState.throttleGrabbed && thInfo.slot) {
-      const tVal = clamp((-0.34 - thInfo.pos.z) / 0.24, 0, 1);
+      const thBaseZ = -0.34 + (saveData.throttleOffsetZ || 0);
+      const tVal = clamp((thBaseZ - thInfo.pos.z) / 0.24, 0, 1);
       tactileState.throttleValue = tVal;
       const detent = tVal >= 0.96 ? 2 : tVal >= 0.5 ? 1 : 0;
       if (detent !== tactileState.lastThrottleDetent) {
@@ -1417,20 +1763,26 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
       }
     }
 
+    const yokeRestZ = -0.52 + (saveData.yokeOffsetZ || 0);
     if (tactileState.yokeGrabL && tactileState.yokeGrabR) {
       const dx = Math.max(0.08, handInfo.right.pos.x - handInfo.left.pos.x);
       const dy = handInfo.right.pos.y - handInfo.left.pos.y;
       tactileState.yokeAngle = clamp(Math.atan2(dy, dx), -0.785, 0.785);
       const avgZ = (handInfo.left.pos.z + handInfo.right.pos.z) * 0.5;
-      tactileState.yokePitch = clamp((avgZ - -0.52) / 0.14, -1, 1);
+      tactileState.yokePitch = clamp((avgZ - yokeRestZ) / 0.14, -1, 1);
     } else if (tactileState.yokeGrabL) {
       const dRoll = shortestAngleDiff(tactileState.grabRef.left.startRoll, handInfo.left.roll);
       tactileState.yokeAngle = clamp(tactileState.grabRef.left.startYokeAngle + dRoll, -0.785, 0.785);
-      tactileState.yokePitch = clamp((handInfo.left.pos.z - -0.52) / 0.14, -1, 1);
+      tactileState.yokePitch = clamp((handInfo.left.pos.z - yokeRestZ) / 0.14, -1, 1);
     } else if (tactileState.yokeGrabR) {
       const dRoll = shortestAngleDiff(tactileState.grabRef.right.startRoll, handInfo.right.roll);
       tactileState.yokeAngle = clamp(tactileState.grabRef.right.startYokeAngle + dRoll, -0.785, 0.785);
-      tactileState.yokePitch = clamp((handInfo.right.pos.z - -0.52) / 0.14, -1, 1);
+      tactileState.yokePitch = clamp((handInfo.right.pos.z - yokeRestZ) / 0.14, -1, 1);
+    } else if (saveData.wristPivotSteer && tactileState.pivotHand && handInfo[tactileState.pivotHand]) {
+      const pInfo = handInfo[tactileState.pivotHand];
+      const dRoll = shortestAngleDiff(tactileState.pivotStartRoll, pInfo.roll);
+      tactileState.yokeAngle = clamp(tactileState.pivotStartAngle + dRoll * 1.35, -0.785, 0.785);
+      tactileState.yokePitch = lerp(tactileState.yokePitch, 0, clamp(dt * 8, 0, 1));
     } else {
       tactileState.yokeAngle = lerp(tactileState.yokeAngle, 0, clamp(dt * 11, 0, 1));
       tactileState.yokePitch = lerp(tactileState.yokePitch, 0, clamp(dt * 10, 0, 1));
@@ -1574,10 +1926,15 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
 
   let aimHand = null;
   if (aimableWeapon) {
-    const domGrabbing = domHand === 'left' ? tactileState.yokeGrabL : tactileState.yokeGrabR;
-    const thGrabbing = (thHand === 'left' ? tactileState.yokeGrabL : tactileState.yokeGrabR) || tactileState.throttleGrabbed;
-    if (!domGrabbing && handInfo[domHand].slot) aimHand = domHand;
-    else if (!thGrabbing && handInfo[thHand].slot) aimHand = thHand;
+    const isBusy = (h) =>
+      (h === 'left' ? tactileState.yokeGrabL : tactileState.yokeGrabR) ||
+      (h === thHand && tactileState.throttleGrabbed) ||
+      tactileState.pivotHand === h ||
+      tactileState.rigAdjustHand === h ||
+      tactileState.ventGrabHand === h ||
+      tactileState.capacitorGrabHand === h;
+    if (!isBusy(domHand) && handInfo[domHand].slot) aimHand = domHand;
+    else if (!isBusy(thHand) && handInfo[thHand].slot) aimHand = thHand;
   }
   tactileState.aimHand = aimHand;
 
@@ -1587,6 +1944,8 @@ function updateTactileCockpit(dt, nowMs, rawInputs) {
       slot.gauntlet.userData.cannonGroup.visible = hand === aimHand;
     }
   }
+
+  updateCockpitDiegeticGearAndGauntlets(dt, nowMs);
 
   if (!aimHand) {
     tactileState.lockedRival = null;
@@ -1797,7 +2156,10 @@ function readPlayerInputs(dt = 0.016, nowMs = performance.now()) {
   updateTactileCockpit(dt, nowMs, _rawTactileInput);
 
   if (session && renderer.xr.isPresenting && gpState.controlMode === 'tactile') {
-    const yokeHolding = tactileState.yokeGrabL || tactileState.yokeGrabR;
+    const yokeHolding =
+      tactileState.yokeGrabL ||
+      tactileState.yokeGrabR ||
+      Boolean(saveData.wristPivotSteer && tactileState.pivotHand);
     steer = yokeHolding ? clamp(tactileState.yokeAngle / 0.785, -1, 1) : stickSteer;
     gliderPitch = yokeHolding ? tactileState.yokePitch : stickPitch;
     const domHand = isLeftDom ? 'left' : 'right';
@@ -2061,6 +2423,16 @@ function finishPlayerRace() {
   awardSolarShards(Math.round(rankShards * clsObj.shardMult), true);
 
   const sorted = [...racers].sort((a, b) => a.rank - b.rank);
+  const topRival = sorted.find((r) => !r.def.isPlayer);
+  if (topRival) {
+    saveData.lastRivalId = topRival.def.id;
+    const approxGapSec = topRival.finished
+      ? Number((topRival.finishTime - player.finishTime).toFixed(2))
+      : Number(((player.totalProgress - topRival.totalProgress) * 28.5).toFixed(2));
+    saveData.lastRivalGapSec = clamp(approxGapSec, -99, 99);
+    persistSaveData();
+    refreshHangarRivalBay();
+  }
   if (gpState.mode === 'cup') {
     sorted.forEach((r, idx) => {
       const pts = CUP_POINTS[idx] || 6;
@@ -2170,9 +2542,26 @@ function updateRankingsAndTags() {
     if (b.finished) return 1;
     return b.totalProgress - a.totalProgress;
   });
+  const prevPlayerRank = player.rank;
   for (let idx = 0; idx < rankingScratch.length; idx += 1) {
     rankingScratch[idx].rank = idx + 1;
   }
+  if (
+    gpState.phase === 'racing' &&
+    prevPlayerRank &&
+    player.rank !== prevPlayerRank &&
+    gpState.raceClock > 3.0
+  ) {
+    const passedUp = player.rank < prevPlayerRank;
+    const targetRankToFind = passedUp ? player.rank + 1 : player.rank - 1;
+    const swappedRival = racers.find(
+      (r) => !r.def.isPlayer && r.rank === targetRankToFind && r.pos.distanceTo(player.pos) < 28
+    );
+    if (swappedRival) {
+      emitRivalRadio(swappedRival, passedUp ? 'passed' : 'overtake', false);
+    }
+  }
+  player.prevRank = player.rank;
 
   for (const r of racers) {
     if (r.def.isPlayer || !r.mesh?.userData?.tagCtx) continue;
@@ -2341,24 +2730,33 @@ function renderCockpitDashboard(fps) {
     ctx.fillText(wDef.name, 872, 140);
   } else if (player.item) {
     const wDef = WEAPON_DEFS[player.item];
-    ctx.fillStyle = wDef.color;
-    ctx.font = '900 28px system-ui, sans-serif';
-    ctx.fillText(wDef.name, 872, 102);
+    ctx.fillStyle = player.weaponOvercharged ? '#fef08a' : wDef.color;
+    ctx.font = '900 26px system-ui, sans-serif';
+    ctx.fillText(player.weaponOvercharged ? `⚡ ${wDef.name}` : wDef.name, 872, 98);
     ctx.fillStyle = tactileState.lockedRival || tactileState.lockedHazard ? '#f5c542' : '#fff8df';
-    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.font = '700 19px system-ui, sans-serif';
     const aimStatus = tactileState.lockedRival
       ? `LOCK: ${tactileState.lockedRival.def.short}`
       : tactileState.lockedHazard
-      ? 'LOCK: HAZARD'
+      ? tactileState.lockedHazard.isCrystalLock
+        ? 'LOCK: CRYSTAL GATE'
+        : 'LOCK: HAZARD'
+      : player.weaponOvercharged
+      ? 'OVERCHARGED +25%'
       : tactileState.isRearAim
       ? 'REAR AIM ACTIVE'
       : wDef.hint;
-    ctx.fillText(aimStatus, 872, 144);
+    ctx.fillText(aimStatus, 872, 140);
     ctx.fillStyle = '#f5c542';
+    ctx.font = '700 17px system-ui, sans-serif';
     ctx.fillText(
-      gpState.controlMode === 'tactile' && tactileState.aimHand ? '[WRIST TRIGGER]' : '[GRIP / A / SPACE]',
+      gpState.controlMode === 'tactile' && tactileState.aimHand
+        ? '[WRIST TRIGGER]'
+        : player.weaponOvercharged
+        ? '[E / GRIP FIRE ⚡]'
+        : '[E: FIRE · G: OVERCHARGE]',
       872,
-      192
+      188
     );
   } else if (player.aegisTimer > 0) {
     ctx.fillStyle = '#f5c542';
@@ -2391,7 +2789,21 @@ function renderCockpitDashboard(fps) {
     ctx.textAlign = 'center';
   }
 
-  if (gpState.phase === 'countdown') {
+  const activeRadio = worldState.activeRadioCallout;
+  if (activeRadio && activeRadio.timer > 0 && gpState.phase === 'racing') {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fillRect(24, 194, 704, 42);
+    ctx.strokeStyle = activeRadio.hex || '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 194, 704, 42);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = activeRadio.hex || '#38bdf8';
+    ctx.font = '900 17px system-ui, sans-serif';
+    ctx.fillText(`[COMMS · ${activeRadio.name}]`, 36, 221);
+    ctx.fillStyle = '#fff8df';
+    ctx.font = '700 17px system-ui, sans-serif';
+    ctx.fillText(activeRadio.text, 198, 221, 518);
+  } else if (gpState.phase === 'countdown') {
     const cNum = Math.ceil(gpState.countdown);
     ctx.fillStyle = '#f5c542';
     ctx.font = '900 30px system-ui, sans-serif';
@@ -2648,6 +3060,18 @@ window.addEventListener('keydown', (e) => {
   } else if (e.code === 'KeyR' && !e.repeat) {
     if (gpState.phase === 'racing' || gpState.phase === 'tutorial') {
       recenterSeatedView();
+    }
+  } else if (e.code === 'KeyG' && !e.repeat) {
+    if (!gpState.paused && (gpState.phase === 'racing' || gpState.phase === 'tutorial') && player) {
+      if (player.item && player.rouletteTimer <= 0 && !player.weaponOvercharged) {
+        player.weaponOvercharged = true;
+        sound.playOverchargeSlotted();
+        showBanner('SOLAR CAPACITOR SLOTTED — WEAPON OVERCHARGED (+25%)!', 1.25);
+      }
+    }
+  } else if (e.code === 'KeyV' && !e.repeat) {
+    if (!gpState.paused && (gpState.phase === 'racing' || gpState.phase === 'tutorial') && player) {
+      triggerEmergencyVent(player);
     }
   } else if ((e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) {
     if (gpState.paused) return;
@@ -2994,7 +3418,21 @@ function animate(now) {
     return;
   }
 
-  if (gpState.phase === 'countdown') {
+  const activeRadio = worldState.activeRadioCallout;
+  if (activeRadio && activeRadio.timer > 0 && gpState.phase === 'racing') {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fillRect(24, 194, 704, 42);
+    ctx.strokeStyle = activeRadio.hex || '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 194, 704, 42);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = activeRadio.hex || '#38bdf8';
+    ctx.font = '900 17px system-ui, sans-serif';
+    ctx.fillText(`[COMMS · ${activeRadio.name}]`, 36, 221);
+    ctx.fillStyle = '#fff8df';
+    ctx.font = '700 17px system-ui, sans-serif';
+    ctx.fillText(activeRadio.text, 198, 221, 518);
+  } else if (gpState.phase === 'countdown') {
     gpState.countdown -= dt;
     const whole = Math.ceil(gpState.countdown);
     if (whole < gpState.lastBeepWhole && whole >= 1) {
@@ -3011,6 +3449,15 @@ function animate(now) {
     }
   } else if (gpState.phase === 'racing') {
     gpState.raceClock += dt;
+  }
+  if (gpState.radioCooldown > 0) {
+    gpState.radioCooldown = Math.max(0, gpState.radioCooldown - dt);
+  }
+  if (worldState.activeRadioCallout) {
+    worldState.activeRadioCallout.timer -= dt;
+    if (worldState.activeRadioCallout.timer <= 0) {
+      worldState.activeRadioCallout = null;
+    }
   }
 
   if (bannerTimer > 0) {

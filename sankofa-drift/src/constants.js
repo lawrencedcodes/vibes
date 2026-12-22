@@ -86,10 +86,13 @@ export const worldState = {
   onSkipTutorial: null,
   onReturnToHangar: null,
   onApplyComfortSettings: null,
+  onApplyCockpitErgonomics: null,
   onMarkHangarDirty: null,
   onTutorialDriftBoostReleased: null,
   onTutorialDroneDestroyed: null,
   onTutorialCompletedUI: null,
+  activeRadioCallout: null,
+  onRivalRadioCallout: null,
 };
 
 // Scratch math objects (zero GC churn inside render loop)
@@ -181,11 +184,90 @@ export const PLAYABLE_SKIFFS = [
 ];
 
 export const PILOT_POOL = [
-  { id: 'kaelo', name: 'Vanguard Kaelo', short: 'KAELO', primary: 0xdc2626, accent: 0xf5c542, rimHex: 0xffb703, hex: '#ef4444', basePace: 51.0 },
-  { id: 'zuri', name: 'Zuri', short: 'ZURI', primary: 0x10b981, accent: 0xf5c542, rimHex: 0x34d399, hex: '#10b981', basePace: 51.5 },
-  { id: 'kwame', name: 'Kwame', short: 'KWAME', primary: 0x2563eb, accent: 0xe2e8f0, rimHex: 0x60a5fa, hex: '#3b82f6', basePace: 50.2 },
-  { id: 'nia', name: 'Nia', short: 'NIA', primary: 0x9333ea, accent: 0xf59e0b, rimHex: 0xd946ef, hex: '#a855f7', basePace: 49.0 },
+  {
+    id: 'kaelo',
+    name: 'Vanguard Kaelo',
+    short: 'KAELO',
+    archetype: 'vanguard',
+    roleLabel: 'Balanced Apex Racer',
+    primary: 0xdc2626,
+    accent: 0xf5c542,
+    rimHex: 0xffb703,
+    hex: '#ef4444',
+    basePace: 51.0,
+  },
+  {
+    id: 'zuri',
+    name: 'Zuri',
+    short: 'ZURI',
+    archetype: 'sky_sweeper',
+    roleLabel: 'Outer Sweep & Sky-Line Specialist',
+    primary: 0x10b981,
+    accent: 0xf5c542,
+    rimHex: 0x34d399,
+    hex: '#10b981',
+    basePace: 51.5,
+  },
+  {
+    id: 'kwame',
+    name: 'Kwame',
+    short: 'KWAME',
+    archetype: 'apex_enforcer',
+    roleLabel: 'Inside Apex & Heavy Enforcer',
+    primary: 0x2563eb,
+    accent: 0xe2e8f0,
+    rimHex: 0x60a5fa,
+    hex: '#3b82f6',
+    basePace: 50.2,
+  },
+  {
+    id: 'nia',
+    name: 'Nia',
+    short: 'NIA',
+    archetype: 'draft_ambusher',
+    roleLabel: 'Slipstream Draft Ambusher',
+    primary: 0x9333ea,
+    accent: 0xf59e0b,
+    rimHex: 0xd946ef,
+    hex: '#a855f7',
+    basePace: 49.4,
+  },
 ];
+
+export const RIVAL_RADIO_LINES = deepFreeze({
+  kaelo: {
+    overtake: 'HOLDING THE VANGUARD LINE—TRY KEEPING UP!',
+    passed: 'CLEAN PASS, PILOT. I AM RIGHT ON YOUR THRUSTERS!',
+    clash: 'WATCH THE PAINT—VANGUARD ARMOR HOLDS!',
+    lockOn: 'SOLAR LOCK ACQUIRED. BRACE FOR IMPACT!',
+    closeWin: 'RAZOR-THIN AT THE GANTRY! LET US RUN IT BACK.',
+    hangarIdle: 'VANGUARD BAY READY—SEE YOU ON THE STARTING GRID.',
+  },
+  zuri: {
+    overtake: 'HIGH LINE IS MINE—CATCH MY EMERALD WAKE!',
+    passed: 'NICE DRIFT ANGLE! LET US SEE YOU HOLD THE SKY-RAMP!',
+    clash: 'EASY ON THE FINS—I NEED THOSE FOR THE GLIDE!',
+    lockOn: 'SUN-SPEAR HOT ON YOUR SIX—PULL CHAFF IF YOU CAN!',
+    closeWin: 'BLINK AND YOU MISSED IT! REMATCH ON THE UPPER DECK?',
+    hangarIdle: 'TUNING MY FOILS FOR THE UPPER SHORTCUTS. READY?',
+  },
+  kwame: {
+    overtake: 'INSIDE APEX BELONGS TO OBSIDIAN HEAVY!',
+    passed: 'YOU SQUEEZED PAST—NOW DEFEND THAT INSIDE CURB!',
+    clash: 'TRADING HULL SPARKS? OBSIDIAN DOES NOT BUDGE!',
+    lockOn: 'TARGET LOCKED. NOWHERE TO HIDE ON THIS STRAIGHT!',
+    closeWin: 'PHOTO FINISH AT 250 KM/H—THAT WAS PROPER RACING!',
+    hangarIdle: 'REACTOR AT FULL PRESSURE. PULL THAT LAUNCH LEVER!',
+  },
+  nia: {
+    overtake: 'THANKS FOR THE SLIPSTREAM TOW—SLINGSHOT ENGAGED!',
+    passed: 'GO AHEAD AND LEAD—I LOVE HUNTING FROM YOUR DRAFT!',
+    clash: 'SPARKS ON THE CANOPY! KEEP YOUR ELBOWS IN!',
+    lockOn: 'LOCKED FROM YOUR BLIND SPOT—SOLAR PULSE INBOUND!',
+    closeWin: 'ONE SLIPSTREAM AWAY FROM STEALING IT AT THE LINE!',
+    hangarIdle: 'STUDYING YOUR TELEMETRY IN BAY 2. DO NOT BLINK!',
+  },
+});
 
 export const CUP_CLASSES = {
   '150cc': {
@@ -748,6 +830,14 @@ export function getDefaultSaveData() {
     horizonLock: false,
     dominantHand: 'right',
     snapTurnMode: '45',
+    wristPivotSteer: false,
+    hangarLocomotion: 'smooth',
+    yokeOffsetY: 0,
+    yokeOffsetZ: 0,
+    throttleOffsetY: 0,
+    throttleOffsetZ: 0,
+    lastRivalId: 'zuri',
+    lastRivalGapSec: null,
     tutorialCompleted: false,
     tutorialDismissed: false,
     bestCupPoints: 0,
@@ -804,6 +894,12 @@ export function loadSaveData() {
     const vignetteLevel = validVignettes.includes(parsed.vignetteLevel) ? parsed.vignetteLevel : 'off';
     const validSnapModes = ['30', '45', 'smooth'];
     const snapTurnMode = validSnapModes.includes(String(parsed.snapTurnMode)) ? String(parsed.snapTurnMode) : '45';
+    const hangarLocomotion = parsed.hangarLocomotion === 'blink' ? 'blink' : 'smooth';
+    const sanitizeOffset = (v) => (Number.isFinite(Number(v)) ? clamp(Number(v), -0.18, 0.18) : 0);
+    const lastRivalId = PILOT_POOL.some((p) => p.id === parsed.lastRivalId) ? parsed.lastRivalId : 'zuri';
+    const lastRivalGapSec = Number.isFinite(Number(parsed.lastRivalGapSec)) && parsed.lastRivalGapSec !== null
+      ? clamp(Number(parsed.lastRivalGapSec), -120, 120)
+      : null;
 
     return {
       callsign: sanitizeCallsign(parsed.callsign),
@@ -818,6 +914,14 @@ export function loadSaveData() {
       horizonLock: Boolean(parsed.horizonLock),
       dominantHand: parsed.dominantHand === 'left' ? 'left' : 'right',
       snapTurnMode,
+      wristPivotSteer: Boolean(parsed.wristPivotSteer),
+      hangarLocomotion,
+      yokeOffsetY: sanitizeOffset(parsed.yokeOffsetY),
+      yokeOffsetZ: sanitizeOffset(parsed.yokeOffsetZ),
+      throttleOffsetY: sanitizeOffset(parsed.throttleOffsetY),
+      throttleOffsetZ: sanitizeOffset(parsed.throttleOffsetZ),
+      lastRivalId,
+      lastRivalGapSec,
       tutorialCompleted: Boolean(parsed.tutorialCompleted),
       tutorialDismissed: Boolean(parsed.tutorialDismissed),
       bestCupPoints: Math.max(0, Number(parsed.bestCupPoints) || 0),
@@ -876,6 +980,7 @@ export const gpState = {
   xrCalibrated: false,
   xrRecenterPending: false,
   fireLatch: false,
+  radioCooldown: 0,
 };
 
 const activeTrackVariantFlags = {
