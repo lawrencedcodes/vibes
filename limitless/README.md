@@ -15,7 +15,7 @@
 
 ## What You Can Do
 
-- **Set & Track Annual KPIs** — Customize targets for books read, educational milestones, income growth, and money invested.
+- **Set & Track Annual KPIs** — Customize targets for books read, educational milestones, income growth, money invested, and health & wellness (weekly workouts, daily hydration, and nutrition focus).
 - **Run Your Day** — Lock in your daily **1 Signal**, check off daily anchors, and organize tasks across energy-matched sprint lanes.
 - **Review & Report** — Inspect past days, check weekly and quarterly rollups, and export clean PDF or Markdown reports.
 - **Own Your Data** — Everything saves automatically to your browser's `localStorage`.

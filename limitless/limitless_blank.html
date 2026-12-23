@@ -506,7 +506,7 @@
             <button id="todayDateBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-amber-300 hover:bg-amber-500/15 transition cursor-pointer">Today</button>
           </div>
 
-          <button id="openTargetsBtn" type="button" class="px-3 py-2 rounded-xl bg-studio-card hover:bg-slate-700/70 border border-studio-border hover:border-amber-500/40 text-slate-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap" title="Edit your 4 personal KPI targets">
+          <button id="openTargetsBtn" type="button" class="px-3 py-2 rounded-xl bg-studio-card hover:bg-slate-700/70 border border-studio-border hover:border-amber-500/40 text-slate-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap" title="Edit your 5 personal KPI &amp; wellness targets">
             <span aria-hidden="true">🎯</span>
             <span>Targets</span>
           </button>
@@ -626,8 +626,8 @@
       </div>
     </section>
 
-    <!-- 3. Vital Scoreboard (Auditable 4-Card Row, User-Chosen Targets) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5" aria-label="Vital Scoreboard">
+    <!-- 3. Vital Scoreboard (Auditable 5-Card Row, User-Chosen Targets) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5" aria-label="Vital Scoreboard">
       <!-- Card 1: Number of Books Read -->
       <div
         id="booksCard"
@@ -720,6 +720,47 @@
         </div>
         <div class="w-full bg-studio-bg rounded-full h-2 overflow-hidden border border-studio-border/60">
           <div id="investedBar" class="bg-gradient-to-r from-amber-500 to-yellow-300 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Card 5: Health & Wellness (Exercise, Hydration & Nutrition) -->
+      <div
+        id="wellnessCard"
+        role="button"
+        tabindex="0"
+        aria-label="Open Health & Wellness Ledger"
+        class="group bg-studio-surface hover:bg-studio-card/75 border border-studio-border hover:border-teal-400/45 rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition cursor-pointer sm:col-span-2 xl:col-span-1"
+      >
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span id="wellnessCardTitle" class="truncate">Health &amp; Wellness</span>
+              <span class="text-[10px] text-teal-400/80 group-hover:text-teal-300 font-medium shrink-0">Ledger ↗</span>
+            </p>
+            <p class="text-xl font-bold text-white mt-0.5">
+              <span id="wellnessWeekWorkouts">0</span>
+              <span id="wellnessWeekTargetDenom" class="text-sm font-medium text-slate-500">/ — wk</span>
+            </p>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate" id="wellnessMetaText">0m active · Tap to log</p>
+          </div>
+          <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+            <button type="button" id="hydrationDecBtn" title="Decrease today's hydration" aria-label="Decrease today's hydration" class="w-7 h-7 rounded-lg bg-studio-card hover:bg-slate-700/70 border border-studio-border text-slate-200 font-bold text-xs transition cursor-pointer">−</button>
+            <button type="button" id="hydrationIncBtn" title="Add hydration increment" aria-label="Add hydration increment" class="w-7 h-7 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-300 font-bold text-xs transition cursor-pointer">+</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-1.5 text-[11px]" onclick="event.stopPropagation()">
+          <span id="wellnessHydrationBadge" class="px-2 py-0.5 rounded-lg bg-studio-bg border border-studio-border text-teal-200 font-semibold truncate">💧 0 / —</span>
+          <button
+            type="button"
+            id="nutritionCycleBtn"
+            title="Click to cycle today's nutrition status"
+            class="px-2 py-0.5 rounded-lg bg-studio-bg hover:bg-studio-card border border-studio-border text-slate-300 font-semibold transition cursor-pointer truncate"
+          >🥗 —</button>
+        </div>
+
+        <div class="w-full bg-studio-bg rounded-full h-2 overflow-hidden border border-studio-border/60">
+          <div id="wellnessBar" class="bg-gradient-to-r from-teal-500 to-emerald-300 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
     </section>
@@ -1053,6 +1094,95 @@
     </div>
   </dialog>
 
+  <!-- 6b. KPI Modal: Health & Wellness Ledger -->
+  <dialog id="wellnessModal" class="app-modal w-full max-w-2xl" closedby="any" aria-labelledby="wellnessModalTitle">
+    <div class="bg-studio-surface border border-studio-border rounded-2xl w-full p-5 sm:p-6 flex flex-col gap-4 shadow-2xl max-h-[90vh] overflow-hidden">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-teal-400">Auditable Health &amp; Wellness Ledger</p>
+          <h1 id="wellnessModalTitle" class="text-lg font-bold text-white mt-0.5">Exercise, Hydration &amp; Nutrition</h1>
+          <p id="wellnessModalDateSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-dialog="wellnessModal" aria-label="Close health &amp; wellness modal" class="w-8 h-8 rounded-lg hover:bg-studio-card text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div id="wellnessSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+
+      <!-- Daily Hydration & Nutrition Check-In -->
+      <div class="bg-studio-bg/75 border border-studio-border rounded-xl p-3.5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Daily Check-In · <span id="wellnessCheckinDateLabel">Today</span></span>
+          <span id="wellnessNutritionGoalBadge" class="text-[11px] text-slate-400 truncate max-w-[260px]"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+          <div class="sm:col-span-5 flex items-center gap-1.5">
+            <span class="text-xs text-slate-300 font-semibold shrink-0">💧 Water:</span>
+            <button type="button" id="wellnessHydrationDecBtn" aria-label="Decrease hydration" class="w-7 h-7 rounded-lg bg-studio-surface hover:bg-studio-card border border-studio-border text-slate-200 font-bold text-xs cursor-pointer shrink-0">−</button>
+            <input id="wellnessHydrationInput" type="number" min="0" max="500" step="0.5" aria-label="Daily hydration amount" class="w-16 bg-studio-surface border border-studio-border focus:border-teal-400 rounded-lg px-2 py-1 text-xs font-bold text-white text-center outline-none" />
+            <button type="button" id="wellnessHydrationIncBtn" aria-label="Increase hydration" class="w-7 h-7 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-300 font-bold text-xs cursor-pointer shrink-0">+</button>
+            <span id="wellnessHydrationUnitLabel" class="text-[11px] text-slate-400 shrink-0"></span>
+          </div>
+          <div class="sm:col-span-7 flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-300 font-semibold mr-0.5">🥗 Nutrition:</span>
+            <button type="button" data-nutrition-status="on" class="wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer">On Target</button>
+            <button type="button" data-nutrition-status="partial" class="wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer">Partial</button>
+            <button type="button" data-nutrition-status="off" class="wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer">Off Plan</button>
+            <button type="button" data-nutrition-status="none" class="wellness-nut-btn px-2 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer">Clear</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="wellnessNutritionNoteInput" type="text" maxlength="140" placeholder="Optional nutrition / recovery note (e.g., 160g protein, slept 7.5h)" class="flex-1 bg-studio-surface border border-studio-border focus:border-teal-400 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Log Workout Form -->
+      <form id="workoutForm" class="bg-studio-bg/70 border border-studio-border rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <input type="hidden" id="workoutEditId" />
+        <select id="workoutTypeInput" aria-label="Workout type" class="sm:col-span-3 bg-studio-surface border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none">
+          <option value="Strength">Strength</option>
+          <option value="Cardio">Cardio</option>
+          <option value="Mobility">Mobility</option>
+          <option value="Walk">Walk</option>
+          <option value="Sport">Sport</option>
+        </select>
+        <input id="workoutDurationInput" type="number" min="1" max="600" step="5" required placeholder="Minutes (e.g., 45)" class="sm:col-span-3 bg-studio-surface border border-studio-border focus:border-teal-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+        <input id="workoutDateInput" type="date" aria-label="Workout date" class="sm:col-span-3 bg-studio-surface border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none [color-scheme:dark]" />
+        <div class="sm:col-span-3 flex items-center justify-end gap-1.5">
+          <button id="workoutCancelEditBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-studio-card text-slate-300 text-xs font-semibold cursor-pointer">Cancel</button>
+          <button id="workoutSubmitBtn" type="submit" class="w-full px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold cursor-pointer">Log Workout</button>
+        </div>
+        <input id="workoutNotesInput" type="text" maxlength="140" placeholder="Session notes (e.g., Upper body push/pull, 5K zone 2 run)" class="sm:col-span-12 bg-studio-surface border border-studio-border focus:border-teal-400 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none" />
+      </form>
+
+      <!-- Tabs: Workout Log vs Recent 7-Day Check-Ins -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-wellness-tab="workouts" class="wellness-tab-btn px-3 py-1.5 rounded-lg font-semibold border cursor-pointer">Workouts Log</button>
+          <button type="button" data-wellness-tab="daily" class="wellness-tab-btn px-3 py-1.5 rounded-lg font-semibold border cursor-pointer">Recent 7 Days</button>
+        </div>
+        <div id="workoutFiltersWrap" class="flex items-center gap-2">
+          <select id="workoutFilterType" aria-label="Filter workouts by type" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1 text-xs text-slate-200 outline-none">
+            <option value="all">All Types</option>
+            <option value="Strength">Strength</option>
+            <option value="Cardio">Cardio</option>
+            <option value="Mobility">Mobility</option>
+            <option value="Walk">Walk</option>
+            <option value="Sport">Sport</option>
+          </select>
+          <select id="workoutFilterQuarter" aria-label="Filter workouts by quarter" class="bg-studio-bg border border-studio-border rounded-lg px-2 py-1 text-xs text-slate-200 outline-none">
+            <option value="all">All Quarters</option>
+            <option value="Q1">Q1</option>
+            <option value="Q2">Q2</option>
+            <option value="Q3">Q3</option>
+            <option value="Q4">Q4</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="wellnessModalList" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1"></div>
+    </div>
+  </dialog>
+
   <!-- 7. Import JSON Backup Modal (Phase 2) -->
   <dialog id="importModal" class="app-modal w-full max-w-xl" closedby="any" aria-labelledby="importModalTitle">
     <div class="bg-studio-surface border border-studio-border rounded-2xl w-full p-5 sm:p-6 flex flex-col gap-4 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -1260,7 +1390,7 @@
           <p id="targetsSetupEyebrow" class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400">First-Run Personalization</p>
           <h1 id="targetsSetupTitle" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Set Your Personal Targets</h1>
           <p class="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
-            Choose the four scoreboard targets for your year. Press <kbd>Enter</kbd> to clear this overlay and launch your customized board—you can adjust any target later via <strong class="text-slate-200">Targets</strong>.
+            Choose the five scoreboard targets for your year—including health &amp; wellness. Press <kbd>Enter</kbd> to clear this overlay and launch your customized board—you can adjust any target later via <strong class="text-slate-200">Targets</strong>.
           </p>
         </div>
         <button id="closeTargetsModalBtn" type="button" aria-label="Close targets modal" class="hidden w-8 h-8 rounded-lg hover:bg-studio-card text-slate-400 hover:text-white cursor-pointer shrink-0">✕</button>
@@ -1303,14 +1433,43 @@
           </div>
         </div>
 
+        <div class="bg-studio-bg/75 border border-studio-border rounded-2xl p-3.5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-300">5. Health &amp; Wellness Goals *</span>
+            <span class="text-[10px] text-slate-500">Exercise · Hydration · Nutrition</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-4">
+              <label for="targetWorkoutsInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Workouts / Week *</label>
+              <input id="targetWorkoutsInput" type="number" min="1" max="14" step="1" required placeholder="e.g., 4" class="w-full bg-studio-surface border border-studio-border focus:border-teal-400 rounded-xl px-3 py-2 text-sm font-semibold text-white placeholder-slate-500 outline-none" />
+            </div>
+            <div class="sm:col-span-4">
+              <label for="targetHydrationInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Daily Hydration *</label>
+              <input id="targetHydrationInput" type="number" min="1" max="500" step="0.5" required placeholder="e.g., 8 or 80" class="w-full bg-studio-surface border border-studio-border focus:border-teal-400 rounded-xl px-3 py-2 text-sm font-semibold text-white placeholder-slate-500 outline-none" />
+            </div>
+            <div class="sm:col-span-4">
+              <label for="targetHydrationUnitInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Unit *</label>
+              <select id="targetHydrationUnitInput" class="w-full bg-studio-surface border border-studio-border focus:border-teal-400 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none">
+                <option value="glasses">Glasses</option>
+                <option value="oz">Fluid oz</option>
+                <option value="L">Liters (L)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="targetNutritionGoalInput" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Daily Nutrition Focus *</label>
+            <input id="targetNutritionGoalInput" type="text" maxlength="60" required placeholder="e.g., Whole foods &amp; 150g protein, or No late snacking" class="w-full bg-studio-surface border border-studio-border focus:border-teal-400 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 outline-none" />
+          </div>
+        </div>
+
         <label id="firstRunSeedWrap" class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-studio-bg/60 border border-studio-border cursor-pointer">
           <input id="targetSeedSprintsCheck" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-amber-400 shrink-0" />
           <span class="text-xs text-slate-300 leading-relaxed">
-            Include 4 starter sample sprints tailored to my targets <span class="text-slate-500">(leave unchecked to start with clean, empty lanes)</span>.
+            Include 5 starter sample sprints tailored to my targets <span class="text-slate-500">(leave unchecked to start with clean, empty lanes)</span>.
           </span>
         </label>
 
-        <p id="targetsCancelNotice" class="text-xs text-amber-300 min-h-[1rem]" style="visibility:hidden">Fill in your 4 personal targets above and press Enter to initialize your template.</p>
+        <p id="targetsCancelNotice" class="text-xs text-amber-300 min-h-[1rem]" style="visibility:hidden">Fill in your 5 personal targets above and press Enter to initialize your template.</p>
 
         <div class="flex items-center justify-end gap-2 pt-0.5">
           <button id="cancelTargetsBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-studio-card hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">Cancel</button>
@@ -1346,7 +1505,10 @@
 
     const ENERGY_MODES = ['All', 'Peak Focus', 'Steady', 'Low Energy', 'Recharge'];
     const PILLARS = ['Family', 'Physical', 'Mental', 'Spatial', 'Work'];
-    const CORE_ANCHOR_IDS = ['sunlight', 'desk', 'staging'];
+    const CORE_ANCHOR_IDS = ['sunlight', 'desk', 'wellness', 'staging'];
+    const WORKOUT_TYPES = ['Strength', 'Cardio', 'Mobility', 'Walk', 'Sport'];
+    const HYDRATION_UNITS = ['glasses', 'oz', 'L'];
+    const NUTRITION_STATUSES = ['none', 'on', 'partial', 'off'];
     const CERT_MILESTONES = [
       { key: 'enrolled', label: 'Started / Enrolled' },
       { key: 'practicePassed', label: 'Practice / Milestone Hit' },
@@ -1361,11 +1523,16 @@
       eduTarget: 2,
       incomeTargetPct: 10,
       investedTarget: 25000,
+      workoutsPerWeek: 4,
+      hydrationTarget: 8,
+      hydrationUnit: 'glasses',
+      nutritionGoal: 'Whole foods & protein target',
     };
 
     function normalizeTargets(rawTargets) {
       const fb = DEFAULT_TARGETS;
       if (!rawTargets || typeof rawTargets !== 'object') return structuredClone(fb);
+      const rawUnit = String(rawTargets.hydrationUnit || fb.hydrationUnit);
       return {
         ownerName: String(rawTargets.ownerName ?? fb.ownerName).trim().slice(0, 60),
         booksTarget: Math.max(1, Math.min(500, Math.round(Number(rawTargets.booksTarget) || fb.booksTarget))),
@@ -1373,7 +1540,46 @@
         eduTarget: Math.max(1, Math.min(12, Math.round(Number(rawTargets.eduTarget) || fb.eduTarget))),
         incomeTargetPct: Math.max(0.5, Math.min(500, Math.round((Number(rawTargets.incomeTargetPct) || fb.incomeTargetPct) * 10) / 10)),
         investedTarget: Math.max(100, Math.round(Number(rawTargets.investedTarget) || fb.investedTarget)),
+        workoutsPerWeek: Math.max(1, Math.min(14, Math.round(Number(rawTargets.workoutsPerWeek) || fb.workoutsPerWeek))),
+        hydrationTarget: Math.max(1, Math.min(500, Math.round((Number(rawTargets.hydrationTarget) || fb.hydrationTarget) * 10) / 10)),
+        hydrationUnit: HYDRATION_UNITS.includes(rawUnit) ? rawUnit : fb.hydrationUnit,
+        nutritionGoal: String(rawTargets.nutritionGoal ?? fb.nutritionGoal).trim().slice(0, 60) || fb.nutritionGoal,
       };
+    }
+
+    function getHydrationStep(unit) {
+      if (unit === 'oz') return 8;
+      if (unit === 'L') return 0.5;
+      return 1;
+    }
+
+    function formatHydrationUnitShort(unit) {
+      if (unit === 'oz') return 'oz';
+      if (unit === 'L') return 'L';
+      return 'gl';
+    }
+
+    function formatHydrationValue(val) {
+      const n = Math.max(0, Math.round((Number(val) || 0) * 10) / 10);
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function formatNutritionLabel(status) {
+      if (status === 'on') return 'On Target';
+      if (status === 'partial') return 'Partial';
+      if (status === 'off') return 'Off Plan';
+      return 'Not Logged';
+    }
+
+    function getWeekWindowKeys(asOfDate) {
+      // Monday–Sunday week containing asOfDate
+      const dt = parseLocalDateKey(asOfDate);
+      const dayOfWeek = dt.getDay(); // 0=Sun..6=Sat
+      const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monKey = addDays(asOfDate, diffToMon);
+      const keys = [];
+      for (let i = 0; i < 7; i++) keys.push(addDays(monKey, i));
+      return keys;
     }
 
     function getTargets(s = state) {
@@ -1475,6 +1681,7 @@
       return [
         { id: 'sunlight', label: 'Daily Sunlight', done: false },
         { id: 'desk', label: 'Desk Reset Cue', done: false },
+        { id: 'wellness', label: 'Wellness Habit', done: false },
         { id: 'twoday', label: 'Two-Day Rule Intact', done: true },
         { id: 'staging', label: 'Evening Staging Done', done: false },
       ];
@@ -1542,6 +1749,14 @@
           cert2: { name: `${singular} #2`, done: false },
           incomePct: 0,
           invested: 0,
+          wellness: {
+            hydrationToday: 0,
+            nutritionToday: 'none',
+            weekWorkouts: 0,
+            weekMinutes: 0,
+            totalWorkouts: 0,
+            totalMinutes: 0,
+          },
         },
         kpiLogs: {
           books: [],
@@ -1555,6 +1770,10 @@
           },
           investments: {
             entries: [],
+          },
+          wellness: {
+            workouts: [],
+            dailyLogs: {},
           },
         },
         tasks: [],
@@ -1615,14 +1834,71 @@
       return { core, reserve };
     }
 
+    function getWellnessDay(dateKey, targetState = state) {
+      const dk = /^\d{4}-\d{2}-\d{2}$/.test(dateKey || '') ? dateKey : (targetState?.activeDate || getLocalDateKey());
+      const raw = targetState?.kpiLogs?.wellness?.dailyLogs?.[dk];
+      if (!raw || typeof raw !== 'object') {
+        return { hydration: 0, nutrition: 'none', nutritionNote: '' };
+      }
+      return {
+        hydration: Math.max(0, Math.round((Number(raw.hydration) || 0) * 10) / 10),
+        nutrition: NUTRITION_STATUSES.includes(raw.nutrition) ? raw.nutrition : 'none',
+        nutritionNote: String(raw.nutritionNote || ''),
+      };
+    }
+
+    function ensureWellnessDay(dateKey, targetState = state) {
+      if (!targetState.kpiLogs.wellness) targetState.kpiLogs.wellness = { workouts: [], dailyLogs: {} };
+      if (!targetState.kpiLogs.wellness.dailyLogs) targetState.kpiLogs.wellness.dailyLogs = {};
+      if (!targetState.kpiLogs.wellness.dailyLogs[dateKey]) {
+        targetState.kpiLogs.wellness.dailyLogs[dateKey] = { hydration: 0, nutrition: 'none', nutritionNote: '' };
+      }
+      return targetState.kpiLogs.wellness.dailyLogs[dateKey];
+    }
+
+    function computeWellnessSummary(targetState, asOfDate = null) {
+      const dk = asOfDate || targetState.activeDate || getLocalDateKey();
+      const wLog = targetState.kpiLogs?.wellness || { workouts: [], dailyLogs: {} };
+      const workouts = Array.isArray(wLog.workouts) ? wLog.workouts : [];
+      const weekKeys = new Set(getWeekWindowKeys(dk));
+      const weekWorkoutsList = workouts.filter(w => weekKeys.has(w.date));
+      const dayWorkoutsList = workouts.filter(w => w.date === dk);
+      const dayEntry = getWellnessDay(dk, targetState);
+
+      return {
+        hydrationToday: dayEntry.hydration,
+        nutritionToday: dayEntry.nutrition,
+        nutritionNoteToday: dayEntry.nutritionNote,
+        dayWorkouts: dayWorkoutsList.length,
+        dayMinutes: dayWorkoutsList.reduce((sum, w) => sum + (Number(w.durationMin) || 0), 0),
+        weekWorkouts: weekWorkoutsList.length,
+        weekMinutes: weekWorkoutsList.reduce((sum, w) => sum + (Number(w.durationMin) || 0), 0),
+        totalWorkouts: workouts.length,
+        totalMinutes: workouts.reduce((sum, w) => sum + (Number(w.durationMin) || 0), 0),
+      };
+    }
+
+    function autoSyncWellnessAnchor(dateKey = state.activeDate) {
+      if (dateKey !== state.activeDate) return;
+      const t = getTargets(state);
+      const wSum = computeWellnessSummary(state, dateKey);
+      const hitWellness = wSum.dayWorkouts > 0 || wSum.hydrationToday >= t.hydrationTarget || wSum.nutritionToday === 'on';
+      if (hitWellness) {
+        const wAnchor = state.anchors.find(a => a.id === 'wellness');
+        if (wAnchor && !wAnchor.done) wAnchor.done = true;
+      }
+    }
+
     function reconcileScoreboardFromLogs(targetState) {
       const logs = targetState.kpiLogs;
+      if (!logs.wellness) logs.wellness = { workouts: [], dailyLogs: {} };
       const finishedBooks = logs.books.filter(b => b.status === 'finished').length;
       const certsDone = logs.certs.filter(c => c?.milestones?.passed).length;
       const cert1 = logs.certs[0] || createDefaultCert(1, 'Goal Item #1');
       const cert2 = logs.certs[1] || createDefaultCert(2, 'Goal Item #2');
       const incomePct = computeIncomePctFromLogs(logs.income);
       const { core } = computeInvestedTotals(logs.investments);
+      const wellness = computeWellnessSummary(targetState, targetState.activeDate);
 
       targetState.scoreboard = {
         books: finishedBooks,
@@ -1631,6 +1907,7 @@
         cert2: { name: cert2.name || '', done: !!cert2.milestones.passed },
         incomePct,
         invested: core,
+        wellness,
       };
     }
 
@@ -1839,6 +2116,32 @@
         });
       }
 
+      // Wellness Logs (Workouts + Daily Hydration/Nutrition)
+      s.kpiLogs.wellness = { workouts: [], dailyLogs: {} };
+      if (rawLogs.wellness && typeof rawLogs.wellness === 'object') {
+        if (Array.isArray(rawLogs.wellness.workouts)) {
+          s.kpiLogs.wellness.workouts = rawLogs.wellness.workouts
+            .filter(w => w && typeof w === 'object')
+            .map((w, i) => ({
+              id: String(w.id || `wrk_${i + 1}`),
+              date: /^\d{4}-\d{2}-\d{2}$/.test(w.date || '') ? w.date : s.activeDate,
+              type: WORKOUT_TYPES.includes(w.type) ? w.type : 'Strength',
+              durationMin: Math.max(1, Math.min(600, Math.round(Number(w.durationMin) || 30))),
+              notes: String(w.notes || '').slice(0, 140),
+            }));
+        }
+        if (rawLogs.wellness.dailyLogs && typeof rawLogs.wellness.dailyLogs === 'object') {
+          Object.entries(rawLogs.wellness.dailyLogs).forEach(([dk, entry]) => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dk) || !entry || typeof entry !== 'object') return;
+            s.kpiLogs.wellness.dailyLogs[dk] = {
+              hydration: Math.max(0, Math.round((Number(entry.hydration) || 0) * 10) / 10),
+              nutrition: NUTRITION_STATUSES.includes(entry.nutrition) ? entry.nutrition : 'none',
+              nutritionNote: String(entry.nutritionNote || '').slice(0, 140),
+            };
+          });
+        }
+      }
+
       // Sync Config
       if (raw.syncConfig && typeof raw.syncConfig === 'object') {
         s.syncConfig = {
@@ -1872,6 +2175,15 @@
             completedSprints: Array.isArray(snap.completedSprints) ? snap.completedSprints : [],
             kpiSnapshot: snap.kpiSnapshot || { books: 0, certsDone: 0, incomePct: 0, invested: 0 },
             kpiDeltas: snap.kpiDeltas || { books: 0, certsDone: 0, incomePct: 0, invested: 0 },
+            wellness: snap.wellness && typeof snap.wellness === 'object' ? {
+              hydration: Math.max(0, Math.round((Number(snap.wellness.hydration) || 0) * 10) / 10),
+              hydrationTarget: Number(snap.wellness.hydrationTarget) || s.targets.hydrationTarget,
+              hydrationUnit: HYDRATION_UNITS.includes(snap.wellness.hydrationUnit) ? snap.wellness.hydrationUnit : s.targets.hydrationUnit,
+              nutrition: NUTRITION_STATUSES.includes(snap.wellness.nutrition) ? snap.wellness.nutrition : 'none',
+              nutritionNote: String(snap.wellness.nutritionNote || ''),
+              workoutsCount: Math.max(0, Math.round(Number(snap.wellness.workoutsCount) || 0)),
+              workoutMinutes: Math.max(0, Math.round(Number(snap.wellness.workoutMinutes) || 0)),
+            } : null,
           };
         });
       }
@@ -2075,6 +2387,18 @@
           }
         : { books: 0, certsDone: 0, incomePct: 0, invested: 0 };
 
+      const tSnap = getTargets(state);
+      const wSnap = computeWellnessSummary(state, dk);
+      const wellnessSnapshot = {
+        hydration: wSnap.hydrationToday,
+        hydrationTarget: tSnap.hydrationTarget,
+        hydrationUnit: tSnap.hydrationUnit,
+        nutrition: wSnap.nutritionToday,
+        nutritionNote: wSnap.nutritionNoteToday,
+        workoutsCount: wSnap.dayWorkouts,
+        workoutMinutes: wSnap.dayMinutes,
+      };
+
       state.historyByDate[dk] = {
         date: dk,
         closed: !!prevExisting.closed,
@@ -2092,6 +2416,7 @@
         completedSprints,
         kpiSnapshot,
         kpiDeltas,
+        wellness: wellnessSnapshot,
       };
 
       if (persist) saveState();
@@ -2159,6 +2484,10 @@
       document.getElementById('closeDayCampLog').value = snap.campLog || '';
       document.getElementById('closeDayNextSignal').value = document.getElementById('stageSignal').value.trim();
 
+      const tClose = getTargets();
+      const wClose = computeWellnessSummary(state, dk);
+      const unitShortClose = formatHydrationUnitShort(tClose.hydrationUnit);
+
       document.getElementById('closeDaySummary').innerHTML = `
         <div class="bg-studio-bg border border-studio-border rounded-xl p-2.5">
           <div class="text-[10px] uppercase text-slate-400 font-semibold">1 Signal</div>
@@ -2175,6 +2504,14 @@
         <div class="bg-studio-bg border border-studio-border rounded-xl p-2.5">
           <div class="text-[10px] uppercase text-slate-400 font-semibold">Two-Day Rule</div>
           <div class="font-bold mt-0.5 ${twoDay.effectiveStatus === 'amber' ? 'text-amber-400' : 'text-teal-300'}">${twoDay.effectiveStatus === 'amber' ? 'Amber Alert' : 'Intact'}</div>
+        </div>
+        <div class="col-span-2 sm:col-span-4 bg-studio-bg border border-studio-border rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[10px] uppercase text-teal-300 font-bold tracking-wider">Health &amp; Wellness</span>
+          <div class="flex flex-wrap items-center gap-3 text-slate-200 font-semibold">
+            <span>💧 ${formatHydrationValue(wClose.hydrationToday)}/${formatHydrationValue(tClose.hydrationTarget)} ${unitShortClose}</span>
+            <span>🥗 ${formatNutritionLabel(wClose.nutritionToday)}</span>
+            <span>🏋️ ${wClose.dayWorkouts ? `${wClose.dayWorkouts} (${wClose.dayMinutes}m)` : 'Rest day'}</span>
+          </div>
         </div>
       `;
 
@@ -2652,6 +2989,75 @@
       document.getElementById('investedBar').style.width = `${invPct}%`;
       document.getElementById('investedPctLabel').textContent = `${Math.round(invPct)}%`;
       document.getElementById('investedMetaText').textContent = `Core assets · $${formatCurrency(reserve)} reserves excl.`;
+
+      // Health & Wellness (Exercise, Hydration & Nutrition)
+      const w = sb.wellness || computeWellnessSummary(state, state.activeDate);
+      const unitShort = formatHydrationUnitShort(t.hydrationUnit);
+      const hydPct = ready ? Math.min(100, (w.hydrationToday / t.hydrationTarget) * 100) : 0;
+      const wrkPct = ready ? Math.min(100, (w.weekWorkouts / t.workoutsPerWeek) * 100) : 0;
+      const nutPct = w.nutritionToday === 'on' ? 100 : (w.nutritionToday === 'partial' ? 50 : 0);
+      const wellnessOverallPct = ready ? Math.round((hydPct + wrkPct + nutPct) / 3) : 0;
+
+      document.getElementById('wellnessCardTitle').textContent = 'Health & Wellness';
+      document.getElementById('wellnessWeekWorkouts').textContent = w.weekWorkouts;
+      document.getElementById('wellnessWeekTargetDenom').textContent = ready ? `/ ${t.workoutsPerWeek} wk` : '/ — wk';
+      document.getElementById('wellnessMetaText').textContent = `${w.weekMinutes}m this wk · ${w.dayWorkouts ? `${w.dayWorkouts} today` : '0 today'}`;
+      document.getElementById('wellnessHydrationBadge').textContent = `💧 ${formatHydrationValue(w.hydrationToday)} / ${ready ? formatHydrationValue(t.hydrationTarget) : '—'} ${unitShort}`;
+
+      const nutBtn = document.getElementById('nutritionCycleBtn');
+      const locked = isPastDateLocked();
+      if (w.nutritionToday === 'on') {
+        nutBtn.textContent = '🥗 On Target';
+        nutBtn.className = 'px-2 py-0.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/45 text-teal-200 font-semibold transition cursor-pointer truncate';
+      } else if (w.nutritionToday === 'partial') {
+        nutBtn.textContent = '🥗 Partial';
+        nutBtn.className = 'px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/45 text-amber-200 font-semibold transition cursor-pointer truncate';
+      } else if (w.nutritionToday === 'off') {
+        nutBtn.textContent = '🥗 Off Plan';
+        nutBtn.className = 'px-2 py-0.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 font-semibold transition cursor-pointer truncate';
+      } else {
+        nutBtn.textContent = '🥗 Nutrition';
+        nutBtn.className = 'px-2 py-0.5 rounded-lg bg-studio-bg hover:bg-studio-card border border-studio-border text-slate-400 font-semibold transition cursor-pointer truncate';
+      }
+      nutBtn.disabled = locked;
+      document.getElementById('hydrationDecBtn').disabled = locked;
+      document.getElementById('hydrationIncBtn').disabled = locked;
+      document.getElementById('wellnessBar').style.width = `${wellnessOverallPct}%`;
+    }
+
+    function quickAdjustHydration(direction) {
+      if (isPastDateLocked()) {
+        showToast('Viewing read-only past date. Click "Edit / Recover" to unlock.', { tone: 'amber' });
+        return;
+      }
+      const t = getTargets();
+      const step = getHydrationStep(t.hydrationUnit);
+      const day = ensureWellnessDay(state.activeDate, state);
+      day.hydration = Math.max(0, Math.round((day.hydration + direction * step) * 10) / 10);
+      autoSyncWellnessAnchor(state.activeDate);
+      reconcileScoreboardFromLogs(state);
+      syncActiveDaySnapshot(true);
+      renderAnchors();
+      renderScoreboard();
+      if (document.getElementById('wellnessModal')?.open) renderWellnessModal();
+    }
+
+    function cycleNutritionStatus() {
+      if (isPastDateLocked()) {
+        showToast('Viewing read-only past date. Click "Edit / Recover" to unlock.', { tone: 'amber' });
+        return;
+      }
+      const order = ['none', 'on', 'partial', 'off'];
+      const day = ensureWellnessDay(state.activeDate, state);
+      const nextIdx = (order.indexOf(day.nutrition) + 1) % order.length;
+      day.nutrition = order[nextIdx];
+      autoSyncWellnessAnchor(state.activeDate);
+      reconcileScoreboardFromLogs(state);
+      syncActiveDaySnapshot(true);
+      renderAnchors();
+      renderScoreboard();
+      if (document.getElementById('wellnessModal')?.open) renderWellnessModal();
+      showToast(`Nutrition (${formatShortDate(state.activeDate)}): ${formatNutritionLabel(day.nutrition)}`, { duration: 1800 });
     }
 
     function quickAdjustBooks(delta) {
@@ -3054,6 +3460,7 @@
       state.kpiLogs.books.forEach(b => { if (b.finishDate) years.add(getYearFromDate(b.finishDate)); });
       state.kpiLogs.income.entries.forEach(e => { if (e.date) years.add(getYearFromDate(e.date)); });
       state.kpiLogs.investments.entries.forEach(e => { if (e.date) years.add(getYearFromDate(e.date)); });
+      (state.kpiLogs.wellness?.workouts || []).forEach(w => { if (w.date) years.add(getYearFromDate(w.date)); });
       return Array.from(years).sort().reverse();
     }
 
@@ -3117,6 +3524,30 @@
       const invCoreDelta = invEntries.filter(e => e.bucket !== 'reserve').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
       const invReserveDelta = invEntries.filter(e => e.bucket === 'reserve').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
+      // Wellness quarter stats
+      const tQ = getTargets();
+      const workouts = (state.kpiLogs.wellness?.workouts || []).filter(w => w.date && isMatch(w.date));
+      const workoutMinutes = workouts.reduce((sum, w) => sum + (Number(w.durationMin) || 0), 0);
+      const dailyWellnessKeys = new Set([
+        ...dayKeys,
+        ...Object.keys(state.kpiLogs.wellness?.dailyLogs || {}).filter(isMatch),
+      ]);
+      let hydHit = 0;
+      let hydTotal = 0;
+      let nutOn = 0;
+      let nutTotal = 0;
+      dailyWellnessKeys.forEach(dk => {
+        const d = getWellnessDay(dk, state);
+        if (d.hydration > 0) {
+          hydTotal++;
+          if (d.hydration >= tQ.hydrationTarget) hydHit++;
+        }
+        if (d.nutrition !== 'none') {
+          nutTotal++;
+          if (d.nutrition === 'on') nutOn++;
+        }
+      });
+
       return {
         year,
         quarter,
@@ -3136,6 +3567,12 @@
         incomeDollarDelta,
         invCoreDelta,
         invReserveDelta,
+        workouts,
+        workoutMinutes,
+        hydrationHitPct: safePct(hydHit, hydTotal),
+        hydrationLoggedDays: hydTotal,
+        nutritionOnPct: safePct(nutOn, nutTotal),
+        nutritionLoggedDays: nutTotal,
       };
     }
 
@@ -3198,6 +3635,12 @@
               <span>Shipped: <strong class="text-teal-300">${(snap.completedSprints || []).length}</strong></span>
               <span>Books Δ: <strong class="text-amber-300">${(snap.kpiDeltas?.books || 0) >= 0 ? '+' : ''}${snap.kpiDeltas?.books || 0}</strong></span>
               <span>Invested Δ: <strong class="text-amber-300">${(snap.kpiDeltas?.invested || 0) >= 0 ? '+' : ''}$${formatCurrency(snap.kpiDeltas?.invested || 0)}</strong></span>
+              ${(() => {
+                const wDay = computeWellnessSummary(state, dk);
+                const tDay = getTargets();
+                const uShort = formatHydrationUnitShort(tDay.hydrationUnit);
+                return `<span>💧 <strong class="text-teal-200">${formatHydrationValue(wDay.hydrationToday)}/${formatHydrationValue(tDay.hydrationTarget)} ${uShort}</strong></span><span>🥗 <strong class="text-slate-200">${formatNutritionLabel(wDay.nutritionToday)}</strong></span>${wDay.dayWorkouts ? `<span>🏋️ <strong class="text-teal-300">${wDay.dayWorkouts} (${wDay.dayMinutes}m)</strong></span>` : ''}`;
+              })()}
             </div>
             ${snap.campLog ? `<p class="text-xs text-slate-300 bg-studio-bg/60 rounded-lg px-2.5 py-1.5 border border-studio-border/60 whitespace-pre-line">${escapeHtml(snap.campLog)}</p>` : ''}
             <div class="flex items-center justify-end gap-1.5 pt-1">
@@ -3258,6 +3701,18 @@
         const streak = computeTwoDayStreak(end);
         const compliancePct = safePct(intactDays, loggedKeys.length);
         const sigPct = safePct(signalsHit, loggedKeys.length);
+        const tWk = getTargets();
+        const wkSet = new Set(weekKeys);
+        const wkWorkouts = (state.kpiLogs.wellness?.workouts || []).filter(w => wkSet.has(w.date));
+        const wkMinutes = wkWorkouts.reduce((s, w) => s + (Number(w.durationMin) || 0), 0);
+        let wkHydHit = 0, wkHydLogged = 0, wkNutOn = 0, wkNutLogged = 0;
+        weekKeys.forEach(k => {
+          const d = getWellnessDay(k, state);
+          if (d.hydration > 0) { wkHydLogged++; if (d.hydration >= tWk.hydrationTarget) wkHydHit++; }
+          if (d.nutrition !== 'none') { wkNutLogged++; if (d.nutrition === 'on') wkNutOn++; }
+        });
+        const wkHydPct = safePct(wkHydHit, wkHydLogged);
+        const wkNutPct = safePct(wkNutOn, wkNutLogged);
 
         body.innerHTML = `
           <div class="text-xs text-slate-400">7-Day Window: <strong class="text-white">${formatShortDate(weekKeys[0])} – ${formatReadableDate(end)}</strong> (${loggedKeys.length} of 7 days logged)</div>
@@ -3276,6 +3731,27 @@
               <div class="text-[10px] uppercase font-bold text-slate-400">Shipped Sprints</div>
               <div class="text-xl font-extrabold text-white mt-0.5">${shippedAll.length}</div>
               <div class="text-[11px] text-slate-400">across 7 days</div>
+            </div>
+          </div>
+
+          <div class="bg-studio-card border border-studio-border rounded-xl p-3.5 flex flex-col gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-teal-300">Health &amp; Wellness (7-Day)</h3>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div class="bg-studio-bg/70 rounded-lg p-2">
+                <div class="text-[10px] text-slate-400 uppercase">Workouts</div>
+                <div class="font-bold text-teal-300">${wkWorkouts.length} <span class="text-slate-500 font-normal">/ ${tWk.workoutsPerWeek}</span></div>
+                <div class="text-[10px] text-slate-500">${wkMinutes} min</div>
+              </div>
+              <div class="bg-studio-bg/70 rounded-lg p-2">
+                <div class="text-[10px] text-slate-400 uppercase">Hydration Hit</div>
+                <div class="font-bold text-white">${wkHydPct === null ? '—' : `${wkHydPct}%`}</div>
+                <div class="text-[10px] text-slate-500">${wkHydHit}/${wkHydLogged} logged</div>
+              </div>
+              <div class="bg-studio-bg/70 rounded-lg p-2">
+                <div class="text-[10px] text-slate-400 uppercase">Nutrition On</div>
+                <div class="font-bold text-amber-300">${wkNutPct === null ? '—' : `${wkNutPct}%`}</div>
+                <div class="text-[10px] text-slate-500">${wkNutOn}/${wkNutLogged} logged</div>
+              </div>
             </div>
           </div>
 
@@ -3308,7 +3784,7 @@
         body.innerHTML = `<div class="text-xs text-slate-400 mb-1">Showing quarterly rollups for <strong class="text-white">${escapeHtml(year)}</strong>.</div>`;
         ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
           const qs = computeQuarterStats(year, q);
-          const hasAny = qs.daysLogged > 0 || qs.books.length > 0 || qs.incomeEntries.length > 0 || qs.invCoreDelta !== 0 || qs.invReserveDelta !== 0;
+          const hasAny = qs.daysLogged > 0 || qs.books.length > 0 || qs.incomeEntries.length > 0 || qs.invCoreDelta !== 0 || qs.invReserveDelta !== 0 || qs.workouts.length > 0 || qs.hydrationLoggedDays > 0 || qs.nutritionLoggedDays > 0;
           const card = document.createElement('div');
           card.className = 'bg-studio-card border border-studio-border rounded-xl p-4 flex flex-col gap-2.5';
           card.innerHTML = `
@@ -3328,6 +3804,9 @@
                   <div class="bg-studio-bg/70 rounded-lg p-2"><div class="text-[10px] text-slate-400 uppercase">Income Lift Δ</div><div class="font-bold text-teal-300">${qs.incomePctDelta >= 0 ? '+' : ''}${qs.incomePctDelta.toFixed(1)}%</div></div>
                   <div class="bg-studio-bg/70 rounded-lg p-2"><div class="text-[10px] text-slate-400 uppercase">Core Invested Δ</div><div class="font-bold text-amber-300">$${formatCurrency(qs.invCoreDelta)}</div></div>
                   <div class="bg-studio-bg/70 rounded-lg p-2"><div class="text-[10px] text-slate-400 uppercase truncate">${escapeHtml(t.eduLabel)}</div><div class="font-bold text-white">${qs.certMilestones.length ? qs.certMilestones.map(c => `${c.done}/4`).join(' · ') : '—'}</div></div>
+                  <div class="bg-studio-bg/70 rounded-lg p-2"><div class="text-[10px] text-slate-400 uppercase">Workouts</div><div class="font-bold text-teal-300">${qs.workouts.length} <span class="text-slate-500 font-normal">(${qs.workoutMinutes}m)</span></div></div>
+                  <div class="bg-studio-bg/70 rounded-lg p-2"><div class="text-[10px] text-slate-400 uppercase">Hydration Hit</div><div class="font-bold text-white">${qs.hydrationHitPct === null ? '—' : `${qs.hydrationHitPct}%`}</div></div>
+                  <div class="bg-studio-bg/70 rounded-lg p-2"><div class="text-[10px] text-slate-400 uppercase">Nutrition On</div><div class="font-bold text-amber-300">${qs.nutritionOnPct === null ? '—' : `${qs.nutritionOnPct}%`}</div></div>
                 </div>`}
           `;
           body.appendChild(card);
@@ -3680,6 +4159,219 @@
       });
     }
 
+    // --- Health & Wellness Modal ---
+    let activeWellnessTab = 'workouts';
+
+    function openWellnessModal() {
+      resetWorkoutForm();
+      renderWellnessModal();
+      document.getElementById('wellnessModal').showModal();
+    }
+
+    function resetWorkoutForm() {
+      document.getElementById('workoutEditId').value = '';
+      document.getElementById('workoutTypeInput').value = 'Strength';
+      document.getElementById('workoutDurationInput').value = '';
+      document.getElementById('workoutDateInput').value = state.activeDate;
+      document.getElementById('workoutNotesInput').value = '';
+      document.getElementById('workoutSubmitBtn').textContent = 'Log Workout';
+      document.getElementById('workoutCancelEditBtn').classList.add('hidden');
+    }
+
+    function renderWellnessModal() {
+      const t = getTargets();
+      const dk = state.activeDate;
+      const locked = isPastDateLocked();
+      const unitShort = formatHydrationUnitShort(t.hydrationUnit);
+      const wSum = computeWellnessSummary(state, dk);
+      const dayEntry = getWellnessDay(dk, state);
+
+      document.getElementById('wellnessModalDateSubtitle').textContent = `Active date: ${formatReadableDate(dk)} · Weekly target: ${t.workoutsPerWeek} workouts · Daily water: ${formatHydrationValue(t.hydrationTarget)} ${t.hydrationUnit}`;
+      document.getElementById('wellnessCheckinDateLabel').textContent = dk === getLocalDateKey() ? 'Today' : formatShortDate(dk);
+      document.getElementById('wellnessNutritionGoalBadge').textContent = `Focus: ${t.nutritionGoal}`;
+      document.getElementById('wellnessHydrationInput').value = dayEntry.hydration;
+      document.getElementById('wellnessHydrationInput').disabled = locked;
+      document.getElementById('wellnessHydrationDecBtn').disabled = locked;
+      document.getElementById('wellnessHydrationIncBtn').disabled = locked;
+      document.getElementById('wellnessHydrationUnitLabel').textContent = `/ ${formatHydrationValue(t.hydrationTarget)} ${unitShort}`;
+      document.getElementById('wellnessNutritionNoteInput').value = dayEntry.nutritionNote || '';
+      document.getElementById('wellnessNutritionNoteInput').disabled = locked;
+
+      // Style nutrition status buttons
+      document.querySelectorAll('.wellness-nut-btn').forEach(btn => {
+        const val = btn.dataset.nutritionStatus;
+        const active = dayEntry.nutrition === val;
+        btn.disabled = locked;
+        if (val === 'on') {
+          btn.className = active
+            ? 'wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-teal-500/25 border-teal-400 text-teal-200 transition cursor-pointer'
+            : 'wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-studio-surface border-studio-border text-slate-400 hover:text-teal-200 transition cursor-pointer';
+        } else if (val === 'partial') {
+          btn.className = active
+            ? 'wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-amber-500/25 border-amber-400 text-amber-200 transition cursor-pointer'
+            : 'wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-studio-surface border-studio-border text-slate-400 hover:text-amber-200 transition cursor-pointer';
+        } else if (val === 'off') {
+          btn.className = active
+            ? 'wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-red-500/20 border-red-400 text-red-200 transition cursor-pointer'
+            : 'wellness-nut-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-studio-surface border-studio-border text-slate-400 hover:text-red-200 transition cursor-pointer';
+        } else {
+          btn.className = 'wellness-nut-btn px-2 py-1 rounded-lg text-[11px] font-medium border bg-studio-surface border-studio-border text-slate-500 hover:text-slate-200 transition cursor-pointer';
+        }
+      });
+
+      // 7-day rolling averages
+      const last7Keys = [];
+      for (let i = 6; i >= 0; i--) last7Keys.push(addDays(dk, -i));
+      let hydHitDays = 0;
+      let hydLoggedDays = 0;
+      let nutOnDays = 0;
+      let nutLoggedDays = 0;
+      last7Keys.forEach(k => {
+        const d = getWellnessDay(k, state);
+        if (d.hydration > 0) {
+          hydLoggedDays++;
+          if (d.hydration >= t.hydrationTarget) hydHitDays++;
+        }
+        if (d.nutrition !== 'none') {
+          nutLoggedDays++;
+          if (d.nutrition === 'on') nutOnDays++;
+        }
+      });
+      const hydHitPct = safePct(hydHitDays, hydLoggedDays);
+      const nutOnPct = safePct(nutOnDays, nutLoggedDays);
+
+      document.getElementById('wellnessSummaryBar').innerHTML = `
+        <div class="bg-studio-bg border border-studio-border rounded-xl p-2.5">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">This Week</div>
+          <div class="text-sm font-extrabold text-teal-300 mt-0.5">${wSum.weekWorkouts} / ${t.workoutsPerWeek} workouts</div>
+          <div class="text-[10px] text-slate-400">${wSum.weekMinutes} min active</div>
+        </div>
+        <div class="bg-studio-bg border border-studio-border rounded-xl p-2.5">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Hydration Today</div>
+          <div class="text-sm font-extrabold text-white mt-0.5">${formatHydrationValue(wSum.hydrationToday)} / ${formatHydrationValue(t.hydrationTarget)} ${unitShort}</div>
+          <div class="text-[10px] text-slate-400">7d hit: ${hydHitPct === null ? '—' : `${hydHitPct}%`}</div>
+        </div>
+        <div class="bg-studio-bg border border-studio-border rounded-xl p-2.5">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">Nutrition (7d)</div>
+          <div class="text-sm font-extrabold text-amber-300 mt-0.5">${nutOnPct === null ? '—' : `${nutOnPct}% on`}</div>
+          <div class="text-[10px] text-slate-400">${nutOnDays}/${nutLoggedDays} logged days</div>
+        </div>
+        <div class="bg-studio-bg border border-studio-border rounded-xl p-2.5">
+          <div class="text-[10px] uppercase text-slate-400 font-semibold">All-Time Logged</div>
+          <div class="text-sm font-extrabold text-white mt-0.5">${wSum.totalWorkouts} sessions</div>
+          <div class="text-[10px] text-slate-400">${wSum.totalMinutes} total min</div>
+        </div>
+      `;
+
+      // Tab buttons & filter visibility
+      document.querySelectorAll('.wellness-tab-btn').forEach(btn => {
+        const active = btn.dataset.wellnessTab === activeWellnessTab;
+        btn.className = active
+          ? 'wellness-tab-btn px-3 py-1.5 rounded-lg font-semibold border bg-teal-500/20 border-teal-400/50 text-teal-200 cursor-pointer'
+          : 'wellness-tab-btn px-3 py-1.5 rounded-lg font-semibold border bg-studio-bg border-studio-border text-slate-400 hover:text-white cursor-pointer';
+      });
+      document.getElementById('workoutFiltersWrap').classList.toggle('hidden', activeWellnessTab !== 'workouts');
+
+      const list = document.getElementById('wellnessModalList');
+      list.innerHTML = '';
+
+      if (activeWellnessTab === 'workouts') {
+        const typeFilter = document.getElementById('workoutFilterType').value;
+        const qFilter = document.getElementById('workoutFilterQuarter').value;
+        const workouts = [...(state.kpiLogs.wellness?.workouts || [])]
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+          .filter(w => {
+            if (typeFilter !== 'all' && w.type !== typeFilter) return false;
+            if (qFilter !== 'all' && getQuarterForDate(w.date) !== qFilter) return false;
+            return true;
+          });
+
+        if (!workouts.length) {
+          list.innerHTML = `<div class="text-xs text-slate-500 italic bg-studio-bg/50 border border-studio-border rounded-xl p-4">No workouts logged matching these filters yet. Use the form above to record your next session.</div>`;
+          return;
+        }
+
+        workouts.forEach(w => {
+          const row = document.createElement('div');
+          row.className = 'bg-studio-card border border-studio-border rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-400/35">${escapeHtml(w.type)}</span>
+                <span class="text-xs sm:text-sm font-bold text-white">${w.durationMin} min</span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(formatReadableDate(w.date))} · ${getQuarterForDate(w.date)}</span>
+              </div>
+              ${w.notes ? `<p class="text-xs text-slate-300 mt-1">${escapeHtml(w.notes)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" class="edit-workout-btn px-2 py-1 rounded-lg bg-studio-bg hover:bg-slate-700 border border-studio-border text-[11px] text-slate-200 cursor-pointer">Edit</button>
+              <button type="button" class="del-workout-btn px-2 py-1 rounded-lg bg-studio-bg hover:bg-red-950/60 border border-studio-border text-[11px] text-slate-400 hover:text-red-300 cursor-pointer">Delete</button>
+            </div>
+          `;
+          row.querySelector('.edit-workout-btn').addEventListener('click', () => {
+            document.getElementById('workoutEditId').value = w.id;
+            document.getElementById('workoutTypeInput').value = w.type;
+            document.getElementById('workoutDurationInput').value = w.durationMin;
+            document.getElementById('workoutDateInput').value = w.date;
+            document.getElementById('workoutNotesInput').value = w.notes || '';
+            document.getElementById('workoutSubmitBtn').textContent = 'Save Workout';
+            document.getElementById('workoutCancelEditBtn').classList.remove('hidden');
+            document.getElementById('workoutDurationInput').focus();
+          });
+          row.querySelector('.del-workout-btn').addEventListener('click', () => {
+            const idx = state.kpiLogs.wellness.workouts.findIndex(item => item.id === w.id);
+            if (idx === -1) return;
+            const [removed] = state.kpiLogs.wellness.workouts.splice(idx, 1);
+            reconcileScoreboardFromLogs(state);
+            syncActiveDaySnapshot(true);
+            renderScoreboard();
+            renderWellnessModal();
+            showToast(`Removed ${removed.type} (${removed.durationMin}m) workout.`, {
+              actionLabel: 'Undo',
+              onAction: () => {
+                state.kpiLogs.wellness.workouts.splice(idx, 0, removed);
+                reconcileScoreboardFromLogs(state);
+                syncActiveDaySnapshot(true);
+                renderScoreboard();
+                if (document.getElementById('wellnessModal')?.open) renderWellnessModal();
+              },
+            });
+          });
+          list.appendChild(row);
+        });
+      } else {
+        // Recent 7 days check-in table
+        [...last7Keys].reverse().forEach(k => {
+          const d = getWellnessDay(k, state);
+          const dayWorkouts = (state.kpiLogs.wellness?.workouts || []).filter(w => w.date === k);
+          const dayMin = dayWorkouts.reduce((s, w) => s + (Number(w.durationMin) || 0), 0);
+          const hydPct = Math.min(100, Math.round((d.hydration / t.hydrationTarget) * 100));
+          const nutBadgeClass = d.nutrition === 'on'
+            ? 'bg-teal-500/15 text-teal-300 border-teal-400/35'
+            : d.nutrition === 'partial'
+              ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+              : d.nutrition === 'off'
+                ? 'bg-red-500/15 text-red-300 border-red-500/35'
+                : 'bg-studio-bg text-slate-500 border-studio-border';
+
+          const row = document.createElement('div');
+          row.className = `bg-studio-card border ${k === dk ? 'border-teal-400/45' : 'border-studio-border'} rounded-xl p-3 flex flex-col gap-1.5`;
+          row.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-white">${escapeHtml(formatReadableDate(k))}${k === dk ? ' <span class="text-[10px] text-teal-300 font-semibold">(Active)</span>' : ''}</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-teal-200 font-semibold">💧 ${formatHydrationValue(d.hydration)}/${formatHydrationValue(t.hydrationTarget)} ${unitShort} (${hydPct}%)</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${nutBadgeClass}">🥗 ${formatNutritionLabel(d.nutrition)}</span>
+                <span class="text-slate-300 font-semibold">🏋️ ${dayWorkouts.length ? `${dayWorkouts.length} (${dayMin}m)` : 'Rest'}</span>
+              </div>
+            </div>
+            ${d.nutritionNote ? `<p class="text-[11px] text-slate-400">${escapeHtml(d.nutritionNote)}</p>` : ''}
+          `;
+          list.appendChild(row);
+        });
+      }
+    }
+
     // =========================================================================
     // PHASE 2: IMPORT / EXPORT JSON BACKUP WITH VALIDATION & DRY-RUN
     // =========================================================================
@@ -3748,6 +4440,7 @@
           incomePct: migratedState.scoreboard.incomePct,
           investedCore: core,
           investedReserve: reserve,
+          workoutsCount: (migratedState.kpiLogs.wellness?.workouts || []).length,
           campLogs: migratedState.campLogs.length,
         },
       };
@@ -3794,6 +4487,7 @@
           <div class="bg-studio-bg rounded-lg p-2"><span class="text-slate-400 block text-[10px]">Income Lift</span><strong class="text-teal-300">+${sm.incomePct.toFixed(1)}%</strong></div>
           <div class="bg-studio-bg rounded-lg p-2"><span class="text-slate-400 block text-[10px]">Core Invested</span><strong class="text-amber-300">$${formatCurrency(sm.investedCore)}</strong></div>
           <div class="bg-studio-bg rounded-lg p-2"><span class="text-slate-400 block text-[10px]">Reserves Excl.</span><strong class="text-slate-300">$${formatCurrency(sm.investedReserve)}</strong></div>
+          <div class="bg-studio-bg rounded-lg p-2"><span class="text-slate-400 block text-[10px]">Workouts</span><strong class="text-teal-300">${sm.workoutsCount}</strong></div>
           <div class="bg-studio-bg rounded-lg p-2"><span class="text-slate-400 block text-[10px]">Camp Logs</span><strong class="text-white">${sm.campLogs}</strong></div>
         </div>
       `;
@@ -4035,7 +4729,9 @@
         const dk = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : state.activeDate;
         const snap = state.historyByDate[dk] || null;
         const twoDay = snap ? computeTwoDayRule(dk) : null;
-        return { scope: 'day', dateKey: dk, year: getYearFromDate(dk), snap, twoDay, generatedAt };
+        const dayWorkouts = (state.kpiLogs.wellness?.workouts || []).filter(w => w.date === dk);
+        const dayWellness = getWellnessDay(dk, state);
+        return { scope: 'day', dateKey: dk, year: getYearFromDate(dk), snap, twoDay, dayWorkouts, dayWellness, generatedAt };
       }
 
       if (scope === 'quarter') {
@@ -4078,6 +4774,20 @@
       );
       const { core, reserve } = computeInvestedTotals(state.kpiLogs.investments);
 
+      const tYr = getTargets();
+      const yearWorkouts = (state.kpiLogs.wellness?.workouts || []).filter(w => w.date && getYearFromDate(w.date) === year);
+      const yearWorkoutMinutes = yearWorkouts.reduce((sum, w) => sum + (Number(w.durationMin) || 0), 0);
+      const yearDailyWellnessKeys = new Set([
+        ...yearDayKeys,
+        ...Object.keys(state.kpiLogs.wellness?.dailyLogs || {}).filter(dk => getYearFromDate(dk) === year),
+      ]);
+      let yrHydHit = 0, yrHydTotal = 0, yrNutOn = 0, yrNutTotal = 0;
+      yearDailyWellnessKeys.forEach(dk => {
+        const d = getWellnessDay(dk, state);
+        if (d.hydration > 0) { yrHydTotal++; if (d.hydration >= tYr.hydrationTarget) yrHydHit++; }
+        if (d.nutrition !== 'none') { yrNutTotal++; if (d.nutrition === 'on') yrNutOn++; }
+      });
+
       return {
         scope: 'year',
         year,
@@ -4095,6 +4805,10 @@
         incomeEntries: state.kpiLogs.income.entries.filter(e => !e.date || getYearFromDate(e.date) === year),
         coreInvested: core,
         reserveCash: reserve,
+        yearWorkouts,
+        yearWorkoutMinutes,
+        yearHydrationHitPct: safePct(yrHydHit, yrHydTotal),
+        yearNutritionOnPct: safePct(yrNutOn, yrNutTotal),
       };
     }
 
@@ -4180,6 +4894,23 @@
             </div>
 
             <div class="pr-section">
+              <h2 class="pr-section-title">Health &amp; Wellness</h2>
+              <div class="pr-two-col">
+                <div style="border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px;font-size:12px;background:#f8fafc;">
+                  <div><strong>Hydration:</strong> ${formatHydrationValue(data.dayWellness.hydration)} / ${formatHydrationValue(t.hydrationTarget)} ${escapeHtml(t.hydrationUnit)}</div>
+                  <div style="margin-top:4px;"><strong>Nutrition (${escapeHtml(t.nutritionGoal)}):</strong> <span class="pr-badge ${data.dayWellness.nutrition === 'on' ? 'ok' : (data.dayWellness.nutrition === 'partial' || data.dayWellness.nutrition === 'off' ? 'warn' : '')}">${escapeHtml(formatNutritionLabel(data.dayWellness.nutrition))}</span></div>
+                  ${data.dayWellness.nutritionNote ? `<div style="margin-top:4px;color:#475569;">${escapeHtml(data.dayWellness.nutritionNote)}</div>` : ''}
+                </div>
+                <div style="border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px;font-size:12px;background:#f8fafc;">
+                  <strong>Workouts (${data.dayWorkouts.length})</strong>
+                  ${data.dayWorkouts.length
+                    ? `<ul style="margin:6px 0 0 16px;padding:0;">${data.dayWorkouts.map(w => `<li><strong>${escapeHtml(w.type)}</strong> — ${w.durationMin} min${w.notes ? ` (${escapeHtml(w.notes)})` : ''}</li>`).join('')}</ul>`
+                    : `<div style="margin-top:4px;color:#64748b;">Rest / no workout logged.</div>`}
+                </div>
+              </div>
+            </div>
+
+            <div class="pr-section">
               <h2 class="pr-section-title">Completed Sprints (${(snap.completedSprints || []).length})</h2>
               ${(snap.completedSprints || []).length
                 ? `<table class="pr-table">
@@ -4240,6 +4971,22 @@
             </div>
 
             <div class="pr-section">
+              <h2 class="pr-section-title">Health &amp; Wellness Summary (${escapeHtml(quarter)} ${escapeHtml(year)})</h2>
+              <div class="pr-two-col">
+                <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;">
+                  <div class="pr-kpi-label">Workouts Logged</div>
+                  <div style="font-size:16px;font-weight:800;margin-top:2px;">${qs.workouts.length} sessions · ${qs.workoutMinutes} min</div>
+                  <div class="pr-kpi-sub">Weekly target: ${t.workoutsPerWeek} workouts/wk</div>
+                </div>
+                <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;">
+                  <div class="pr-kpi-label">Hydration &amp; Nutrition Adherence</div>
+                  <div style="font-size:16px;font-weight:800;margin-top:2px;">💧 ${qs.hydrationHitPct === null ? '—' : `${qs.hydrationHitPct}%`} · 🥗 ${qs.nutritionOnPct === null ? '—' : `${qs.nutritionOnPct}%`}</div>
+                  <div class="pr-kpi-sub">Goal: ${formatHydrationValue(t.hydrationTarget)} ${escapeHtml(t.hydrationUnit)}/day · ${escapeHtml(t.nutritionGoal)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pr-section">
               <h2 class="pr-section-title">Top Shipped Sprints (${qs.shipped.length})</h2>
               ${qs.shipped.length
                 ? `<table class="pr-table"><thead><tr><th>Date</th><th>Sprint</th><th>Pillar</th><th>Lane</th></tr></thead><tbody>${qs.shipped.slice(0, 20).map(sp => `<tr><td>${escapeHtml(sp.date)}</td><td><strong>${escapeHtml(sp.title)}</strong></td><td>${escapeHtml(sp.pillar)}</td><td>${escapeHtml((sp.col || '').toUpperCase())}</td></tr>`).join('')}</tbody></table>`
@@ -4252,7 +4999,7 @@
       }
 
       // YEAR REPORT
-      const { year, generatedAt, quarters, daysLogged, anchorAdherencePct, twoDayReliabilityPct, bestStreak, shippedCount, booksFinished, certs, incomePct, incomeBaseline, coreInvested, reserveCash } = data;
+      const { year, generatedAt, quarters, daysLogged, anchorAdherencePct, twoDayReliabilityPct, bestStreak, shippedCount, booksFinished, certs, incomePct, incomeBaseline, coreInvested, reserveCash, yearWorkouts, yearWorkoutMinutes, yearHydrationHitPct, yearNutritionOnPct } = data;
       return `
         <div class="pr-doc">
           <div class="pr-header">
@@ -4288,10 +5035,26 @@
           </div>
 
           <div class="pr-section">
+            <h2 class="pr-section-title">Health &amp; Wellness Consistency</h2>
+            <div class="pr-two-col">
+              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;">
+                <div class="pr-kpi-label">Total Workouts (${escapeHtml(year)})</div>
+                <div style="font-size:18px;font-weight:800;margin-top:2px;">${yearWorkouts.length} sessions · ${yearWorkoutMinutes} min</div>
+                <div class="pr-kpi-sub">Weekly target: ${t.workoutsPerWeek} workouts/wk</div>
+              </div>
+              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;">
+                <div class="pr-kpi-label">Hydration &amp; Nutrition Hit Rate</div>
+                <div style="font-size:18px;font-weight:800;margin-top:2px;">💧 ${yearHydrationHitPct === null ? '—' : `${yearHydrationHitPct}%`} · 🥗 ${yearNutritionOnPct === null ? '—' : `${yearNutritionOnPct}%`}</div>
+                <div class="pr-kpi-sub">${formatHydrationValue(t.hydrationTarget)} ${escapeHtml(t.hydrationUnit)}/day · ${escapeHtml(t.nutritionGoal)}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pr-section">
             <h2 class="pr-section-title">Quarterly Arc Breakdown (Q1–Q4 ${escapeHtml(year)})</h2>
             <table class="pr-table">
               <thead>
-                <tr><th>Quarter</th><th>Days</th><th>Anchors</th><th>Books</th><th>Shipped</th><th>Income Δ</th><th>Core Inv. Δ</th></tr>
+                <tr><th>Quarter</th><th>Days</th><th>Anchors</th><th>Workouts</th><th>Books</th><th>Shipped</th><th>Income Δ</th><th>Core Inv. Δ</th></tr>
               </thead>
               <tbody>
                 ${quarters.map(q => `
@@ -4299,6 +5062,7 @@
                     <td><strong>${q.quarter}</strong></td>
                     <td>${q.daysLogged}</td>
                     <td>${q.anchorAdherencePct === null ? '—' : `${q.anchorAdherencePct}%`}</td>
+                    <td>${q.workouts.length} (${q.workoutMinutes}m)</td>
                     <td>${q.books.length}</td>
                     <td>${q.shipped.length}</td>
                     <td>${q.incomePctDelta >= 0 ? '+' : ''}${q.incomePctDelta.toFixed(1)}%</td>
@@ -4354,6 +5118,14 @@
         lines.push('', '## Daily Anchors');
         (snap.anchors || []).filter(a => a.id !== 'twoday').forEach(a => lines.push(`- [${a.done ? 'x' : ' '}] ${a.label}`));
         lines.push(`- **Two-Day Rule:** ${twoDay?.effectiveStatus === 'amber' ? 'AMBER ALERT' : 'INTACT'}${twoDay?.isOverride ? ' (Manual Override)' : ''}`);
+        lines.push('', '## Health & Wellness');
+        lines.push(`- **Hydration:** ${formatHydrationValue(data.dayWellness.hydration)} / ${formatHydrationValue(t.hydrationTarget)} ${t.hydrationUnit}`);
+        lines.push(`- **Nutrition (${t.nutritionGoal}):** ${formatNutritionLabel(data.dayWellness.nutrition)}${data.dayWellness.nutritionNote ? ` — ${data.dayWellness.nutritionNote}` : ''}`);
+        if (data.dayWorkouts.length) {
+          data.dayWorkouts.forEach(w => lines.push(`- **Workout:** ${w.type} (${w.durationMin} min)${w.notes ? ` — ${w.notes}` : ''}`));
+        } else {
+          lines.push(`- **Workouts:** Rest / none logged`);
+        }
         lines.push('', `## Completed Sprints (${(snap.completedSprints || []).length})`);
         if (!(snap.completedSprints || []).length) lines.push('_No completed sprints recorded._');
         else snap.completedSprints.forEach(sp => lines.push(`- [x] **${sp.title}** (${sp.pillar} · ${sp.energy} · ${String(sp.col).toUpperCase()})`));
@@ -4373,6 +5145,9 @@
           `| Books Finished | ${qs.books.length} / ${qtrPace} |`,
           `| Income Lift Δ | ${qs.incomePctDelta >= 0 ? '+' : ''}${qs.incomePctDelta.toFixed(1)}% ($${formatCurrency(qs.incomeDollarDelta)}) |`,
           `| Core Invested Δ | $${formatCurrency(qs.invCoreDelta)} (Reserves excl.: $${formatCurrency(qs.invReserveDelta)}) |`,
+          `| Workouts | ${qs.workouts.length} sessions (${qs.workoutMinutes} min) |`,
+          `| Hydration Hit Rate | ${qs.hydrationHitPct === null ? '—' : `${qs.hydrationHitPct}%`} |`,
+          `| Nutrition On-Target | ${qs.nutritionOnPct === null ? '—' : `${qs.nutritionOnPct}%`} |`,
           `| Sprints Shipped | ${qs.shipped.length} |`,
           '',
           `## Books Finished (${qs.books.length})`,
@@ -4384,7 +5159,7 @@
         return lines.join('\n');
       }
 
-      const { year, quarters, daysLogged, anchorAdherencePct, twoDayReliabilityPct, bestStreak, booksFinished, certs, incomePct, coreInvested, reserveCash } = data;
+      const { year, quarters, daysLogged, anchorAdherencePct, twoDayReliabilityPct, bestStreak, booksFinished, certs, incomePct, coreInvested, reserveCash, yearWorkouts, yearWorkoutMinutes, yearHydrationHitPct, yearNutritionOnPct } = data;
       const lines = [
         `# 2027 Limitless — ${year} Annual Arc Report`,
         `**Owner:** ${ownerDisplay} | **Days Logged:** ${daysLogged}`,
@@ -4393,13 +5168,14 @@
         `- **${t.eduLabel} (${t.eduTarget} Goal):** ${certs.filter(c => c.milestones.passed).length} / ${t.eduTarget} completed`,
         `- **Income Lift (+${pctTargetStr}% Goal):** ${incomePct >= 0 ? '+' : ''}${incomePct.toFixed(1)}%`,
         `- **Core Invested ($${formatCurrency(t.investedTarget)} Goal):** $${formatCurrency(coreInvested)} (Cash/Tax Reserves excl.: $${formatCurrency(reserveCash)})`,
+        `- **Health & Wellness:** ${yearWorkouts.length} workouts (${yearWorkoutMinutes} min) · Hydration hit: ${yearHydrationHitPct === null ? '—' : `${yearHydrationHitPct}%`} · Nutrition on-target: ${yearNutritionOnPct === null ? '—' : `${yearNutritionOnPct}%`}`,
         `- **Core Anchor Adherence:** ${anchorAdherencePct === null ? 'No entries logged yet' : `${anchorAdherencePct}%`}`,
         `- **Two-Day Rule Reliability:** ${twoDayReliabilityPct === null ? 'No entries logged yet' : `${twoDayReliabilityPct}%`} (Best streak: ${bestStreak}d)`,
         '',
         '## Quarterly Breakdown',
-        '| Quarter | Days | Anchors | Books | Shipped | Income Δ | Core Inv. Δ |',
-        '| :--- | :---: | :---: | :---: | :---: | :---: | :---: |',
-        ...quarters.map(q => `| ${q.quarter} | ${q.daysLogged} | ${q.anchorAdherencePct === null ? '—' : `${q.anchorAdherencePct}%`} | ${q.books.length} | ${q.shipped.length} | ${q.incomePctDelta >= 0 ? '+' : ''}${q.incomePctDelta.toFixed(1)}% | $${formatCurrency(q.invCoreDelta)} |`),
+        '| Quarter | Days | Anchors | Workouts | Books | Shipped | Income Δ | Core Inv. Δ |',
+        '| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |',
+        ...quarters.map(q => `| ${q.quarter} | ${q.daysLogged} | ${q.anchorAdherencePct === null ? '—' : `${q.anchorAdherencePct}%`} | ${q.workouts.length} (${q.workoutMinutes}m) | ${q.books.length} | ${q.shipped.length} | ${q.incomePctDelta >= 0 ? '+' : ''}${q.incomePctDelta.toFixed(1)}% | $${formatCurrency(q.invCoreDelta)} |`),
       ];
       return lines.join('\n');
     }
@@ -4678,9 +5454,83 @@
       bindCardOpen('certsCard', openCertsModal);
       bindCardOpen('incomeCard', openIncomeModal);
       bindCardOpen('investedCard', openInvestedModal);
+      bindCardOpen('wellnessCard', openWellnessModal);
 
       document.getElementById('booksDecBtn').addEventListener('click', () => quickAdjustBooks(-1));
       document.getElementById('booksIncBtn').addEventListener('click', () => quickAdjustBooks(1));
+      document.getElementById('hydrationDecBtn').addEventListener('click', () => quickAdjustHydration(-1));
+      document.getElementById('hydrationIncBtn').addEventListener('click', () => quickAdjustHydration(1));
+      document.getElementById('nutritionCycleBtn').addEventListener('click', cycleNutritionStatus);
+
+      // Health & Wellness Modal Controls
+      document.getElementById('wellnessHydrationDecBtn').addEventListener('click', () => quickAdjustHydration(-1));
+      document.getElementById('wellnessHydrationIncBtn').addEventListener('click', () => quickAdjustHydration(1));
+      document.getElementById('wellnessHydrationInput').addEventListener('change', (e) => {
+        if (isPastDateLocked()) return;
+        const day = ensureWellnessDay(state.activeDate, state);
+        day.hydration = Math.max(0, Math.min(500, Math.round((Number(e.target.value) || 0) * 10) / 10));
+        autoSyncWellnessAnchor(state.activeDate);
+        reconcileScoreboardFromLogs(state);
+        syncActiveDaySnapshot(true);
+        renderAnchors();
+        renderScoreboard();
+        renderWellnessModal();
+      });
+      document.querySelectorAll('.wellness-nut-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (isPastDateLocked()) return;
+          const day = ensureWellnessDay(state.activeDate, state);
+          day.nutrition = btn.dataset.nutritionStatus;
+          autoSyncWellnessAnchor(state.activeDate);
+          reconcileScoreboardFromLogs(state);
+          syncActiveDaySnapshot(true);
+          renderAnchors();
+          renderScoreboard();
+          renderWellnessModal();
+        });
+      });
+      document.getElementById('wellnessNutritionNoteInput').addEventListener('input', (e) => {
+        if (isPastDateLocked()) return;
+        const day = ensureWellnessDay(state.activeDate, state);
+        day.nutritionNote = e.target.value.slice(0, 140);
+        syncActiveDaySnapshot(true);
+      });
+      document.getElementById('workoutForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('workoutEditId').value;
+        const durationMin = Math.max(1, Math.min(600, Math.round(Number(document.getElementById('workoutDurationInput').value) || 0)));
+        if (!durationMin) return;
+        const payload = {
+          type: document.getElementById('workoutTypeInput').value,
+          durationMin,
+          date: document.getElementById('workoutDateInput').value || state.activeDate,
+          notes: document.getElementById('workoutNotesInput').value.trim().slice(0, 140),
+        };
+        if (!state.kpiLogs.wellness) state.kpiLogs.wellness = { workouts: [], dailyLogs: {} };
+        if (editId) {
+          const existing = state.kpiLogs.wellness.workouts.find(w => w.id === editId);
+          if (existing) Object.assign(existing, payload);
+        } else {
+          state.kpiLogs.wellness.workouts.unshift({ id: uid('wrk'), ...payload });
+        }
+        autoSyncWellnessAnchor(payload.date);
+        resetWorkoutForm();
+        reconcileScoreboardFromLogs(state);
+        syncActiveDaySnapshot(true);
+        renderAnchors();
+        renderScoreboard();
+        renderWellnessModal();
+        showToast(editId ? 'Workout updated.' : `Logged ${payload.type} (${payload.durationMin}m).`);
+      });
+      document.getElementById('workoutCancelEditBtn').addEventListener('click', resetWorkoutForm);
+      document.querySelectorAll('.wellness-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeWellnessTab = btn.dataset.wellnessTab;
+          renderWellnessModal();
+        });
+      });
+      document.getElementById('workoutFilterType').addEventListener('change', renderWellnessModal);
+      document.getElementById('workoutFilterQuarter').addEventListener('change', renderWellnessModal);
 
       // Books Form
       document.getElementById('bookForm').addEventListener('submit', (e) => {
@@ -4851,6 +5701,10 @@
           eduTarget: document.getElementById('targetEduCountInput').value,
           incomeTargetPct: document.getElementById('targetIncomePctInput').value,
           investedTarget: document.getElementById('targetInvestedInput').value,
+          workoutsPerWeek: document.getElementById('targetWorkoutsInput').value,
+          hydrationTarget: document.getElementById('targetHydrationInput').value,
+          hydrationUnit: document.getElementById('targetHydrationUnitInput').value,
+          nutritionGoal: document.getElementById('targetNutritionGoalInput').value,
         });
         state.targets = nextTargets;
         state.onboardingComplete = true;
@@ -4860,6 +5714,7 @@
           const today = state.activeDate;
           state.tasks = [
             { id: uid('t'), col: 'hot', title: `Complete Milestone #1 toward ${nextTargets.eduTarget} ${nextTargets.eduLabel}`, pillar: 'Mental', energy: 'Peak Focus', done: false, createdAt: today, completedAt: null },
+            { id: uid('t'), col: 'hot', title: `Complete Workout #1 of ${nextTargets.workoutsPerWeek} this week & hit ${nextTargets.hydrationTarget} ${nextTargets.hydrationUnit}`, pillar: 'Physical', energy: 'Steady', done: false, createdAt: today, completedAt: null },
             { id: uid('t'), col: 'soon', title: `Map out +${formatPctTarget(nextTargets.incomeTargetPct)}% income growth levers`, pillar: 'Work', energy: 'Peak Focus', done: false, createdAt: today, completedAt: null },
             { id: uid('t'), col: 'admin', title: `Review $${formatCurrency(nextTargets.investedTarget)} core investment & reserve split`, pillar: 'Work', energy: 'Low Energy', done: false, createdAt: today, completedAt: null },
             { id: uid('t'), col: 'creative', title: `Read Chapter 1 toward ${nextTargets.booksTarget}-book goal`, pillar: 'Mental', energy: 'Steady', done: false, createdAt: today, completedAt: null },
@@ -4973,6 +5828,10 @@
         document.getElementById('targetEduCountInput').value = '';
         document.getElementById('targetIncomePctInput').value = '';
         document.getElementById('targetInvestedInput').value = '';
+        document.getElementById('targetWorkoutsInput').value = '';
+        document.getElementById('targetHydrationInput').value = '';
+        document.getElementById('targetHydrationUnitInput').value = 'glasses';
+        document.getElementById('targetNutritionGoalInput').value = '';
         document.getElementById('targetSeedSprintsCheck').checked = false;
       } else {
         dlg.setAttribute('closedby', 'any');
@@ -4982,6 +5841,10 @@
         document.getElementById('targetEduCountInput').value = t.eduTarget;
         document.getElementById('targetIncomePctInput').value = t.incomeTargetPct;
         document.getElementById('targetInvestedInput').value = t.investedTarget;
+        document.getElementById('targetWorkoutsInput').value = t.workoutsPerWeek;
+        document.getElementById('targetHydrationInput').value = t.hydrationTarget;
+        document.getElementById('targetHydrationUnitInput').value = t.hydrationUnit;
+        document.getElementById('targetNutritionGoalInput').value = t.nutritionGoal;
       }
 
       if (!dlg.open) dlg.showModal();
